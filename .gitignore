@@ -1,0 +1,18 @@
+﻿# Python
+venv/
+__pycache__/
+*.pyc
+
+# Áudio e Modelos pesados
+pipeline/input/*
+pipeline/output/*
+!pipeline/input/.gitkeep
+!pipeline/output/.gitkeep
+*.mp3
+*.wav
+*.ogg
+*.flac
+
+# Flutter / Mobile
+mobile/.dart_tool/
+mobile/build/

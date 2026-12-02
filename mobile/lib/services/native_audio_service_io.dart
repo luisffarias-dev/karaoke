@@ -1,0 +1,83 @@
+import 'dart:ffi';
+import 'dart:io';
+import 'package:flutter/services.dart';
+
+typedef _StartEngineC = Int32 Function();
+typedef _StartEngineDart = int Function();
+
+typedef _StopEngineC = Void Function();
+typedef _StopEngineDart = void Function();
+
+typedef _GetFloatC = Float Function();
+typedef _GetFloatDart = double Function();
+
+typedef _SetFloatC = Void Function(Float);
+typedef _SetFloatDart = void Function(double);
+
+typedef _SetBoolC = Void Function(Bool);
+typedef _SetBoolDart = void Function(bool);
+
+class NativeAudioService {
+  static const _channel = MethodChannel('karaoke/permissions');
+
+  late final DynamicLibrary _lib;
+  late final _StartEngineDart _startEngine;
+  late final _StopEngineDart _stopEngine;
+  late final _GetFloatDart _getCurrentMidi;
+  late final _GetFloatDart _getCurrentRms;
+  late final _SetFloatDart _setTargetMidi;
+  late final _SetBoolDart _setMonitorEnabled;
+  late final _SetBoolDart _setAutotuneEnabled;
+  late final _SetFloatDart _setVocalGain;
+
+  bool _initialized = false;
+
+  void init() {
+    if (_initialized || !Platform.isAndroid) return;
+
+    _lib = DynamicLibrary.open('libkaraoke_audio_engine.so');
+    _startEngine = _lib.lookupFunction<_StartEngineC, _StartEngineDart>('start_audio_engine');
+    _stopEngine = _lib.lookupFunction<_StopEngineC, _StopEngineDart>('stop_audio_engine');
+    _getCurrentMidi = _lib.lookupFunction<_GetFloatC, _GetFloatDart>('get_current_midi');
+    _getCurrentRms = _lib.lookupFunction<_GetFloatC, _GetFloatDart>('get_current_rms');
+    _setTargetMidi = _lib.lookupFunction<_SetFloatC, _SetFloatDart>('set_target_midi');
+    _setMonitorEnabled = _lib.lookupFunction<_SetBoolC, _SetBoolDart>('set_monitor_enabled');
+    _setAutotuneEnabled = _lib.lookupFunction<_SetBoolC, _SetBoolDart>('set_autotune_enabled');
+    _setVocalGain = _lib.lookupFunction<_SetFloatC, _SetFloatDart>('set_vocal_gain');
+    _initialized = true;
+  }
+
+  Future<bool> start() async {
+    if (!Platform.isAndroid) return false;
+
+    final bool granted = await _channel.invokeMethod<bool>('requestMic') ?? false;
+    if (!granted) return false;
+
+    init();
+    return _startEngine() == 0;
+  }
+
+  void stop() {
+    if (!_initialized) return;
+    _stopEngine();
+  }
+
+  double getCurrentMidi() => _initialized ? _getCurrentMidi() : -1.0;
+  double getCurrentRms() => _initialized ? _getCurrentRms() : 0.0;
+
+  void setTargetMidi(double midi) {
+    if (_initialized) _setTargetMidi(midi);
+  }
+
+  void setMonitorEnabled(bool enabled) {
+    if (_initialized) _setMonitorEnabled(enabled);
+  }
+
+  void setAutotuneEnabled(bool enabled) {
+    if (_initialized) _setAutotuneEnabled(enabled);
+  }
+
+  void setVocalGain(double gain) {
+    if (_initialized) _setVocalGain(gain);
+  }
+}
