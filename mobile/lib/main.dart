@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'dart:math' as math;
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
@@ -9,6 +9,8 @@ import 'models/song_models.dart';
 import 'screens/song_select_screen.dart';
 import 'services/native_audio_service.dart';
 import 'services/song_repository.dart';
+import 'widgets/karaogo_background.dart';
+import 'widgets/karaogo_scale.dart';
 
 void main() {
   runApp(const KaraokeApp());
@@ -22,8 +24,18 @@ class KaraokeApp extends StatelessWidget {
     return MaterialApp(
       title: 'Karaoke Beat',
       debugShowCheckedModeBanner: false,
+      shortcuts: <ShortcutActivator, Intent>{
+        ...WidgetsApp.defaultShortcuts,
+        LogicalKeySet(LogicalKeyboardKey.select): const ActivateIntent(),
+        LogicalKeySet(LogicalKeyboardKey.gameButtonA): const ActivateIntent(),
+        LogicalKeySet(LogicalKeyboardKey.arrowUp): const DirectionalFocusIntent(TraversalDirection.up),
+        LogicalKeySet(LogicalKeyboardKey.arrowDown): const DirectionalFocusIntent(TraversalDirection.down),
+        LogicalKeySet(LogicalKeyboardKey.arrowLeft): const DirectionalFocusIntent(TraversalDirection.left),
+        LogicalKeySet(LogicalKeyboardKey.arrowRight): const DirectionalFocusIntent(TraversalDirection.right),
+      },
       theme: ThemeData.dark().copyWith(
         scaffoldBackgroundColor: const Color(0xFF0F111A),
+        focusColor: const Color(0xFF38BDF8).withValues(alpha: 0.32),
       ),
       home: const KaraokeHomeController(),
     );
@@ -48,8 +60,16 @@ class _KaraokeHomeControllerState extends State<KaraokeHomeController> {
   String _sdCardPath = '';
 
   double _musicVolume = 0.85;
-  double _vocalGain = 1.25;
+  double _vocalGain = 1.45;
   double _latencyOffsetMs = 0.0;
+
+  // 0 = Normal, 1 = Mediano, 2 = Alto, 3 = Custom
+  int _autotuneMode = 1;
+  double _customStrength = 0.80;
+  double _customSpeed = 0.40;
+  double _customDrive = 0.20;
+  double _customReverb = 0.18;
+  int _customGrain = 1200;
 
   SongMetadata? _activeStageSong;
   String _activeStageSinger = 'Luis';
@@ -80,6 +100,24 @@ class _KaraokeHomeControllerState extends State<KaraokeHomeController> {
     }
     if (cfg['latency_ms'] is num) {
       _latencyOffsetMs = (cfg['latency_ms'] as num).toDouble();
+    }
+    if (cfg['autotune_mode'] is int) {
+      _autotuneMode = (cfg['autotune_mode'] as int).clamp(0, 3);
+    }
+    if (cfg['custom_strength'] is num) {
+      _customStrength = (cfg['custom_strength'] as num).toDouble();
+    }
+    if (cfg['custom_speed'] is num) {
+      _customSpeed = (cfg['custom_speed'] as num).toDouble();
+    }
+    if (cfg['custom_drive'] is num) {
+      _customDrive = (cfg['custom_drive'] as num).toDouble();
+    }
+    if (cfg['custom_reverb'] is num) {
+      _customReverb = (cfg['custom_reverb'] as num).toDouble();
+    }
+    if (cfg['custom_grain'] is int) {
+      _customGrain = (cfg['custom_grain'] as int).clamp(640, 2048);
     }
 
     await _refreshCatalog();
@@ -143,15 +181,45 @@ class _KaraokeHomeControllerState extends State<KaraokeHomeController> {
         initialMusicVolume: _musicVolume,
         initialVocalGain: _vocalGain,
         initialLatencyMs: _latencyOffsetMs,
-        onMixerChanged: (vol, gain, lat) {
+        initialAutotuneMode: _autotuneMode,
+        initialCustomStrength: _customStrength,
+        initialCustomSpeed: _customSpeed,
+        initialCustomDrive: _customDrive,
+        initialCustomReverb: _customReverb,
+        initialCustomGrain: _customGrain,
+        onMixerChanged: ({
+          required double vol,
+          required double gain,
+          required double lat,
+          required int mode,
+          required double strength,
+          required double speed,
+          required double drive,
+          required double reverb,
+          required int grain,
+        }) async {
           _musicVolume = vol;
           _vocalGain = gain;
           _latencyOffsetMs = lat;
-          _repository.saveAppConfig(
+          _autotuneMode = mode;
+          _customStrength = strength;
+          _customSpeed = speed;
+          _customDrive = drive;
+          _customReverb = reverb;
+          _customGrain = grain;
+
+          await _repository.saveAppConfig(
             musicVolume: vol,
             vocalGain: gain,
             latencyOffsetMs: lat,
           );
+          final cfg = await _repository.loadAppConfig();
+          cfg['autotune_mode'] = mode;
+          cfg['custom_strength'] = strength;
+          cfg['custom_speed'] = speed;
+          cfg['custom_drive'] = drive;
+          cfg['custom_reverb'] = reverb;
+          cfg['custom_grain'] = grain;
         },
         onNextQueue: _playNextInQueue,
         onBackToMenu: () => setState(() => _activeStageSong = null),
@@ -196,7 +264,23 @@ class KaraokeStageScreen extends StatefulWidget {
   final double initialMusicVolume;
   final double initialVocalGain;
   final double initialLatencyMs;
-  final void Function(double vol, double gain, double lat) onMixerChanged;
+  final int initialAutotuneMode;
+  final double initialCustomStrength;
+  final double initialCustomSpeed;
+  final double initialCustomDrive;
+  final double initialCustomReverb;
+  final int initialCustomGrain;
+  final void Function({
+    required double vol,
+    required double gain,
+    required double lat,
+    required int mode,
+    required double strength,
+    required double speed,
+    required double drive,
+    required double reverb,
+    required int grain,
+  }) onMixerChanged;
   final VoidCallback onNextQueue;
   final VoidCallback onBackToMenu;
 
@@ -210,6 +294,12 @@ class KaraokeStageScreen extends StatefulWidget {
     required this.initialMusicVolume,
     required this.initialVocalGain,
     required this.initialLatencyMs,
+    required this.initialAutotuneMode,
+    required this.initialCustomStrength,
+    required this.initialCustomSpeed,
+    required this.initialCustomDrive,
+    required this.initialCustomReverb,
+    required this.initialCustomGrain,
     required this.onMixerChanged,
     required this.onNextQueue,
     required this.onBackToMenu,
@@ -240,12 +330,20 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
   int _matchedTicks = 0;
   bool _resultShown = false;
 
-  bool _monitorEnabled = false;
-  final bool _autotuneEnabled = true;
+  // Retorno vocal ativo junto com o beat por padrao
+  bool _monitorEnabled = true;
+  late int _autotuneMode;
+  late double _customStrength;
+  late double _customSpeed;
+  late double _customDrive;
+  late double _customReverb;
+  late int _customGrain;
 
   late double _musicVolume;
   late double _vocalGain;
   late double _latencyOffsetMs;
+
+  static const List<String> _modeLabels = ['Normal', 'Mediano', 'Alto', 'Custom'];
 
   @override
   void initState() {
@@ -253,6 +351,12 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
     _musicVolume = widget.initialMusicVolume;
     _vocalGain = widget.initialVocalGain;
     _latencyOffsetMs = widget.initialLatencyMs;
+    _autotuneMode = widget.initialAutotuneMode;
+    _customStrength = widget.initialCustomStrength;
+    _customSpeed = widget.initialCustomSpeed;
+    _customDrive = widget.initialCustomDrive;
+    _customReverb = widget.initialCustomReverb;
+    _customGrain = widget.initialCustomGrain;
 
     _eqController = AnimationController(
       vsync: this,
@@ -269,74 +373,113 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
     _loadAndAutoStart();
   }
 
+  void _syncNativeEngineParams() {
+    if (kIsWeb) return;
+    _audioEngine.setMonitorEnabled(_monitorEnabled);
+    _audioEngine.setAutotuneMode(_autotuneMode);
+    _audioEngine.setCustomAutotuneParams(
+      strength: _customStrength,
+      speed: _customSpeed,
+      drive: _customDrive,
+      reverb: _customReverb,
+      grainSize: _customGrain,
+    );
+    _audioEngine.setVocalGain(_vocalGain);
+  }
+
+  void _notifyMixerChanged() {
+    widget.onMixerChanged(
+      vol: _musicVolume,
+      gain: _vocalGain,
+      lat: _latencyOffsetMs,
+      mode: _autotuneMode,
+      strength: _customStrength,
+      speed: _customSpeed,
+      drive: _customDrive,
+      reverb: _customReverb,
+      grain: _customGrain,
+    );
+  }
+
   Future<void> _loadAndAutoStart() async {
-    final bundle = await widget.repository.loadSongData(widget.songMeta.slug, widget.serverUrl);
-    final lyricsDecoded = jsonDecode(bundle.lyricsRaw);
-    final List<dynamic> linesJson = lyricsDecoded is Map<String, dynamic>
-        ? (lyricsDecoded['lines'] as List<dynamic>)
-        : (lyricsDecoded as List<dynamic>);
+    try {
+      final bundle = await widget.repository.loadSongData(widget.songMeta.slug, widget.serverUrl);
+      final lyricsDecoded = jsonDecode(bundle.lyricsRaw);
+      final List<dynamic> linesJson = lyricsDecoded is Map<String, dynamic>
+          ? (lyricsDecoded['lines'] as List<dynamic>)
+          : (lyricsDecoded as List<dynamic>);
 
-    final List<dynamic> melodyJson = jsonDecode(bundle.melodyRaw) as List<dynamic>;
+      final List<dynamic> melodyJson = jsonDecode(bundle.melodyRaw) as List<dynamic>;
 
-    await _player.stop();
-    if (bundle.isAsset) {
-      await _player.setAsset(bundle.audioUri);
-    } else if (bundle.audioBytes != null) {
-      final dataUri = Uri.dataFromBytes(bundle.audioBytes!, mimeType: 'audio/ogg');
-      await _player.setAudioSource(AudioSource.uri(dataUri));
-    } else {
-      await _player.setFilePath(bundle.audioUri);
-    }
-    await _player.setVolume(_musicVolume);
-
-    if (!mounted) return;
-    final parsedLyrics = linesJson.map((e) => LyricLine.fromJson(e as Map<String, dynamic>)).toList();
-    final rawMelody = melodyJson.map((e) => MelodyNote.fromJson(e as Map<String, dynamic>)).toList();
-
-    // Preenche lacunas onde há letra cantada mas o extrator de pitch deixou vazio
-    final mergedMelody = List<MelodyNote>.from(rawMelody);
-    const contour = [60, 62, 64, 65, 64, 62, 60, 59];
-    int step = 0;
-
-    for (final line in parsedLyrics) {
-      if (line.words.isEmpty) {
-        final hasNote = rawMelody.any((n) => n.time >= line.start - 0.2 && n.time <= line.end + 0.2);
-        if (!hasNote && line.end > line.start) {
-          final midi = contour[step % contour.length];
-          step++;
-          mergedMelody.add(MelodyNote(
-            time: line.start,
-            duration: (line.end - line.start).clamp(0.25, 4.0),
-            midi: midi,
-            note: 'C4',
-          ));
-        }
+      await _player.stop();
+      if (bundle.isAsset) {
+        await _player.setAsset(bundle.audioUri);
+      } else if (bundle.audioBytes != null) {
+        final dataUri = Uri.dataFromBytes(bundle.audioBytes!, mimeType: 'audio/ogg');
+        await _player.setAudioSource(AudioSource.uri(dataUri));
       } else {
-        for (final w in line.words) {
-          final wDur = (w.end - w.start).clamp(0.18, 2.5);
-          final hasNote = rawMelody.any((n) => (n.time + n.duration) >= w.start && n.time <= w.end);
-          if (!hasNote) {
+        await _player.setFilePath(bundle.audioUri);
+      }
+      await _player.setVolume(_musicVolume);
+
+      if (!mounted) return;
+      final parsedLyrics = linesJson.map((e) => LyricLine.fromJson(e as Map<String, dynamic>)).toList();
+      final rawMelody = melodyJson.map((e) => MelodyNote.fromJson(e as Map<String, dynamic>)).toList();
+
+      final mergedMelody = List<MelodyNote>.from(rawMelody);
+      const contour = [60, 62, 64, 65, 64, 62, 60, 59];
+      int step = 0;
+
+      for (final line in parsedLyrics) {
+        if (line.words.isEmpty) {
+          final hasNote = rawMelody.any((n) => n.time >= line.start - 0.2 && n.time <= line.end + 0.2);
+          if (!hasNote && line.end > line.start) {
             final midi = contour[step % contour.length];
             step++;
             mergedMelody.add(MelodyNote(
-              time: w.start,
-              duration: wDur,
+              time: line.start,
+              duration: (line.end - line.start).clamp(0.25, 4.0),
               midi: midi,
               note: 'C4',
             ));
           }
+        } else {
+          for (final w in line.words) {
+            final wDur = (w.end - w.start).clamp(0.18, 2.5);
+            final hasNote = rawMelody.any((n) => (n.time + n.duration) >= w.start && n.time <= w.end);
+            if (!hasNote) {
+              final midi = contour[step % contour.length];
+              step++;
+              mergedMelody.add(MelodyNote(
+                time: w.start,
+                duration: wDur,
+                midi: midi,
+                note: 'C4',
+              ));
+            }
+          }
         }
       }
+      mergedMelody.sort((a, b) => a.time.compareTo(b.time));
+
+      setState(() {
+        _lyrics = parsedLyrics;
+        _melody = mergedMelody;
+        _isLoading = false;
+      });
+
+      await _startPlayback();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 4),
+          backgroundColor: const Color(0xFFBE123C),
+          content: Text('Não foi possível abrir "${widget.songMeta.title}": $e'),
+        ),
+      );
+      widget.onBackToMenu();
     }
-    mergedMelody.sort((a, b) => a.time.compareTo(b.time));
-
-    setState(() {
-      _lyrics = parsedLyrics;
-      _melody = mergedMelody;
-      _isLoading = false;
-    });
-
-    await _startPlayback();
   }
 
   Future<void> _startPlayback() async {
@@ -352,9 +495,7 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
 
     if (!kIsWeb) {
       await _audioEngine.start();
-      _audioEngine.setMonitorEnabled(_monitorEnabled);
-      _audioEngine.setAutotuneEnabled(_autotuneEnabled);
-      _audioEngine.setVocalGain(_vocalGain);
+      _syncNativeEngineParams();
     }
 
     await _player.play();
@@ -419,6 +560,15 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
     final m = (total ~/ 60).toString().padLeft(2, '0');
     final s = (total % 60).toString().padLeft(2, '0');
     return '$m:$s';
+  }
+
+  void _selectAutotuneMode(int mode) {
+    setState(() => _autotuneMode = mode);
+    _syncNativeEngineParams();
+    _notifyMixerChanged();
+    if (mode == 3) {
+      _openMixerModal();
+    }
   }
 
   void _showEndScoreDialog() {
@@ -486,6 +636,7 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
           ),
           if (widget.nextInQueue != null)
             ElevatedButton.icon(
+              autofocus: true,
               style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFEC4899)),
               icon: const Icon(Icons.skip_next_rounded, color: Colors.white),
               label: const Text('Próxima da Fila', style: TextStyle(color: Colors.white)),
@@ -496,6 +647,7 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
             )
           else
             ElevatedButton.icon(
+              autofocus: true,
               style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF9333EA)),
               icon: const Icon(Icons.replay_rounded, color: Colors.white),
               label: const Text('Cantar de Novo', style: TextStyle(color: Colors.white)),
@@ -519,68 +671,194 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
   void _openMixerModal() {
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       backgroundColor: const Color(0xFF141132),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         side: BorderSide(color: Color(0xFF9333EA), width: 1.4),
       ),
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => Padding(
-          padding: const EdgeInsets.fromLTRB(24, 20, 24, 28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Row(
-                children: [
-                  Icon(Icons.tune_rounded, color: Color(0xFFEC4899)),
-                  SizedBox(width: 10),
-                  Text('Mixer & Calibração de Áudio', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+        builder: (ctx, setModalState) => SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 18, 24, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.tune_rounded, color: Color(0xFFEC4899)),
+                    const SizedBox(width: 10),
+                    const Expanded(
+                      child: Text(
+                        'Mixer & Filtro Auto-Tune',
+                        style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                    IconButton(
+                      autofocus: true,
+                      icon: const Icon(Icons.close_rounded, color: Colors.white),
+                      onPressed: () => Navigator.of(ctx).pop(),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                const Text('Preset de Auto-Tune', style: TextStyle(color: Colors.white70, fontSize: 13)),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: List.generate(_modeLabels.length, (idx) {
+                    final selected = _autotuneMode == idx;
+                    return ChoiceChip(
+                      label: Text(_modeLabels[idx]),
+                      selected: selected,
+                      selectedColor: const Color(0xFFEC4899),
+                      backgroundColor: Colors.white10,
+                      labelStyle: TextStyle(
+                        color: Colors.white,
+                        fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+                      ),
+                      onSelected: (_) {
+                        setModalState(() => _autotuneMode = idx);
+                        setState(() => _autotuneMode = idx);
+                        _syncNativeEngineParams();
+                        _notifyMixerChanged();
+                      },
+                    );
+                  }),
+                ),
+                if (_autotuneMode == 3) ...[
+                  const SizedBox(height: 14),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.05),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0xFFEC4899).withValues(alpha: 0.45)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Ajuste Fino (Modo Custom)',
+                          style: TextStyle(color: Color(0xFFEC4899), fontWeight: FontWeight.bold, fontSize: 13),
+                        ),
+                        const SizedBox(height: 8),
+                        Text('Força da Afinação: ${(_customStrength * 100).round()}%', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                        Slider(
+                          value: _customStrength,
+                          min: 0.0,
+                          max: 1.0,
+                          activeColor: const Color(0xFFEC4899),
+                          onChanged: (v) {
+                            setModalState(() => _customStrength = v);
+                            setState(() => _customStrength = v);
+                            _syncNativeEngineParams();
+                            _notifyMixerChanged();
+                          },
+                        ),
+                        Text('Velocidade do Tune (Snap): ${(_customSpeed * 100).round()}%', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                        Slider(
+                          value: _customSpeed,
+                          min: 0.05,
+                          max: 0.95,
+                          activeColor: const Color(0xFFA855F7),
+                          onChanged: (v) {
+                            setModalState(() => _customSpeed = v);
+                            setState(() => _customSpeed = v);
+                            _syncNativeEngineParams();
+                            _notifyMixerChanged();
+                          },
+                        ),
+                        Text('Distorção / Brilho Vocal: ${(_customDrive * 100).round()}%', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                        Slider(
+                          value: _customDrive,
+                          min: 0.0,
+                          max: 1.0,
+                          activeColor: const Color(0xFFF59E0B),
+                          onChanged: (v) {
+                            setModalState(() => _customDrive = v);
+                            setState(() => _customDrive = v);
+                            _syncNativeEngineParams();
+                            _notifyMixerChanged();
+                          },
+                        ),
+                        Text('Reverb / Ambiência: ${((_customReverb / 0.60) * 100).round()}%', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                        Slider(
+                          value: _customReverb,
+                          min: 0.0,
+                          max: 0.60,
+                          activeColor: const Color(0xFF38BDF8),
+                          onChanged: (v) {
+                            setModalState(() => _customReverb = v);
+                            setState(() => _customReverb = v);
+                            _syncNativeEngineParams();
+                            _notifyMixerChanged();
+                          },
+                        ),
+                        Text('Formante / Grão: $_customGrain samples', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                        Slider(
+                          value: _customGrain.toDouble(),
+                          min: 640,
+                          max: 2048,
+                          activeColor: const Color(0xFF10B981),
+                          onChanged: (v) {
+                            final g = v.round();
+                            setModalState(() => _customGrain = g);
+                            setState(() => _customGrain = g);
+                            _syncNativeEngineParams();
+                            _notifyMixerChanged();
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
                 ],
-              ),
-              const SizedBox(height: 16),
-              Text('Volume Instrumental: ${(_musicVolume * 100).round()}%', style: const TextStyle(color: Colors.white70)),
-              Slider(
-                value: _musicVolume,
-                min: 0.0,
-                max: 1.0,
-                activeColor: const Color(0xFFEC4899),
-                onChanged: (v) {
-                  setModalState(() => _musicVolume = v);
-                  setState(() => _musicVolume = v);
-                  _player.setVolume(v);
-                  widget.onMixerChanged(_musicVolume, _vocalGain, _latencyOffsetMs);
-                },
-              ),
-              if (!kIsWeb) ...[
-                Text('Ganho do Microfone: ${(_vocalGain * 100).round()}%', style: const TextStyle(color: Colors.white70)),
+                const SizedBox(height: 14),
+                Text('Volume Instrumental (Beat): ${(_musicVolume * 100).round()}%', style: const TextStyle(color: Colors.white70)),
                 Slider(
-                  value: _vocalGain,
+                  value: _musicVolume,
                   min: 0.0,
-                  max: 2.5,
-                  activeColor: const Color(0xFFA855F7),
+                  max: 1.0,
+                  activeColor: const Color(0xFFEC4899),
                   onChanged: (v) {
-                    setModalState(() => _vocalGain = v);
-                    setState(() => _vocalGain = v);
-                    _audioEngine.setVocalGain(v);
-                    widget.onMixerChanged(_musicVolume, _vocalGain, _latencyOffsetMs);
+                    setModalState(() => _musicVolume = v);
+                    setState(() => _musicVolume = v);
+                    _player.setVolume(v);
+                    _notifyMixerChanged();
+                  },
+                ),
+                if (!kIsWeb) ...[
+                  Text('Volume do Retorno Vocal: ${(_vocalGain * 100).round()}%', style: const TextStyle(color: Colors.white70)),
+                  Slider(
+                    value: _vocalGain,
+                    min: 0.0,
+                    max: 2.5,
+                    activeColor: const Color(0xFFA855F7),
+                    onChanged: (v) {
+                      setModalState(() => _vocalGain = v);
+                      setState(() => _vocalGain = v);
+                      _syncNativeEngineParams();
+                      _notifyMixerChanged();
+                    },
+                  ),
+                ],
+                Text('Compensação de Latência HDMI/TV: ${_latencyOffsetMs.round()} ms', style: const TextStyle(color: Colors.white70)),
+                Slider(
+                  value: _latencyOffsetMs,
+                  min: -300.0,
+                  max: 300.0,
+                  divisions: 60,
+                  activeColor: const Color(0xFF38BDF8),
+                  onChanged: (v) {
+                    setModalState(() => _latencyOffsetMs = v);
+                    setState(() => _latencyOffsetMs = v);
+                    _notifyMixerChanged();
                   },
                 ),
               ],
-              Text('Compensação de Latência HDMI/TV: ${_latencyOffsetMs.round()} ms', style: const TextStyle(color: Colors.white70)),
-              Slider(
-                value: _latencyOffsetMs,
-                min: -300.0,
-                max: 300.0,
-                divisions: 60,
-                activeColor: const Color(0xFF38BDF8),
-                onChanged: (v) {
-                  setModalState(() => _latencyOffsetMs = v);
-                  setState(() => _latencyOffsetMs = v);
-                  widget.onMixerChanged(_musicVolume, _vocalGain, _latencyOffsetMs);
-                },
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -611,156 +889,356 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
 
   @override
   Widget build(BuildContext context) {
-    return KeyboardListener(
-      focusNode: _stageFocusNode,
-      autofocus: true,
-      onKeyEvent: (event) async {
-        if (event is! KeyDownEvent) return;
-        if (event.logicalKey == LogicalKeyboardKey.escape ||
-            event.logicalKey == LogicalKeyboardKey.goBack) {
-          await _pausePlayback();
-          widget.onBackToMenu();
-        } else if (event.logicalKey == LogicalKeyboardKey.space ||
-            event.logicalKey == LogicalKeyboardKey.enter ||
-            event.logicalKey == LogicalKeyboardKey.select) {
-          if (_player.playing) {
-            await _pausePlayback();
-          } else {
-            await _startPlayback();
-          }
-        }
+    final scale = KaraogoScale.of(context);
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        await _pausePlayback();
+        widget.onBackToMenu();
       },
-      child: Scaffold(
-        backgroundColor: const Color(0xFF090A18),
-        body: Container(
-          decoration: const BoxDecoration(
-            gradient: RadialGradient(
-              center: Alignment(0.0, -0.35),
-              radius: 1.35,
-              colors: [
-                Color(0xFF2B125A),
-                Color(0xFF110F2B),
-                Color(0xFF080915),
-              ],
-            ),
-          ),
-          child: SafeArea(
-            child: _isLoading
-                ? const Center(
-                    child: CircularProgressIndicator(color: Color(0xFFEC4899)),
-                  )
-                : StreamBuilder<Duration>(
-                    stream: _player.positionStream,
-                    builder: (context, snapshot) {
-                      final position = snapshot.data ?? Duration.zero;
-                      final currentSec = (position.inMilliseconds - _latencyOffsetMs) / 1000.0;
-                      final duration = _player.duration ?? const Duration(seconds: 1);
-                      final maxSec = (duration.inMilliseconds / 1000.0).clamp(1.0, 9999.0);
-                      final curSecClamped = (position.inMilliseconds / 1000.0).clamp(0.0, maxSec);
-                      final lineIdx = _findCurrentLineIndex(currentSec);
-
-                      return Column(
+      child: KeyboardListener(
+        focusNode: _stageFocusNode,
+        autofocus: true,
+        onKeyEvent: (event) async {
+          if (event is! KeyDownEvent) return;
+          if (event.logicalKey == LogicalKeyboardKey.escape ||
+              event.logicalKey == LogicalKeyboardKey.goBack) {
+            await _pausePlayback();
+            widget.onBackToMenu();
+          } else if (event.logicalKey == LogicalKeyboardKey.space ||
+              event.logicalKey == LogicalKeyboardKey.enter ||
+              event.logicalKey == LogicalKeyboardKey.select) {
+            if (_player.playing) {
+              await _pausePlayback();
+            } else {
+              await _startPlayback();
+            }
+          }
+        },
+        child: Scaffold(
+          backgroundColor: const Color(0xFF090A18),
+          body: KaraogoBackground(
+            variant: KaraogoBgVariant.stage,
+            scrimOpacity: 0.30,
+            child: SafeArea(
+              child: _isLoading
+                  ? Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          _buildTopPlayerBar(position, duration, curSecClamped, maxSec),
-                          const SizedBox(height: 8),
-                          Container(
-                            height: 128,
-                            margin: const EdgeInsets.symmetric(horizontal: 24),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.035),
-                              borderRadius: BorderRadius.circular(18),
-                              border: Border.all(
-                                color: _isPitchMatch
-                                    ? const Color(0xFFEC4899)
-                                    : Colors.white.withValues(alpha: 0.09),
-                                width: _isPitchMatch ? 1.8 : 1.0,
+                          const CircularProgressIndicator(color: Color(0xFFEC4899)),
+                          const SizedBox(height: 16),
+                          Text(
+                            'Carregando "${widget.songMeta.title}"...',
+                            style: const TextStyle(color: Colors.white70),
+                          ),
+                          const SizedBox(height: 16),
+                          OutlinedButton.icon(
+                            onPressed: () {
+                              _pausePlayback();
+                              widget.onBackToMenu();
+                            },
+                            icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                            label: const Text('Cancelar'),
+                          ),
+                        ],
+                      ),
+                    )
+                  : StreamBuilder<Duration>(
+                      stream: _player.positionStream,
+                      builder: (context, snapshot) {
+                        final position = snapshot.data ?? Duration.zero;
+                        final currentSec = (position.inMilliseconds - _latencyOffsetMs) / 1000.0;
+                        final duration = _player.duration ?? const Duration(seconds: 1);
+                        final maxSec = (duration.inMilliseconds / 1000.0).clamp(1.0, 9999.0);
+                        final curSecClamped = (position.inMilliseconds / 1000.0).clamp(0.0, maxSec);
+                        final lineIdx = _findCurrentLineIndex(currentSec);
+
+                        return Column(
+                          children: [
+                            _buildTopPlayerBar(position, duration, curSecClamped, maxSec),
+                            const SizedBox(height: 8),
+                            Container(
+                              height: scale.isMobile ? 96 : 128,
+                              margin: EdgeInsets.symmetric(horizontal: scale.isMobile ? 12 : 24),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.035),
+                                borderRadius: BorderRadius.circular(18),
+                                border: Border.all(
+                                  color: _isPitchMatch
+                                      ? const Color(0xFFEC4899)
+                                      : Colors.white.withValues(alpha: 0.09),
+                                  width: _isPitchMatch ? 1.8 : 1.0,
+                                ),
+                                boxShadow: _isPitchMatch
+                                    ? [
+                                        BoxShadow(
+                                          color: const Color(0xFFEC4899).withValues(alpha: 0.25),
+                                          blurRadius: 16,
+                                        ),
+                                      ]
+                                    : null,
                               ),
-                              boxShadow: _isPitchMatch
-                                  ? [
-                                      BoxShadow(
-                                        color: const Color(0xFFEC4899).withValues(alpha: 0.25),
-                                        blurRadius: 16,
-                                      ),
-                                    ]
-                                  : null,
-                            ),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(18),
-                              child: CustomPaint(
-                                size: Size.infinite,
-                                painter: PitchTrackPainter(
-                                  notes: _melody,
-                                  currentTime: currentSec,
-                                  userMidi: _userMidi,
-                                  isMatch: _isPitchMatch,
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(18),
+                                child: CustomPaint(
+                                  size: Size.infinite,
+                                  painter: PitchTrackPainter(
+                                    notes: _melody,
+                                    currentTime: currentSec,
+                                    userMidi: _userMidi,
+                                    isMatch: _isPitchMatch,
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                          const Spacer(),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 36),
-                            child: lineIdx >= 0 && lineIdx < _lyrics.length
-                                ? Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      _buildHighlightedLine(_lyrics[lineIdx], currentSec),
-                                      const SizedBox(height: 12),
-                                      if (lineIdx + 1 < _lyrics.length)
-                                        Text(
-                                          _lyrics[lineIdx + 1].text,
-                                          textAlign: TextAlign.center,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            fontSize: 22,
-                                            fontWeight: FontWeight.w600,
-                                            color: Colors.white70,
+                            const Spacer(),
+                            Padding(
+                              padding: EdgeInsets.symmetric(horizontal: scale.isMobile ? 16 : 36),
+                              child: lineIdx >= 0 && lineIdx < _lyrics.length
+                                  ? Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        _buildHighlightedLine(_lyrics[lineIdx], currentSec),
+                                        const SizedBox(height: 12),
+                                        if (lineIdx + 1 < _lyrics.length)
+                                          Text(
+                                            _lyrics[lineIdx + 1].text,
+                                            textAlign: TextAlign.center,
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: scale.sp(22),
+                                              fontWeight: FontWeight.w600,
+                                              color: Colors.white70,
+                                            ),
                                           ),
-                                        ),
-                                      const SizedBox(height: 6),
-                                      if (lineIdx + 2 < _lyrics.length)
-                                        Text(
-                                          _lyrics[lineIdx + 2].text,
-                                          textAlign: TextAlign.center,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            fontSize: 19,
-                                            fontWeight: FontWeight.w500,
-                                            color: Colors.white38,
+                                        const SizedBox(height: 6),
+                                        if (lineIdx + 2 < _lyrics.length)
+                                          Text(
+                                            _lyrics[lineIdx + 2].text,
+                                            textAlign: TextAlign.center,
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: scale.sp(19),
+                                              fontWeight: FontWeight.w500,
+                                              color: Colors.white38,
+                                            ),
                                           ),
-                                        ),
-                                    ],
-                                  )
-                                : const Text(
-                                    '♪ Instrumental ♪',
-                                    style: TextStyle(
-                                      fontSize: 28,
-                                      fontWeight: FontWeight.w700,
-                                      color: Colors.white54,
-                                      letterSpacing: 1.2,
+                                      ],
+                                    )
+                                  : Text(
+                                      '♪ Instrumental ♪',
+                                      style: TextStyle(
+                                        fontSize: scale.sp(28),
+                                        fontWeight: FontWeight.w700,
+                                        color: Colors.white54,
+                                        letterSpacing: 1.2,
+                                      ),
                                     ),
-                                  ),
-                          ),
-                          const Spacer(),
-                          _buildBottomEqualizer(),
-                        ],
-                      );
-                    },
-                  ),
+                            ),
+                            const Spacer(),
+                            _buildBottomEqualizer(),
+                          ],
+                        );
+                      },
+                    ),
+            ),
           ),
         ),
       ),
     );
   }
 
+  Widget _buildAutotunePills() {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: List.generate(_modeLabels.length, (idx) {
+        final active = _autotuneMode == idx;
+        return Padding(
+          padding: const EdgeInsets.only(right: 4),
+          child: InkWell(
+            onTap: () => _selectAutotuneMode(idx),
+            borderRadius: BorderRadius.circular(10),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: active
+                    ? const Color(0xFF9333EA)
+                    : Colors.white.withValues(alpha: 0.06),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: active ? const Color(0xFFEC4899) : Colors.white24,
+                ),
+              ),
+              child: Text(
+                _modeLabels[idx],
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 10.5,
+                  fontWeight: active ? FontWeight.w800 : FontWeight.w500,
+                ),
+              ),
+            ),
+          ),
+        );
+      }),
+    );
+  }
+
+  Widget _buildMonitorPill() {
+    return InkWell(
+      onTap: () {
+        final next = !_monitorEnabled;
+        setState(() => _monitorEnabled = next);
+        _audioEngine.setMonitorEnabled(next);
+      },
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: _monitorEnabled
+              ? const Color(0xFFEC4899).withValues(alpha: 0.25)
+              : Colors.white.withValues(alpha: 0.06),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: _monitorEnabled ? const Color(0xFFEC4899) : Colors.white24,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              _monitorEnabled ? Icons.mic_rounded : Icons.mic_off_rounded,
+              size: 14,
+              color: _monitorEnabled ? const Color(0xFFEC4899) : Colors.white60,
+            ),
+            const SizedBox(width: 4),
+            Text(
+              _monitorEnabled ? 'Retorno' : 'Mudo',
+              style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildTopPlayerBar(Duration position, Duration duration, double curSec, double maxSec) {
+    final scale = KaraogoScale.of(context);
+    if (scale.isMobile) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
+        child: Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.06),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  _circleCtrlBtn(
+                    icon: Icons.arrow_back_rounded,
+                    onTap: () async {
+                      await _pausePlayback();
+                      widget.onBackToMenu();
+                    },
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          widget.songMeta.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14),
+                        ),
+                        Text(
+                          'Cantor: ${widget.singerName}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: Colors.white70, fontSize: 11),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(colors: [Color(0xFF9333EA), Color(0xFFEC4899)]),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text('$_score pts', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 11)),
+                  ),
+                  const SizedBox(width: 6),
+                  _circleCtrlBtn(
+                    icon: _player.playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                    highlight: true,
+                    onTap: () => _player.playing ? _pausePlayback() : _startPlayback(),
+                  ),
+                  const SizedBox(width: 6),
+                  _circleCtrlBtn(icon: Icons.tune_rounded, onTap: _openMixerModal),
+                ],
+              ),
+              if (!kIsWeb) ...[
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    _buildMonitorPill(),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: _buildAutotunePills(),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+              Row(
+                children: [
+                  Expanded(
+                    child: SliderTheme(
+                      data: SliderTheme.of(context).copyWith(
+                        trackHeight: 3,
+                        thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5),
+                        activeTrackColor: const Color(0xFFEC4899),
+                        inactiveTrackColor: Colors.white12,
+                        thumbColor: Colors.white,
+                      ),
+                      child: Slider(
+                        value: curSec,
+                        max: maxSec,
+                        onChanged: (val) => _player.seek(Duration(milliseconds: (val * 1000).toInt())),
+                      ),
+                    ),
+                  ),
+                  Text(
+                    '${_fmtTime(position)} / ${_fmtTime(duration)}',
+                    style: const TextStyle(color: Colors.white70, fontSize: 11),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(18, 12, 18, 4),
       child: Row(
         children: [
           InkWell(
+            focusColor: const Color(0xFF38BDF8).withValues(alpha: 0.35),
             onTap: () async {
               await _pausePlayback();
               widget.onBackToMenu();
@@ -806,8 +1284,8 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                     child: const Icon(Icons.music_note_rounded, color: Colors.white, size: 20),
                   ),
                   const SizedBox(width: 12),
-                  SizedBox(
-                    width: 180,
+                  Flexible(
+                    flex: 2,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
@@ -816,19 +1294,20 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                           widget.songMeta.title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14),
+                          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: scale.sp(15)),
                         ),
                         Text(
                           'Cantor: ${widget.singerName} • Pedido por ${widget.songMeta.requestedBy}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: Colors.white54, fontSize: 11),
+                          style: TextStyle(color: Colors.white70, fontSize: scale.sp(12)),
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
+                    flex: 3,
                     child: SliderTheme(
                       data: SliderTheme.of(context).copyWith(
                         trackHeight: 4,
@@ -850,7 +1329,7 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                     '${_fmtTime(position)} / ${_fmtTime(duration)}',
                     style: const TextStyle(color: Colors.white70, fontSize: 12, fontFeatures: [FontFeature.tabularFigures()]),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 10),
                   _circleCtrlBtn(
                     icon: Icons.replay_rounded,
                     onTap: () => _player.seek(Duration.zero),
@@ -878,42 +1357,10 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                   ),
                   if (!kIsWeb) ...[
                     const SizedBox(width: 8),
-                    InkWell(
-                      onTap: () {
-                        final next = !_monitorEnabled;
-                        setState(() => _monitorEnabled = next);
-                        _audioEngine.setMonitorEnabled(next);
-                      },
-                      borderRadius: BorderRadius.circular(14),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: _monitorEnabled
-                              ? const Color(0xFFEC4899).withValues(alpha: 0.25)
-                              : Colors.white.withValues(alpha: 0.06),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: _monitorEnabled ? const Color(0xFFEC4899) : Colors.white24,
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              _monitorEnabled ? Icons.mic_rounded : Icons.mic_off_rounded,
-                              size: 15,
-                              color: _monitorEnabled ? const Color(0xFFEC4899) : Colors.white60,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              _monitorEnabled ? 'Retorno' : 'Sem Retorno',
-                              style: const TextStyle(color: Colors.white, fontSize: 11),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
+                    _buildMonitorPill(),
                     const SizedBox(width: 8),
+                    _buildAutotunePills(),
+                    const SizedBox(width: 6),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                       decoration: BoxDecoration(
@@ -943,6 +1390,7 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
     bool highlight = false,
   }) {
     return InkWell(
+      focusColor: const Color(0xFF38BDF8).withValues(alpha: 0.38),
       onTap: onTap,
       borderRadius: BorderRadius.circular(20),
       child: Container(
@@ -983,15 +1431,16 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
   }
 
   Widget _buildHighlightedLine(LyricLine line, double currentSec) {
+    final scale = KaraogoScale.of(context);
     if (line.words.isEmpty) {
       return Text(
         line.text,
         textAlign: TextAlign.center,
-        style: const TextStyle(
-          fontSize: 32,
+        style: TextStyle(
+          fontSize: scale.sp(32),
           fontWeight: FontWeight.w800,
-          color: Color(0xFFEC4899),
-          shadows: [
+          color: const Color(0xFFEC4899),
+          shadows: const [
             Shadow(color: Color(0xFFEC4899), blurRadius: 16),
           ],
         ),
@@ -1009,7 +1458,7 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
         return Text(
           w.word,
           style: TextStyle(
-            fontSize: 32,
+            fontSize: scale.sp(32),
             fontWeight: FontWeight.w800,
             color: (isActive || isPassed)
                 ? const Color(0xFFEC4899)
@@ -1049,7 +1498,6 @@ class PitchTrackPainter extends CustomPainter {
     const double totalWindow = pastWindow + futureWindow;
     final double playheadX = size.width * (pastWindow / totalWindow);
 
-    // Calcula tessitura dinâmica baseada nas notas reais da música
     double minMidi = 48.0;
     double maxMidi = 84.0;
     if (notes.isNotEmpty) {
@@ -1073,7 +1521,6 @@ class PitchTrackPainter extends CustomPainter {
       return size.height - (norm * (size.height - 28.0)) - 14.0;
     }
 
-    // Linhas guia horizontais
     final gridPaint = Paint()
       ..color = Colors.white.withValues(alpha: 0.06)
       ..strokeWidth = 1.0;
@@ -1127,7 +1574,6 @@ class PitchTrackPainter extends CustomPainter {
       }
     }
 
-    // Linha vertical da agulha (tempo atual)
     final playheadGlow = Paint()
       ..color = const Color(0xFFEC4899).withValues(alpha: 0.35)
       ..strokeWidth = 6.0;
@@ -1137,7 +1583,6 @@ class PitchTrackPainter extends CustomPainter {
     canvas.drawLine(Offset(playheadX, 0), Offset(playheadX, size.height), playheadGlow);
     canvas.drawLine(Offset(playheadX, 0), Offset(playheadX, size.height), playheadPaint);
 
-    // Indicador da voz do usuário
     if (userMidi > 0) {
       final userY = midiToY(userMidi);
       final glowPaint = Paint()
@@ -1207,3 +1652,4 @@ class _EqualizerPainter extends CustomPainter {
     return oldDelegate.phase != phase || oldDelegate.playing != playing;
   }
 }
+

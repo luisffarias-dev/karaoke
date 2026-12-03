@@ -1,4 +1,4 @@
-import 'dart:convert';
+﻿import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:http/http.dart' as http;
@@ -14,18 +14,31 @@ class SongRepository {
     'latency_ms': 0.0,
   };
 
-  static final List<Map<String, dynamic>> _webCatalog = [
-    {
-      'slug': 'demo_track',
-      'title': 'Demo Track (Offline)',
-      'requested_by': 'Sistema',
-      'language': 'pt',
-      'duration_sec': 30.0,
-      'is_asset': true,
-    },
-  ];
-
+  static final List> _webCatalog = [];
+  static bool _assetsLoaded = false;
   static final Map<String, SongBundleData> _webBundles = {};
+
+  Future<void> _ensureBundledAssetsLoaded() async {
+    if (_assetsLoaded) return;
+    _assetsLoaded = true;
+    try {
+      final rawCatalog = await rootBundle.loadString('assets/songs/catalog.json');
+      final list = jsonDecode(rawCatalog) as List<dynamic>;
+      for (final item in list) {
+        final slug = item.toString();
+        Map<String, dynamic> metaMap = {'slug': slug, 'title': slug, 'requested_by': 'Offline'};
+        try {
+          final metaStr = await rootBundle.loadString('assets/songs/$slug/meta.json');
+          metaMap = jsonDecode(metaStr) as Map<String, dynamic>;
+        } catch (_) {}
+        metaMap['slug'] = slug;
+        metaMap['is_asset'] = true;
+        if (!_webCatalog.any((e) => e['slug'] == slug)) {
+          _webCatalog.add(metaMap);
+        }
+      }
+    } catch (_) {}
+  }
 
   Future<Map<String, dynamic>> loadAppConfig() async => Map<String, dynamic>.from(_webConfig);
 
@@ -45,40 +58,56 @@ class SongRepository {
     if (latencyOffsetMs != null) _webConfig['latency_ms'] = latencyOffsetMs;
   }
 
-  Future<String> getActiveStoragePath() async => 'Memória do Navegador (Web)';
+  Future<String> getActiveStoragePath() async => 'Assets Offline + Memória Web';
 
   Future<List<SongMetadata>> listLocalSongsMeta() async {
+    await _ensureBundledAssetsLoaded();
     return _webCatalog
         .map((e) => SongMetadata.fromJson(e, e['slug'] as String))
         .toList();
   }
 
   Future<void> deleteLocalSong(String slug) async {
-    if (slug == 'demo_track') return;
-    _webCatalog.removeWhere((e) => e['slug'] == slug);
+    _webCatalog.removeWhere((e) => e['slug'] == slug && e['is_asset'] != true);
     _webBundles.remove(slug);
   }
 
+  Future<String> _resolveAssetAudioPath(String slug) async {
+    for (final ext in ['ogg', 'wav', 'mp3']) {
+      final candidate = 'assets/songs/$slug/instrumental.$ext';
+      try {
+        await rootBundle.load(candidate);
+        return candidate;
+      } catch (_) {}
+    }
+    return 'assets/songs/$slug/instrumental.ogg';
+  }
+
   Future<SongBundleData> loadSongData(String slug, String serverUrl) async {
+    await _ensureBundledAssetsLoaded();
     if (_webBundles.containsKey(slug)) {
       return _webBundles[slug]!;
     }
-    if (slug == 'demo_track') {
-      final lyricsRaw = await rootBundle.loadString('assets/songs/demo_track/lyrics.json');
-      final melodyRaw = await rootBundle.loadString('assets/songs/demo_track/melody.json');
-      final meta = SongMetadata(
-        slug: 'demo_track',
-        title: 'Demo Track (Offline)',
-        requestedBy: 'Sistema',
-      );
+
+    final assetEntry = _webCatalog.cast?>().firstWhere(
+          (e) => e?['slug'] == slug && e?['is_asset'] == true,
+          orElse: () => null,
+        );
+
+    if (assetEntry != null) {
+      final lyricsRaw = await rootBundle.loadString('assets/songs/$slug/lyrics.json');
+      final melodyRaw = await rootBundle.loadString('assets/songs/$slug/melody.json');
+      final audioAsset = await _resolveAssetAudioPath(slug);
+      final meta = SongMetadata.fromJson(assetEntry, slug);
       return SongBundleData(
         meta: meta,
         lyricsRaw: lyricsRaw,
         melodyRaw: melodyRaw,
-        audioUri: 'assets/songs/demo_track/instrumental.ogg',
+        audioUri: audioAsset,
         isAsset: true,
       );
     }
+
     await downloadAndInstallSong(serverUrl, slug);
     return _webBundles[slug]!;
   }
@@ -179,3 +208,5 @@ class SongRepository {
     });
   }
 }
+
+

@@ -1,0 +1,2251 @@
+{
+  "language": "pt",
+  "lines": [
+    {
+      "start": 12.53,
+      "end": 17.05,
+      "text": "Quando eu digo que deixei de te amar",
+      "words": [
+        {
+          "word": "Quando",
+          "start": 12.53,
+          "end": 13.21
+        },
+        {
+          "word": "eu",
+          "start": 13.21,
+          "end": 13.57
+        },
+        {
+          "word": "digo",
+          "start": 13.57,
+          "end": 14.31
+        },
+        {
+          "word": "que",
+          "start": 14.31,
+          "end": 14.63
+        },
+        {
+          "word": "deixei",
+          "start": 14.63,
+          "end": 15.61
+        },
+        {
+          "word": "de",
+          "start": 15.61,
+          "end": 15.87
+        },
+        {
+          "word": "te",
+          "start": 15.87,
+          "end": 16.09
+        },
+        {
+          "word": "amar",
+          "start": 16.09,
+          "end": 17.05
+        }
+      ]
+    },
+    {
+      "start": 18.09,
+      "end": 22.76,
+      "text": "É porque eu te amo (quero ouvir mais, vai!)",
+      "words": [
+        {
+          "word": "É",
+          "start": 18.09,
+          "end": 18.49
+        },
+        {
+          "word": "porque",
+          "start": 18.49,
+          "end": 18.89
+        },
+        {
+          "word": "eu",
+          "start": 18.89,
+          "end": 19.27
+        },
+        {
+          "word": "te",
+          "start": 19.27,
+          "end": 19.81
+        },
+        {
+          "word": "amo",
+          "start": 19.81,
+          "end": 20.69
+        },
+        {
+          "word": "(quero",
+          "start": 20.69,
+          "end": 22.46
+        },
+        {
+          "word": "ouvir",
+          "start": 22.46,
+          "end": 22.56
+        },
+        {
+          "word": "mais,",
+          "start": 22.56,
+          "end": 22.66
+        },
+        {
+          "word": "vai!)",
+          "start": 22.66,
+          "end": 22.76
+        }
+      ]
+    },
+    {
+      "start": 22.46,
+      "end": 27.34,
+      "text": "Quando eu digo que não quero mais você",
+      "words": [
+        {
+          "word": "Quando",
+          "start": 22.46,
+          "end": 23.34
+        },
+        {
+          "word": "eu",
+          "start": 23.34,
+          "end": 23.8
+        },
+        {
+          "word": "digo",
+          "start": 23.8,
+          "end": 23.94
+        },
+        {
+          "word": "que",
+          "start": 23.94,
+          "end": 24.28
+        },
+        {
+          "word": "não",
+          "start": 24.28,
+          "end": 24.54
+        },
+        {
+          "word": "quero",
+          "start": 24.54,
+          "end": 24.84
+        },
+        {
+          "word": "mais",
+          "start": 24.84,
+          "end": 25.46
+        },
+        {
+          "word": "você",
+          "start": 25.46,
+          "end": 27.34
+        }
+      ]
+    },
+    {
+      "start": 28.12,
+      "end": 30.76,
+      "text": "É porque eu te quero",
+      "words": [
+        {
+          "word": "É",
+          "start": 28.12,
+          "end": 28.26
+        },
+        {
+          "word": "porque",
+          "start": 28.26,
+          "end": 28.64
+        },
+        {
+          "word": "eu",
+          "start": 28.64,
+          "end": 28.84
+        },
+        {
+          "word": "te",
+          "start": 28.84,
+          "end": 29.48
+        },
+        {
+          "word": "quero",
+          "start": 29.48,
+          "end": 30.76
+        }
+      ]
+    },
+    {
+      "start": 30.95,
+      "end": 36.05,
+      "text": "Eu tenho medo de te dar meu coração",
+      "words": [
+        {
+          "word": "Eu",
+          "start": 30.95,
+          "end": 31.79
+        },
+        {
+          "word": "tenho",
+          "start": 31.79,
+          "end": 32.55
+        },
+        {
+          "word": "medo",
+          "start": 32.55,
+          "end": 33.67
+        },
+        {
+          "word": "de",
+          "start": 33.67,
+          "end": 33.99
+        },
+        {
+          "word": "te",
+          "start": 33.99,
+          "end": 34.25
+        },
+        {
+          "word": "dar",
+          "start": 34.25,
+          "end": 34.77
+        },
+        {
+          "word": "meu",
+          "start": 34.77,
+          "end": 34.99
+        },
+        {
+          "word": "coração",
+          "start": 34.99,
+          "end": 36.05
+        }
+      ]
+    },
+    {
+      "start": 36.18,
+      "end": 41.08,
+      "text": "E confessar que eu estou em tuas mãos",
+      "words": [
+        {
+          "word": "E",
+          "start": 36.18,
+          "end": 37.08
+        },
+        {
+          "word": "confessar",
+          "start": 37.08,
+          "end": 38.14
+        },
+        {
+          "word": "que",
+          "start": 38.26,
+          "end": 38.54
+        },
+        {
+          "word": "eu",
+          "start": 38.54,
+          "end": 38.84
+        },
+        {
+          "word": "estou",
+          "start": 38.84,
+          "end": 39.16
+        },
+        {
+          "word": "em",
+          "start": 39.16,
+          "end": 39.44
+        },
+        {
+          "word": "tuas",
+          "start": 39.44,
+          "end": 40.0
+        },
+        {
+          "word": "mãos",
+          "start": 40.0,
+          "end": 41.08
+        }
+      ]
+    },
+    {
+      "start": 41.66,
+      "end": 45.84,
+      "text": "Mas não posso imaginar o que vai ser de mim",
+      "words": [
+        {
+          "word": "Mas",
+          "start": 41.66,
+          "end": 42.02
+        },
+        {
+          "word": "não",
+          "start": 42.02,
+          "end": 42.3
+        },
+        {
+          "word": "posso",
+          "start": 42.3,
+          "end": 42.64
+        },
+        {
+          "word": "imaginar",
+          "start": 42.64,
+          "end": 43.58
+        },
+        {
+          "word": "o",
+          "start": 43.58,
+          "end": 43.82
+        },
+        {
+          "word": "que",
+          "start": 43.82,
+          "end": 43.92
+        },
+        {
+          "word": "vai",
+          "start": 43.92,
+          "end": 44.2
+        },
+        {
+          "word": "ser",
+          "start": 44.2,
+          "end": 44.52
+        },
+        {
+          "word": "de",
+          "start": 44.52,
+          "end": 44.84
+        },
+        {
+          "word": "mim",
+          "start": 44.84,
+          "end": 45.84
+        }
+      ]
+    },
+    {
+      "start": 46.19,
+      "end": 51.89,
+      "text": "Se eu te perder um dia",
+      "words": [
+        {
+          "word": "Se",
+          "start": 46.19,
+          "end": 46.71
+        },
+        {
+          "word": "eu",
+          "start": 46.71,
+          "end": 46.89
+        },
+        {
+          "word": "te",
+          "start": 46.89,
+          "end": 47.19
+        },
+        {
+          "word": "perder",
+          "start": 47.19,
+          "end": 47.69
+        },
+        {
+          "word": "um",
+          "start": 47.69,
+          "end": 51.79
+        },
+        {
+          "word": "dia",
+          "start": 51.79,
+          "end": 51.89
+        }
+      ]
+    },
+    {
+      "start": 51.79,
+      "end": 56.29,
+      "text": "Eu me afasto e me defendo de você",
+      "words": [
+        {
+          "word": "Eu",
+          "start": 51.79,
+          "end": 52.17
+        },
+        {
+          "word": "me",
+          "start": 52.17,
+          "end": 52.53
+        },
+        {
+          "word": "afasto",
+          "start": 52.53,
+          "end": 53.33
+        },
+        {
+          "word": "e",
+          "start": 53.33,
+          "end": 53.53
+        },
+        {
+          "word": "me",
+          "start": 53.53,
+          "end": 53.79
+        },
+        {
+          "word": "defendo",
+          "start": 53.79,
+          "end": 54.29
+        },
+        {
+          "word": "de",
+          "start": 54.29,
+          "end": 54.95
+        },
+        {
+          "word": "você",
+          "start": 54.95,
+          "end": 56.29
+        }
+      ]
+    },
+    {
+      "start": 56.42,
+      "end": 60.48,
+      "text": "Mas depois me entrego",
+      "words": [
+        {
+          "word": "Mas",
+          "start": 56.42,
+          "end": 57.42
+        },
+        {
+          "word": "depois",
+          "start": 57.42,
+          "end": 58.3
+        },
+        {
+          "word": "me",
+          "start": 58.3,
+          "end": 58.8
+        },
+        {
+          "word": "entrego",
+          "start": 58.8,
+          "end": 60.48
+        }
+      ]
+    },
+    {
+      "start": 61.69,
+      "end": 66.07,
+      "text": "Faço tipo, falo coisas que eu não sou",
+      "words": [
+        {
+          "word": "Faço",
+          "start": 61.69,
+          "end": 62.43
+        },
+        {
+          "word": "tipo,",
+          "start": 62.43,
+          "end": 62.73
+        },
+        {
+          "word": "falo",
+          "start": 62.75,
+          "end": 63.29
+        },
+        {
+          "word": "coisas",
+          "start": 63.29,
+          "end": 63.97
+        },
+        {
+          "word": "que",
+          "start": 63.97,
+          "end": 64.21
+        },
+        {
+          "word": "eu",
+          "start": 64.21,
+          "end": 64.53
+        },
+        {
+          "word": "não",
+          "start": 64.53,
+          "end": 65.09
+        },
+        {
+          "word": "sou",
+          "start": 65.09,
+          "end": 66.07
+        }
+      ]
+    },
+    {
+      "start": 66.17,
+      "end": 69.63,
+      "text": "Mas depois eu nego",
+      "words": [
+        {
+          "word": "Mas",
+          "start": 66.17,
+          "end": 67.03
+        },
+        {
+          "word": "depois",
+          "start": 67.03,
+          "end": 67.61
+        },
+        {
+          "word": "eu",
+          "start": 67.61,
+          "end": 68.15
+        },
+        {
+          "word": "nego",
+          "start": 68.15,
+          "end": 69.63
+        }
+      ]
+    },
+    {
+      "start": 69.63,
+      "end": 75.33,
+      "text": "Mas a verdade é que eu sou louco por você",
+      "words": [
+        {
+          "word": "Mas",
+          "start": 69.63,
+          "end": 70.71
+        },
+        {
+          "word": "a",
+          "start": 70.71,
+          "end": 71.17
+        },
+        {
+          "word": "verdade",
+          "start": 71.17,
+          "end": 72.35
+        },
+        {
+          "word": "é",
+          "start": 72.35,
+          "end": 72.51
+        },
+        {
+          "word": "que",
+          "start": 72.51,
+          "end": 72.71
+        },
+        {
+          "word": "eu",
+          "start": 72.71,
+          "end": 72.99
+        },
+        {
+          "word": "sou",
+          "start": 72.99,
+          "end": 73.63
+        },
+        {
+          "word": "louco",
+          "start": 73.63,
+          "end": 74.21
+        },
+        {
+          "word": "por",
+          "start": 74.21,
+          "end": 74.45
+        },
+        {
+          "word": "você",
+          "start": 74.45,
+          "end": 75.33
+        }
+      ]
+    },
+    {
+      "start": 75.33,
+      "end": 79.2,
+      "text": "E tenho medo de pensar em te perder",
+      "words": [
+        {
+          "word": "E",
+          "start": 75.33,
+          "end": 75.81
+        },
+        {
+          "word": "tenho",
+          "start": 75.81,
+          "end": 76.07
+        },
+        {
+          "word": "medo",
+          "start": 76.07,
+          "end": 76.73
+        },
+        {
+          "word": "de",
+          "start": 77.56,
+          "end": 78.0
+        },
+        {
+          "word": "pensar",
+          "start": 78.0,
+          "end": 78.1
+        },
+        {
+          "word": "em",
+          "start": 78.1,
+          "end": 78.2
+        },
+        {
+          "word": "te",
+          "start": 78.0,
+          "end": 78.3
+        },
+        {
+          "word": "perder",
+          "start": 78.3,
+          "end": 79.2
+        }
+      ]
+    },
+    {
+      "start": 85.54,
+      "end": 85.942,
+      "text": "Eu preciso aceitar que não dá mais",
+      "words": [
+        {
+          "word": "Eu",
+          "start": 85.54,
+          "end": 85.598
+        },
+        {
+          "word": "preciso",
+          "start": 85.598,
+          "end": 85.655
+        },
+        {
+          "word": "aceitar",
+          "start": 85.655,
+          "end": 85.713
+        },
+        {
+          "word": "que",
+          "start": 85.713,
+          "end": 85.77
+        },
+        {
+          "word": "não",
+          "start": 85.77,
+          "end": 85.828
+        },
+        {
+          "word": "dá",
+          "start": 85.828,
+          "end": 85.885
+        },
+        {
+          "word": "mais",
+          "start": 85.885,
+          "end": 85.942
+        }
+      ]
+    },
+    {
+      "start": 85.942,
+      "end": 88.75,
+      "text": "Pra separar as nossas vidas",
+      "words": [
+        {
+          "word": "Pra",
+          "start": 85.942,
+          "end": 86.0
+        },
+        {
+          "word": "separar",
+          "start": 86.0,
+          "end": 86.68
+        },
+        {
+          "word": "as",
+          "start": 87.89,
+          "end": 88.19
+        },
+        {
+          "word": "nossas",
+          "start": 88.19,
+          "end": 88.29
+        },
+        {
+          "word": "vidas",
+          "start": 88.19,
+          "end": 88.75
+        }
+      ]
+    },
+    {
+      "start": 90.99,
+      "end": 91.863,
+      "text": "E nessa loucura de dizer que não te quero",
+      "words": [
+        {
+          "word": "E",
+          "start": 90.99,
+          "end": 91.33
+        },
+        {
+          "word": "nessa",
+          "start": 91.33,
+          "end": 91.397
+        },
+        {
+          "word": "loucura",
+          "start": 91.397,
+          "end": 91.463
+        },
+        {
+          "word": "de",
+          "start": 91.463,
+          "end": 91.53
+        },
+        {
+          "word": "dizer",
+          "start": 91.53,
+          "end": 91.597
+        },
+        {
+          "word": "que",
+          "start": 91.597,
+          "end": 91.663
+        },
+        {
+          "word": "não",
+          "start": 91.663,
+          "end": 91.73
+        },
+        {
+          "word": "te",
+          "start": 91.73,
+          "end": 91.797
+        },
+        {
+          "word": "quero",
+          "start": 91.797,
+          "end": 91.863
+        }
+      ]
+    },
+    {
+      "start": 91.863,
+      "end": 99.86,
+      "text": "Vou negando as aparências, disfarçando as evidências",
+      "words": [
+        {
+          "word": "Vou",
+          "start": 91.863,
+          "end": 91.93
+        },
+        {
+          "word": "negando",
+          "start": 91.93,
+          "end": 91.997
+        },
+        {
+          "word": "as",
+          "start": 91.997,
+          "end": 92.063
+        },
+        {
+          "word": "aparências,",
+          "start": 92.063,
+          "end": 92.13
+        },
+        {
+          "word": "disfarçando",
+          "start": 97.7,
+          "end": 98.4
+        },
+        {
+          "word": "as",
+          "start": 98.4,
+          "end": 98.72
+        },
+        {
+          "word": "evidências",
+          "start": 98.72,
+          "end": 99.86
+        }
+      ]
+    },
+    {
+      "start": 99.86,
+      "end": 102.46,
+      "text": "Mas pra quê viver fingindo",
+      "words": [
+        {
+          "word": "Mas",
+          "start": 99.86,
+          "end": 100.32
+        },
+        {
+          "word": "pra",
+          "start": 100.32,
+          "end": 100.54
+        },
+        {
+          "word": "quê",
+          "start": 100.54,
+          "end": 100.78
+        },
+        {
+          "word": "viver",
+          "start": 100.78,
+          "end": 101.18
+        },
+        {
+          "word": "fingindo",
+          "start": 101.18,
+          "end": 102.46
+        }
+      ]
+    },
+    {
+      "start": 102.46,
+      "end": 109.99,
+      "text": "Se eu não posso enganar meu coração? (Só vocês)",
+      "words": [
+        {
+          "word": "Se",
+          "start": 102.46,
+          "end": 102.64
+        },
+        {
+          "word": "eu",
+          "start": 102.64,
+          "end": 102.76
+        },
+        {
+          "word": "não",
+          "start": 102.76,
+          "end": 103.0
+        },
+        {
+          "word": "posso",
+          "start": 103.0,
+          "end": 103.36
+        },
+        {
+          "word": "enganar",
+          "start": 103.36,
+          "end": 104.38
+        },
+        {
+          "word": "meu",
+          "start": 104.38,
+          "end": 104.74
+        },
+        {
+          "word": "coração?",
+          "start": 104.74,
+          "end": 105.6
+        },
+        {
+          "word": "(Só",
+          "start": 105.6,
+          "end": 109.89
+        },
+        {
+          "word": "vocês)",
+          "start": 109.89,
+          "end": 109.99
+        }
+      ]
+    },
+    {
+      "start": 109.99,
+      "end": 110.49,
+      "text": "(Eu sei que te amo)",
+      "words": [
+        {
+          "word": "(Eu",
+          "start": 109.99,
+          "end": 110.09
+        },
+        {
+          "word": "sei",
+          "start": 110.09,
+          "end": 110.19
+        },
+        {
+          "word": "que",
+          "start": 110.19,
+          "end": 110.29
+        },
+        {
+          "word": "te",
+          "start": 110.29,
+          "end": 110.39
+        },
+        {
+          "word": "amo)",
+          "start": 110.39,
+          "end": 110.49
+        }
+      ]
+    },
+    {
+      "start": 109.89,
+      "end": 117.08,
+      "text": "Chega de mentiras, de negar o meu desejo",
+      "words": [
+        {
+          "word": "Chega",
+          "start": 109.89,
+          "end": 110.49
+        },
+        {
+          "word": "de",
+          "start": 110.49,
+          "end": 110.83
+        },
+        {
+          "word": "mentiras,",
+          "start": 110.83,
+          "end": 111.645
+        },
+        {
+          "word": "de",
+          "start": 111.645,
+          "end": 112.46
+        },
+        {
+          "word": "negar",
+          "start": 112.46,
+          "end": 113.0
+        },
+        {
+          "word": "o",
+          "start": 113.0,
+          "end": 113.1
+        },
+        {
+          "word": "meu",
+          "start": 116.9,
+          "end": 116.98
+        },
+        {
+          "word": "desejo",
+          "start": 116.98,
+          "end": 117.08
+        }
+      ]
+    },
+    {
+      "start": 117.08,
+      "end": 118.557,
+      "text": "Eu te quero mais que tudo, eu preciso do seu beijo",
+      "words": [
+        {
+          "word": "Eu",
+          "start": 117.08,
+          "end": 117.18
+        },
+        {
+          "word": "te",
+          "start": 117.18,
+          "end": 117.28
+        },
+        {
+          "word": "quero",
+          "start": 117.28,
+          "end": 117.38
+        },
+        {
+          "word": "mais",
+          "start": 117.38,
+          "end": 117.48
+        },
+        {
+          "word": "que",
+          "start": 117.48,
+          "end": 117.58
+        },
+        {
+          "word": "tudo,",
+          "start": 117.58,
+          "end": 117.68
+        },
+        {
+          "word": "eu",
+          "start": 116.98,
+          "end": 117.3
+        },
+        {
+          "word": "preciso",
+          "start": 117.3,
+          "end": 117.82
+        },
+        {
+          "word": "do",
+          "start": 117.82,
+          "end": 118.16
+        },
+        {
+          "word": "seu",
+          "start": 118.16,
+          "end": 118.5
+        },
+        {
+          "word": "beijo",
+          "start": 118.5,
+          "end": 118.557
+        }
+      ]
+    },
+    {
+      "start": 118.557,
+      "end": 118.84,
+      "text": "Eu entrego a minha vida",
+      "words": [
+        {
+          "word": "Eu",
+          "start": 118.557,
+          "end": 118.613
+        },
+        {
+          "word": "entrego",
+          "start": 118.613,
+          "end": 118.67
+        },
+        {
+          "word": "a",
+          "start": 118.67,
+          "end": 118.727
+        },
+        {
+          "word": "minha",
+          "start": 118.727,
+          "end": 118.783
+        },
+        {
+          "word": "vida",
+          "start": 118.783,
+          "end": 118.84
+        }
+      ]
+    },
+    {
+      "start": 121.85,
+      "end": 125.45,
+      "text": "Pra você fazer o que quiser de mim",
+      "words": [
+        {
+          "word": "Pra",
+          "start": 121.85,
+          "end": 122.09
+        },
+        {
+          "word": "você",
+          "start": 122.09,
+          "end": 122.49
+        },
+        {
+          "word": "fazer",
+          "start": 122.49,
+          "end": 122.95
+        },
+        {
+          "word": "o",
+          "start": 122.95,
+          "end": 123.33
+        },
+        {
+          "word": "que",
+          "start": 123.33,
+          "end": 123.89
+        },
+        {
+          "word": "quiser",
+          "start": 123.89,
+          "end": 124.33
+        },
+        {
+          "word": "de",
+          "start": 124.33,
+          "end": 124.83
+        },
+        {
+          "word": "mim",
+          "start": 124.83,
+          "end": 125.45
+        }
+      ]
+    },
+    {
+      "start": 125.45,
+      "end": 131.14,
+      "text": "(Só quero ouvir você dizer que sim)",
+      "words": [
+        {
+          "word": "(Só",
+          "start": 125.45,
+          "end": 130.54
+        },
+        {
+          "word": "quero",
+          "start": 130.54,
+          "end": 130.64
+        },
+        {
+          "word": "ouvir",
+          "start": 130.64,
+          "end": 130.74
+        },
+        {
+          "word": "você",
+          "start": 130.74,
+          "end": 130.84
+        },
+        {
+          "word": "dizer",
+          "start": 130.84,
+          "end": 130.94
+        },
+        {
+          "word": "que",
+          "start": 130.94,
+          "end": 131.04
+        },
+        {
+          "word": "sim)",
+          "start": 131.04,
+          "end": 131.14
+        }
+      ]
+    },
+    {
+      "start": 130.54,
+      "end": 133.92,
+      "text": "Diz que é verdade, que tem saudade",
+      "words": [
+        {
+          "word": "Diz",
+          "start": 130.54,
+          "end": 131.0
+        },
+        {
+          "word": "que",
+          "start": 131.0,
+          "end": 131.3
+        },
+        {
+          "word": "é",
+          "start": 131.3,
+          "end": 131.48
+        },
+        {
+          "word": "verdade,",
+          "start": 131.48,
+          "end": 131.98
+        },
+        {
+          "word": "que",
+          "start": 132.81,
+          "end": 133.47
+        },
+        {
+          "word": "tem",
+          "start": 133.47,
+          "end": 133.83
+        },
+        {
+          "word": "saudade",
+          "start": 133.83,
+          "end": 133.92
+        }
+      ]
+    },
+    {
+      "start": 133.92,
+      "end": 134.55,
+      "text": "(Que ainda você pensa muito em mim)",
+      "words": [
+        {
+          "word": "(Que",
+          "start": 133.92,
+          "end": 134.01
+        },
+        {
+          "word": "ainda",
+          "start": 134.01,
+          "end": 134.1
+        },
+        {
+          "word": "você",
+          "start": 134.1,
+          "end": 134.19
+        },
+        {
+          "word": "pensa",
+          "start": 134.19,
+          "end": 134.28
+        },
+        {
+          "word": "muito",
+          "start": 134.28,
+          "end": 134.37
+        },
+        {
+          "word": "em",
+          "start": 134.37,
+          "end": 134.46
+        },
+        {
+          "word": "mim)",
+          "start": 134.46,
+          "end": 134.55
+        }
+      ]
+    },
+    {
+      "start": 140.47,
+      "end": 144.88,
+      "text": "Diz que é verdade, que tem saudade",
+      "words": [
+        {
+          "word": "Diz",
+          "start": 140.47,
+          "end": 140.73
+        },
+        {
+          "word": "que",
+          "start": 140.73,
+          "end": 141.01
+        },
+        {
+          "word": "é",
+          "start": 141.01,
+          "end": 141.17
+        },
+        {
+          "word": "verdade,",
+          "start": 141.17,
+          "end": 141.69
+        },
+        {
+          "word": "que",
+          "start": 142.56,
+          "end": 143.18
+        },
+        {
+          "word": "tem",
+          "start": 143.18,
+          "end": 143.46
+        },
+        {
+          "word": "saudade",
+          "start": 143.46,
+          "end": 144.88
+        }
+      ]
+    },
+    {
+      "start": 144.88,
+      "end": 163.32,
+      "text": "Que ainda você quer viver pra mim",
+      "words": [
+        {
+          "word": "Que",
+          "start": 144.88,
+          "end": 146.3
+        },
+        {
+          "word": "ainda",
+          "start": 146.3,
+          "end": 147.12
+        },
+        {
+          "word": "você",
+          "start": 147.12,
+          "end": 147.84
+        },
+        {
+          "word": "quer",
+          "start": 147.84,
+          "end": 148.02
+        },
+        {
+          "word": "viver",
+          "start": 148.02,
+          "end": 163.12
+        },
+        {
+          "word": "pra",
+          "start": 163.12,
+          "end": 163.22
+        },
+        {
+          "word": "mim",
+          "start": 163.22,
+          "end": 163.32
+        }
+      ]
+    },
+    {
+      "start": 163.12,
+      "end": 167.54,
+      "text": "Eu me afasto e me defendo de você",
+      "words": [
+        {
+          "word": "Eu",
+          "start": 163.12,
+          "end": 163.46
+        },
+        {
+          "word": "me",
+          "start": 163.46,
+          "end": 163.78
+        },
+        {
+          "word": "afasto",
+          "start": 163.78,
+          "end": 164.6
+        },
+        {
+          "word": "e",
+          "start": 164.6,
+          "end": 164.78
+        },
+        {
+          "word": "me",
+          "start": 164.78,
+          "end": 165.08
+        },
+        {
+          "word": "defendo",
+          "start": 165.08,
+          "end": 165.56
+        },
+        {
+          "word": "de",
+          "start": 165.56,
+          "end": 166.0
+        },
+        {
+          "word": "você",
+          "start": 166.0,
+          "end": 167.54
+        }
+      ]
+    },
+    {
+      "start": 167.7,
+      "end": 172.12,
+      "text": "Mas depois me entrego (vamo lá!)",
+      "words": [
+        {
+          "word": "Mas",
+          "start": 167.7,
+          "end": 168.68
+        },
+        {
+          "word": "depois",
+          "start": 168.68,
+          "end": 169.38
+        },
+        {
+          "word": "me",
+          "start": 169.38,
+          "end": 169.88
+        },
+        {
+          "word": "entrego",
+          "start": 169.88,
+          "end": 171.36
+        },
+        {
+          "word": "(vamo",
+          "start": 171.36,
+          "end": 171.54
+        },
+        {
+          "word": "lá!)",
+          "start": 171.54,
+          "end": 172.12
+        }
+      ]
+    },
+    {
+      "start": 173.05,
+      "end": 177.39,
+      "text": "Faço tipo, falo coisas que eu não sou",
+      "words": [
+        {
+          "word": "Faço",
+          "start": 173.05,
+          "end": 173.63
+        },
+        {
+          "word": "tipo,",
+          "start": 173.63,
+          "end": 174.09
+        },
+        {
+          "word": "falo",
+          "start": 174.09,
+          "end": 174.63
+        },
+        {
+          "word": "coisas",
+          "start": 174.63,
+          "end": 175.17
+        },
+        {
+          "word": "que",
+          "start": 175.17,
+          "end": 175.43
+        },
+        {
+          "word": "eu",
+          "start": 175.43,
+          "end": 175.73
+        },
+        {
+          "word": "não",
+          "start": 175.73,
+          "end": 176.35
+        },
+        {
+          "word": "sou",
+          "start": 176.35,
+          "end": 177.39
+        }
+      ]
+    },
+    {
+      "start": 177.39,
+      "end": 182.47,
+      "text": "(Mas depois eu nego) nego tudo",
+      "words": [
+        {
+          "word": "(Mas",
+          "start": 177.39,
+          "end": 181.97
+        },
+        {
+          "word": "depois",
+          "start": 181.97,
+          "end": 182.07
+        },
+        {
+          "word": "eu",
+          "start": 182.07,
+          "end": 182.17
+        },
+        {
+          "word": "nego)",
+          "start": 182.17,
+          "end": 182.27
+        },
+        {
+          "word": "nego",
+          "start": 182.27,
+          "end": 182.37
+        },
+        {
+          "word": "tudo",
+          "start": 182.37,
+          "end": 182.47
+        }
+      ]
+    },
+    {
+      "start": 182.47,
+      "end": 186.77,
+      "text": "Mas a verdade é que eu sou louco por você",
+      "words": [
+        {
+          "word": "Mas",
+          "start": 182.47,
+          "end": 182.57
+        },
+        {
+          "word": "a",
+          "start": 181.97,
+          "end": 182.53
+        },
+        {
+          "word": "verdade",
+          "start": 182.53,
+          "end": 183.61
+        },
+        {
+          "word": "é",
+          "start": 183.61,
+          "end": 184.03
+        },
+        {
+          "word": "que",
+          "start": 184.03,
+          "end": 184.23
+        },
+        {
+          "word": "eu",
+          "start": 184.23,
+          "end": 184.47
+        },
+        {
+          "word": "sou",
+          "start": 184.47,
+          "end": 185.05
+        },
+        {
+          "word": "louco",
+          "start": 185.05,
+          "end": 185.71
+        },
+        {
+          "word": "por",
+          "start": 185.71,
+          "end": 185.99
+        },
+        {
+          "word": "você",
+          "start": 185.99,
+          "end": 186.77
+        }
+      ]
+    },
+    {
+      "start": 186.77,
+      "end": 233.343,
+      "text": "E tenho medo de pensar em te perder",
+      "words": [
+        {
+          "word": "E",
+          "start": 186.77,
+          "end": 187.35
+        },
+        {
+          "word": "tenho",
+          "start": 187.35,
+          "end": 187.63
+        },
+        {
+          "word": "medo",
+          "start": 187.63,
+          "end": 188.33
+        },
+        {
+          "word": "de",
+          "start": 188.55,
+          "end": 188.87
+        },
+        {
+          "word": "pensar",
+          "start": 188.87,
+          "end": 189.47
+        },
+        {
+          "word": "em",
+          "start": 189.47,
+          "end": 189.69
+        },
+        {
+          "word": "te",
+          "start": 233.34,
+          "end": 233.342
+        },
+        {
+          "word": "perder",
+          "start": 233.342,
+          "end": 233.343
+        }
+      ]
+    },
+    {
+      "start": 233.343,
+      "end": 233.355,
+      "text": "Eu preciso aceitar que não dá mais",
+      "words": [
+        {
+          "word": "Eu",
+          "start": 233.343,
+          "end": 233.345
+        },
+        {
+          "word": "preciso",
+          "start": 233.345,
+          "end": 233.347
+        },
+        {
+          "word": "aceitar",
+          "start": 233.347,
+          "end": 233.348
+        },
+        {
+          "word": "que",
+          "start": 233.348,
+          "end": 233.35
+        },
+        {
+          "word": "não",
+          "start": 233.35,
+          "end": 233.352
+        },
+        {
+          "word": "dá",
+          "start": 233.352,
+          "end": 233.354
+        },
+        {
+          "word": "mais",
+          "start": 233.354,
+          "end": 233.355
+        }
+      ]
+    },
+    {
+      "start": 233.355,
+      "end": 233.364,
+      "text": "Pra separar as nossas vidas",
+      "words": [
+        {
+          "word": "Pra",
+          "start": 233.355,
+          "end": 233.357
+        },
+        {
+          "word": "separar",
+          "start": 233.357,
+          "end": 233.359
+        },
+        {
+          "word": "as",
+          "start": 233.359,
+          "end": 233.36
+        },
+        {
+          "word": "nossas",
+          "start": 233.36,
+          "end": 233.362
+        },
+        {
+          "word": "vidas",
+          "start": 233.362,
+          "end": 233.364
+        }
+      ]
+    },
+    {
+      "start": 233.364,
+      "end": 233.379,
+      "text": "E nessa loucura (de dizer que não te quero)",
+      "words": [
+        {
+          "word": "E",
+          "start": 233.364,
+          "end": 233.365
+        },
+        {
+          "word": "nessa",
+          "start": 233.365,
+          "end": 233.367
+        },
+        {
+          "word": "loucura",
+          "start": 233.367,
+          "end": 233.369
+        },
+        {
+          "word": "(de",
+          "start": 233.369,
+          "end": 233.37
+        },
+        {
+          "word": "dizer",
+          "start": 233.37,
+          "end": 233.372
+        },
+        {
+          "word": "que",
+          "start": 233.372,
+          "end": 233.374
+        },
+        {
+          "word": "não",
+          "start": 233.374,
+          "end": 233.375
+        },
+        {
+          "word": "te",
+          "start": 233.375,
+          "end": 233.377
+        },
+        {
+          "word": "quero)",
+          "start": 233.377,
+          "end": 233.379
+        }
+      ]
+    },
+    {
+      "start": 233.379,
+      "end": 233.391,
+      "text": "(Vou negando as aparências, disfarçando as evidências)",
+      "words": [
+        {
+          "word": "(Vou",
+          "start": 233.379,
+          "end": 233.381
+        },
+        {
+          "word": "negando",
+          "start": 233.381,
+          "end": 233.382
+        },
+        {
+          "word": "as",
+          "start": 233.382,
+          "end": 233.384
+        },
+        {
+          "word": "aparências,",
+          "start": 233.384,
+          "end": 233.386
+        },
+        {
+          "word": "disfarçando",
+          "start": 233.386,
+          "end": 233.387
+        },
+        {
+          "word": "as",
+          "start": 233.387,
+          "end": 233.389
+        },
+        {
+          "word": "evidências)",
+          "start": 233.389,
+          "end": 233.391
+        }
+      ]
+    },
+    {
+      "start": 233.391,
+      "end": 233.399,
+      "text": "(Mas pra quê viver fingindo)",
+      "words": [
+        {
+          "word": "(Mas",
+          "start": 233.391,
+          "end": 233.392
+        },
+        {
+          "word": "pra",
+          "start": 233.392,
+          "end": 233.394
+        },
+        {
+          "word": "quê",
+          "start": 233.394,
+          "end": 233.396
+        },
+        {
+          "word": "viver",
+          "start": 233.396,
+          "end": 233.397
+        },
+        {
+          "word": "fingindo)",
+          "start": 233.397,
+          "end": 233.399
+        }
+      ]
+    },
+    {
+      "start": 233.399,
+      "end": 233.411,
+      "text": "(Se eu não posso enganar meu coração?)",
+      "words": [
+        {
+          "word": "(Se",
+          "start": 233.399,
+          "end": 233.401
+        },
+        {
+          "word": "eu",
+          "start": 233.401,
+          "end": 233.403
+        },
+        {
+          "word": "não",
+          "start": 233.403,
+          "end": 233.404
+        },
+        {
+          "word": "posso",
+          "start": 233.404,
+          "end": 233.406
+        },
+        {
+          "word": "enganar",
+          "start": 233.406,
+          "end": 233.408
+        },
+        {
+          "word": "meu",
+          "start": 233.408,
+          "end": 233.409
+        },
+        {
+          "word": "coração?)",
+          "start": 233.409,
+          "end": 233.411
+        }
+      ]
+    },
+    {
+      "start": 233.411,
+      "end": 233.419,
+      "text": "Eu sei que te amo",
+      "words": [
+        {
+          "word": "Eu",
+          "start": 233.411,
+          "end": 233.413
+        },
+        {
+          "word": "sei",
+          "start": 233.413,
+          "end": 233.414
+        },
+        {
+          "word": "que",
+          "start": 233.414,
+          "end": 233.416
+        },
+        {
+          "word": "te",
+          "start": 233.416,
+          "end": 233.418
+        },
+        {
+          "word": "amo",
+          "start": 233.418,
+          "end": 233.419
+        }
+      ]
+    },
+    {
+      "start": 233.419,
+      "end": 233.433,
+      "text": "Chega de mentiras, de negar o meu desejo",
+      "words": [
+        {
+          "word": "Chega",
+          "start": 233.419,
+          "end": 233.421
+        },
+        {
+          "word": "de",
+          "start": 233.421,
+          "end": 233.423
+        },
+        {
+          "word": "mentiras,",
+          "start": 233.423,
+          "end": 233.425
+        },
+        {
+          "word": "de",
+          "start": 233.425,
+          "end": 233.426
+        },
+        {
+          "word": "negar",
+          "start": 233.426,
+          "end": 233.428
+        },
+        {
+          "word": "o",
+          "start": 233.428,
+          "end": 233.43
+        },
+        {
+          "word": "meu",
+          "start": 233.43,
+          "end": 233.431
+        },
+        {
+          "word": "desejo",
+          "start": 233.431,
+          "end": 233.433
+        }
+      ]
+    },
+    {
+      "start": 233.433,
+      "end": 233.452,
+      "text": "Eu te quero mais que tudo, eu preciso do seu beijo",
+      "words": [
+        {
+          "word": "Eu",
+          "start": 233.433,
+          "end": 233.435
+        },
+        {
+          "word": "te",
+          "start": 233.435,
+          "end": 233.436
+        },
+        {
+          "word": "quero",
+          "start": 233.436,
+          "end": 233.438
+        },
+        {
+          "word": "mais",
+          "start": 233.438,
+          "end": 233.44
+        },
+        {
+          "word": "que",
+          "start": 233.44,
+          "end": 233.441
+        },
+        {
+          "word": "tudo,",
+          "start": 233.441,
+          "end": 233.443
+        },
+        {
+          "word": "eu",
+          "start": 233.443,
+          "end": 233.445
+        },
+        {
+          "word": "preciso",
+          "start": 233.445,
+          "end": 233.446
+        },
+        {
+          "word": "do",
+          "start": 233.446,
+          "end": 233.448
+        },
+        {
+          "word": "seu",
+          "start": 233.448,
+          "end": 233.45
+        },
+        {
+          "word": "beijo",
+          "start": 233.45,
+          "end": 233.452
+        }
+      ]
+    },
+    {
+      "start": 233.452,
+      "end": 233.46,
+      "text": "Eu entrego a minha vida",
+      "words": [
+        {
+          "word": "Eu",
+          "start": 233.452,
+          "end": 233.453
+        },
+        {
+          "word": "entrego",
+          "start": 233.453,
+          "end": 233.455
+        },
+        {
+          "word": "a",
+          "start": 233.455,
+          "end": 233.457
+        },
+        {
+          "word": "minha",
+          "start": 233.457,
+          "end": 233.458
+        },
+        {
+          "word": "vida",
+          "start": 233.458,
+          "end": 233.46
+        }
+      ]
+    },
+    {
+      "start": 233.46,
+      "end": 236.94,
+      "text": "Pra você fazer o que quiser de mim",
+      "words": [
+        {
+          "word": "Pra",
+          "start": 233.46,
+          "end": 233.62
+        },
+        {
+          "word": "você",
+          "start": 233.62,
+          "end": 233.96
+        },
+        {
+          "word": "fazer",
+          "start": 233.96,
+          "end": 234.44
+        },
+        {
+          "word": "o",
+          "start": 234.44,
+          "end": 234.76
+        },
+        {
+          "word": "que",
+          "start": 234.92,
+          "end": 235.26
+        },
+        {
+          "word": "quiser",
+          "start": 235.26,
+          "end": 235.8
+        },
+        {
+          "word": "de",
+          "start": 235.8,
+          "end": 236.22
+        },
+        {
+          "word": "mim",
+          "start": 236.22,
+          "end": 236.94
+        }
+      ]
+    },
+    {
+      "start": 236.94,
+      "end": 242.76,
+      "text": "(Só quero ouvir você dizer que sim)",
+      "words": [
+        {
+          "word": "(Só",
+          "start": 236.94,
+          "end": 242.16
+        },
+        {
+          "word": "quero",
+          "start": 242.16,
+          "end": 242.26
+        },
+        {
+          "word": "ouvir",
+          "start": 242.26,
+          "end": 242.36
+        },
+        {
+          "word": "você",
+          "start": 242.36,
+          "end": 242.46
+        },
+        {
+          "word": "dizer",
+          "start": 242.46,
+          "end": 242.56
+        },
+        {
+          "word": "que",
+          "start": 242.56,
+          "end": 242.66
+        },
+        {
+          "word": "sim)",
+          "start": 242.66,
+          "end": 242.76
+        }
+      ]
+    },
+    {
+      "start": 242.16,
+      "end": 246.16,
+      "text": "Diz que é verdade, que tem saudade",
+      "words": [
+        {
+          "word": "Diz",
+          "start": 242.16,
+          "end": 242.52
+        },
+        {
+          "word": "que",
+          "start": 242.52,
+          "end": 242.78
+        },
+        {
+          "word": "é",
+          "start": 242.78,
+          "end": 243.08
+        },
+        {
+          "word": "verdade,",
+          "start": 243.08,
+          "end": 243.48
+        },
+        {
+          "word": "que",
+          "start": 244.76,
+          "end": 245.1
+        },
+        {
+          "word": "tem",
+          "start": 245.1,
+          "end": 245.28
+        },
+        {
+          "word": "saudade",
+          "start": 245.28,
+          "end": 246.16
+        }
+      ]
+    },
+    {
+      "start": 246.16,
+      "end": 252.55,
+      "text": "(Que ainda você pensa muito em mim)",
+      "words": [
+        {
+          "word": "(Que",
+          "start": 246.16,
+          "end": 251.95
+        },
+        {
+          "word": "ainda",
+          "start": 251.95,
+          "end": 252.05
+        },
+        {
+          "word": "você",
+          "start": 252.05,
+          "end": 252.15
+        },
+        {
+          "word": "pensa",
+          "start": 252.15,
+          "end": 252.25
+        },
+        {
+          "word": "muito",
+          "start": 252.25,
+          "end": 252.35
+        },
+        {
+          "word": "em",
+          "start": 252.35,
+          "end": 252.45
+        },
+        {
+          "word": "mim)",
+          "start": 252.45,
+          "end": 252.55
+        }
+      ]
+    },
+    {
+      "start": 251.95,
+      "end": 255.102,
+      "text": "Diz que é verdade, que tem saudade",
+      "words": [
+        {
+          "word": "Diz",
+          "start": 251.95,
+          "end": 252.25
+        },
+        {
+          "word": "que",
+          "start": 252.25,
+          "end": 252.49
+        },
+        {
+          "word": "é",
+          "start": 252.49,
+          "end": 252.65
+        },
+        {
+          "word": "verdade,",
+          "start": 252.65,
+          "end": 253.41
+        },
+        {
+          "word": "que",
+          "start": 254.4,
+          "end": 254.8
+        },
+        {
+          "word": "tem",
+          "start": 254.8,
+          "end": 255.04
+        },
+        {
+          "word": "saudade",
+          "start": 255.04,
+          "end": 255.102
+        }
+      ]
+    },
+    {
+      "start": 255.102,
+      "end": 255.54,
+      "text": "(Que ainda você quer viver) pra mim",
+      "words": [
+        {
+          "word": "(Que",
+          "start": 255.102,
+          "end": 255.165
+        },
+        {
+          "word": "ainda",
+          "start": 255.165,
+          "end": 255.227
+        },
+        {
+          "word": "você",
+          "start": 255.227,
+          "end": 255.29
+        },
+        {
+          "word": "quer",
+          "start": 255.29,
+          "end": 255.352
+        },
+        {
+          "word": "viver)",
+          "start": 255.352,
+          "end": 255.415
+        },
+        {
+          "word": "pra",
+          "start": 255.415,
+          "end": 255.477
+        },
+        {
+          "word": "mim",
+          "start": 255.477,
+          "end": 255.54
+        }
+      ]
+    }
+  ],
+  "source": "lrclib+whisper_aligned",
+  "matched_track": "Chitãozinho & Xororó - Evidências"
+}

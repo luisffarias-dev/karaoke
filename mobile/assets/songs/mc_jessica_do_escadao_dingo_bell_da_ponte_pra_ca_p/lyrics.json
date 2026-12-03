@@ -1,0 +1,1091 @@
+{
+  "language": "pt",
+  "lines": [
+    {
+      "start": 5.55,
+      "end": 10.01,
+      "text": "Já que o Natal tá em cima, vamos mandar essa daqui, ó",
+      "words": [
+        {
+          "word": "Já",
+          "start": 5.55,
+          "end": 6.13
+        },
+        {
+          "word": "que",
+          "start": 6.13,
+          "end": 6.29
+        },
+        {
+          "word": "o",
+          "start": 6.29,
+          "end": 6.53
+        },
+        {
+          "word": "Natal",
+          "start": 6.53,
+          "end": 6.79
+        },
+        {
+          "word": "tá",
+          "start": 6.79,
+          "end": 7.03
+        },
+        {
+          "word": "em",
+          "start": 7.03,
+          "end": 7.35
+        },
+        {
+          "word": "cima,",
+          "start": 7.35,
+          "end": 7.77
+        },
+        {
+          "word": "vamos",
+          "start": 8.29,
+          "end": 8.41
+        },
+        {
+          "word": "mandar",
+          "start": 8.41,
+          "end": 8.73
+        },
+        {
+          "word": "essa",
+          "start": 8.73,
+          "end": 9.03
+        },
+        {
+          "word": "daqui,",
+          "start": 9.03,
+          "end": 9.43
+        },
+        {
+          "word": "ó",
+          "start": 9.47,
+          "end": 10.01
+        }
+      ]
+    },
+    {
+      "start": 10.01,
+      "end": 13.93,
+      "text": "Chega o Natal, tá bem contente",
+      "words": [
+        {
+          "word": "Chega",
+          "start": 10.01,
+          "end": 11.05
+        },
+        {
+          "word": "o",
+          "start": 11.05,
+          "end": 11.19
+        },
+        {
+          "word": "Natal,",
+          "start": 11.19,
+          "end": 11.69
+        },
+        {
+          "word": "tá",
+          "start": 12.61,
+          "end": 12.65
+        },
+        {
+          "word": "bem",
+          "start": 12.65,
+          "end": 13.01
+        },
+        {
+          "word": "contente",
+          "start": 13.01,
+          "end": 13.93
+        }
+      ]
+    },
+    {
+      "start": 13.93,
+      "end": 17.61,
+      "text": "Eu vou te dar minha xereca de presente",
+      "words": [
+        {
+          "word": "Eu",
+          "start": 13.93,
+          "end": 14.51
+        },
+        {
+          "word": "vou",
+          "start": 14.51,
+          "end": 14.75
+        },
+        {
+          "word": "te",
+          "start": 14.75,
+          "end": 15.01
+        },
+        {
+          "word": "dar",
+          "start": 15.01,
+          "end": 15.29
+        },
+        {
+          "word": "minha",
+          "start": 15.29,
+          "end": 15.65
+        },
+        {
+          "word": "xereca",
+          "start": 15.65,
+          "end": 16.39
+        },
+        {
+          "word": "de",
+          "start": 16.39,
+          "end": 16.85
+        },
+        {
+          "word": "presente",
+          "start": 16.85,
+          "end": 17.61
+        }
+      ]
+    },
+    {
+      "start": 17.61,
+      "end": 20.79,
+      "text": "Ai, Jingombéu, Jingombéu, Jingombéu",
+      "words": [
+        {
+          "word": "Ai,",
+          "start": 17.61,
+          "end": 18.29
+        },
+        {
+          "word": "Jingombéu,",
+          "start": 18.33,
+          "end": 19.15
+        },
+        {
+          "word": "Jingombéu,",
+          "start": 19.15,
+          "end": 20.07
+        },
+        {
+          "word": "Jingombéu",
+          "start": 20.07,
+          "end": 20.79
+        }
+      ]
+    },
+    {
+      "start": 21.37,
+      "end": 24.47,
+      "text": "Soca essa piroca até minha xota solta meu",
+      "words": [
+        {
+          "word": "Soca",
+          "start": 21.37,
+          "end": 21.89
+        },
+        {
+          "word": "essa",
+          "start": 21.89,
+          "end": 22.19
+        },
+        {
+          "word": "piroca",
+          "start": 22.19,
+          "end": 22.81
+        },
+        {
+          "word": "até",
+          "start": 22.81,
+          "end": 23.05
+        },
+        {
+          "word": "minha",
+          "start": 23.05,
+          "end": 23.29
+        },
+        {
+          "word": "xota",
+          "start": 23.29,
+          "end": 23.71
+        },
+        {
+          "word": "solta",
+          "start": 23.71,
+          "end": 24.29
+        },
+        {
+          "word": "meu",
+          "start": 24.29,
+          "end": 24.47
+        }
+      ]
+    },
+    {
+      "start": 24.47,
+      "end": 28.53,
+      "text": "Ai, Jingombéu, Jingombéu, Jingombéu",
+      "words": [
+        {
+          "word": "Ai,",
+          "start": 24.47,
+          "end": 25.63
+        },
+        {
+          "word": "Jingombéu,",
+          "start": 25.71,
+          "end": 26.49
+        },
+        {
+          "word": "Jingombéu,",
+          "start": 26.61,
+          "end": 27.41
+        },
+        {
+          "word": "Jingombéu",
+          "start": 27.41,
+          "end": 28.53
+        }
+      ]
+    },
+    {
+      "start": 28.53,
+      "end": 32.17,
+      "text": "Soca essa piroca até minha xota solta meu",
+      "words": [
+        {
+          "word": "Soca",
+          "start": 28.53,
+          "end": 29.25
+        },
+        {
+          "word": "essa",
+          "start": 29.25,
+          "end": 29.61
+        },
+        {
+          "word": "piroca",
+          "start": 29.61,
+          "end": 30.21
+        },
+        {
+          "word": "até",
+          "start": 30.21,
+          "end": 30.41
+        },
+        {
+          "word": "minha",
+          "start": 30.41,
+          "end": 30.63
+        },
+        {
+          "word": "xota",
+          "start": 30.63,
+          "end": 31.09
+        },
+        {
+          "word": "solta",
+          "start": 31.09,
+          "end": 31.63
+        },
+        {
+          "word": "meu",
+          "start": 31.63,
+          "end": 32.17
+        }
+      ]
+    },
+    {
+      "start": 32.17,
+      "end": 34.53,
+      "text": "Ih, ele veio, Papai Noel",
+      "words": [
+        {
+          "word": "Ih,",
+          "start": 32.17,
+          "end": 32.87
+        },
+        {
+          "word": "ele",
+          "start": 32.87,
+          "end": 33.13
+        },
+        {
+          "word": "veio,",
+          "start": 33.13,
+          "end": 33.39
+        },
+        {
+          "word": "Papai",
+          "start": 33.79,
+          "end": 33.99
+        },
+        {
+          "word": "Noel",
+          "start": 33.99,
+          "end": 34.53
+        }
+      ]
+    },
+    {
+      "start": 34.53,
+      "end": 36.53,
+      "text": "O que você tem no saco?",
+      "words": [
+        {
+          "word": "O",
+          "start": 34.53,
+          "end": 35.05
+        },
+        {
+          "word": "que",
+          "start": 35.05,
+          "end": 35.25
+        },
+        {
+          "word": "você",
+          "start": 35.25,
+          "end": 35.55
+        },
+        {
+          "word": "tem",
+          "start": 35.55,
+          "end": 35.75
+        },
+        {
+          "word": "no",
+          "start": 35.75,
+          "end": 36.03
+        },
+        {
+          "word": "saco?",
+          "start": 36.03,
+          "end": 36.53
+        }
+      ]
+    },
+    {
+      "start": 37.53,
+      "end": 41.03,
+      "text": "Eu tenho leite no alvinha, eu tenho leite no alvinha",
+      "words": [
+        {
+          "word": "Eu",
+          "start": 37.53,
+          "end": 37.69
+        },
+        {
+          "word": "tenho",
+          "start": 37.69,
+          "end": 37.93
+        },
+        {
+          "word": "leite",
+          "start": 37.93,
+          "end": 38.53
+        },
+        {
+          "word": "no",
+          "start": 38.53,
+          "end": 38.71
+        },
+        {
+          "word": "alvinha,",
+          "start": 38.71,
+          "end": 39.19
+        },
+        {
+          "word": "eu",
+          "start": 39.19,
+          "end": 39.45
+        },
+        {
+          "word": "tenho",
+          "start": 39.45,
+          "end": 39.77
+        },
+        {
+          "word": "leite",
+          "start": 39.77,
+          "end": 40.35
+        },
+        {
+          "word": "no",
+          "start": 40.35,
+          "end": 40.55
+        },
+        {
+          "word": "alvinha",
+          "start": 40.55,
+          "end": 41.03
+        }
+      ]
+    },
+    {
+      "start": 41.03,
+      "end": 43.58,
+      "text": "Ai Dingombeu, Dingombeu, Dingombeu",
+      "words": [
+        {
+          "word": "Ai",
+          "start": 41.03,
+          "end": 41.37
+        },
+        {
+          "word": "Dingombeu,",
+          "start": 41.37,
+          "end": 42.17
+        },
+        {
+          "word": "Dingombeu,",
+          "start": 42.21,
+          "end": 43.09
+        },
+        {
+          "word": "Dingombeu",
+          "start": 43.11,
+          "end": 43.58
+        }
+      ]
+    },
+    {
+      "start": 44.43,
+      "end": 47.79,
+      "text": "Só que essa piroca tem meixota, solta mel",
+      "words": [
+        {
+          "word": "Só",
+          "start": 44.43,
+          "end": 44.77
+        },
+        {
+          "word": "que",
+          "start": 44.77,
+          "end": 44.97
+        },
+        {
+          "word": "essa",
+          "start": 44.97,
+          "end": 45.27
+        },
+        {
+          "word": "piroca",
+          "start": 45.27,
+          "end": 45.87
+        },
+        {
+          "word": "tem",
+          "start": 45.87,
+          "end": 46.11
+        },
+        {
+          "word": "meixota,",
+          "start": 46.11,
+          "end": 46.71
+        },
+        {
+          "word": "solta",
+          "start": 46.83,
+          "end": 47.29
+        },
+        {
+          "word": "mel",
+          "start": 47.29,
+          "end": 47.79
+        }
+      ]
+    },
+    {
+      "start": 47.79,
+      "end": 49.53,
+      "text": "Feliz Natal",
+      "words": [
+        {
+          "word": "Feliz",
+          "start": 47.79,
+          "end": 49.01
+        },
+        {
+          "word": "Natal",
+          "start": 49.01,
+          "end": 49.53
+        }
+      ]
+    },
+    {
+      "start": 50.66,
+      "end": 52.37,
+      "text": "Oh, oh, oh",
+      "words": [
+        {
+          "word": "Oh,",
+          "start": 50.66,
+          "end": 51.24
+        },
+        {
+          "word": "oh,",
+          "start": 51.24,
+          "end": 51.9
+        },
+        {
+          "word": "oh",
+          "start": 51.9,
+          "end": 52.37
+        }
+      ]
+    },
+    {
+      "start": 53.06,
+      "end": 54.48,
+      "text": "Oh, oh, oh",
+      "words": [
+        {
+          "word": "Oh,",
+          "start": 53.06,
+          "end": 53.06
+        },
+        {
+          "word": "oh,",
+          "start": 53.06,
+          "end": 53.94
+        },
+        {
+          "word": "oh",
+          "start": 53.94,
+          "end": 54.48
+        }
+      ]
+    },
+    {
+      "start": 54.48,
+      "end": 57.74,
+      "text": "Chapa não chegou, sofrer de sal sacou",
+      "words": [
+        {
+          "word": "Chapa",
+          "start": 54.48,
+          "end": 54.96
+        },
+        {
+          "word": "não",
+          "start": 54.96,
+          "end": 55.24
+        },
+        {
+          "word": "chegou,",
+          "start": 55.24,
+          "end": 55.84
+        },
+        {
+          "word": "sofrer",
+          "start": 56.3,
+          "end": 56.66
+        },
+        {
+          "word": "de",
+          "start": 56.66,
+          "end": 56.84
+        },
+        {
+          "word": "sal",
+          "start": 56.84,
+          "end": 57.2
+        },
+        {
+          "word": "sacou",
+          "start": 57.2,
+          "end": 57.74
+        }
+      ]
+    },
+    {
+      "start": 57.74,
+      "end": 61.37,
+      "text": "Oh, oh, oh",
+      "words": [
+        {
+          "word": "Oh,",
+          "start": 57.74,
+          "end": 58.5
+        },
+        {
+          "word": "oh,",
+          "start": 58.82,
+          "end": 59.08
+        },
+        {
+          "word": "oh",
+          "start": 60.77,
+          "end": 61.37
+        }
+      ]
+    },
+    {
+      "start": 61.37,
+      "end": 64.15,
+      "text": "Chapa não chegou, sofrer de sal sacou",
+      "words": [
+        {
+          "word": "Chapa",
+          "start": 61.37,
+          "end": 62.43
+        },
+        {
+          "word": "não",
+          "start": 62.43,
+          "end": 62.63
+        },
+        {
+          "word": "chegou,",
+          "start": 62.63,
+          "end": 63.21
+        },
+        {
+          "word": "sofrer",
+          "start": 64.15,
+          "end": 64.15
+        },
+        {
+          "word": "de",
+          "start": 64.15,
+          "end": 64.15
+        },
+        {
+          "word": "sal",
+          "start": 64.15,
+          "end": 64.15
+        },
+        {
+          "word": "sacou",
+          "start": 64.15,
+          "end": 64.15
+        }
+      ]
+    },
+    {
+      "start": 64.15,
+      "end": 64.97,
+      "text": "Carinha!",
+      "words": [
+        {
+          "word": "Carinha!",
+          "start": 64.15,
+          "end": 64.97
+        }
+      ]
+    },
+    {
+      "start": 104.46,
+      "end": 105.86,
+      "text": "Jota solta mel",
+      "words": [
+        {
+          "word": "Jota",
+          "start": 104.46,
+          "end": 105.0
+        },
+        {
+          "word": "solta",
+          "start": 105.0,
+          "end": 105.4
+        },
+        {
+          "word": "mel",
+          "start": 105.4,
+          "end": 105.86
+        }
+      ]
+    },
+    {
+      "start": 106.14,
+      "end": 108.46,
+      "text": "E ele veio papai noel",
+      "words": [
+        {
+          "word": "E",
+          "start": 106.14,
+          "end": 106.6
+        },
+        {
+          "word": "ele",
+          "start": 106.6,
+          "end": 106.98
+        },
+        {
+          "word": "veio",
+          "start": 106.98,
+          "end": 107.24
+        },
+        {
+          "word": "papai",
+          "start": 107.24,
+          "end": 107.82
+        },
+        {
+          "word": "noel",
+          "start": 107.82,
+          "end": 108.46
+        }
+      ]
+    },
+    {
+      "start": 108.46,
+      "end": 110.94,
+      "text": "O que você tem no saco?",
+      "words": [
+        {
+          "word": "O",
+          "start": 108.46,
+          "end": 108.94
+        },
+        {
+          "word": "que",
+          "start": 108.94,
+          "end": 109.1
+        },
+        {
+          "word": "você",
+          "start": 109.1,
+          "end": 109.38
+        },
+        {
+          "word": "tem",
+          "start": 109.38,
+          "end": 109.6
+        },
+        {
+          "word": "no",
+          "start": 109.6,
+          "end": 109.86
+        },
+        {
+          "word": "saco?",
+          "start": 109.86,
+          "end": 110.94
+        }
+      ]
+    },
+    {
+      "start": 111.38,
+      "end": 113.04,
+      "text": "Eu tenho leite no avião",
+      "words": [
+        {
+          "word": "Eu",
+          "start": 111.38,
+          "end": 111.54
+        },
+        {
+          "word": "tenho",
+          "start": 111.54,
+          "end": 111.78
+        },
+        {
+          "word": "leite",
+          "start": 111.78,
+          "end": 112.42
+        },
+        {
+          "word": "no",
+          "start": 112.42,
+          "end": 112.6
+        },
+        {
+          "word": "avião",
+          "start": 112.6,
+          "end": 113.04
+        }
+      ]
+    },
+    {
+      "start": 113.04,
+      "end": 114.9,
+      "text": "Eu tenho leite no avião",
+      "words": [
+        {
+          "word": "Eu",
+          "start": 113.04,
+          "end": 113.24
+        },
+        {
+          "word": "tenho",
+          "start": 113.24,
+          "end": 113.64
+        },
+        {
+          "word": "leite",
+          "start": 113.64,
+          "end": 114.18
+        },
+        {
+          "word": "no",
+          "start": 114.18,
+          "end": 114.44
+        },
+        {
+          "word": "avião",
+          "start": 114.44,
+          "end": 114.9
+        }
+      ]
+    },
+    {
+      "start": 114.9,
+      "end": 115.94,
+      "text": "Ai dingão bel",
+      "words": [
+        {
+          "word": "Ai",
+          "start": 114.9,
+          "end": 115.26
+        },
+        {
+          "word": "dingão",
+          "start": 115.26,
+          "end": 115.7
+        },
+        {
+          "word": "bel",
+          "start": 115.7,
+          "end": 115.94
+        }
+      ]
+    },
+    {
+      "start": 116.16,
+      "end": 116.92,
+      "text": "Dingão bel",
+      "words": [
+        {
+          "word": "Dingão",
+          "start": 116.16,
+          "end": 116.62
+        },
+        {
+          "word": "bel",
+          "start": 116.62,
+          "end": 116.92
+        }
+      ]
+    },
+    {
+      "start": 118.08,
+      "end": 119.96,
+      "text": "Só que essa piroca tem",
+      "words": [
+        {
+          "word": "Só",
+          "start": 118.08,
+          "end": 118.54
+        },
+        {
+          "word": "que",
+          "start": 118.54,
+          "end": 118.8
+        },
+        {
+          "word": "essa",
+          "start": 118.8,
+          "end": 119.14
+        },
+        {
+          "word": "piroca",
+          "start": 119.14,
+          "end": 119.72
+        },
+        {
+          "word": "tem",
+          "start": 119.72,
+          "end": 119.96
+        }
+      ]
+    },
+    {
+      "start": 119.96,
+      "end": 121.84,
+      "text": "Jota solta mel",
+      "words": [
+        {
+          "word": "Jota",
+          "start": 119.96,
+          "end": 120.64
+        },
+        {
+          "word": "solta",
+          "start": 120.64,
+          "end": 121.16
+        },
+        {
+          "word": "mel",
+          "start": 121.16,
+          "end": 121.84
+        }
+      ]
+    },
+    {
+      "start": 122.4,
+      "end": 124.49,
+      "text": "Feliz Natal",
+      "words": [
+        {
+          "word": "Feliz",
+          "start": 122.4,
+          "end": 122.86
+        },
+        {
+          "word": "Natal",
+          "start": 123.27,
+          "end": 124.49
+        }
+      ]
+    },
+    {
+      "start": 124.49,
+      "end": 126.33,
+      "text": "Ho ho ho",
+      "words": [
+        {
+          "word": "Ho",
+          "start": 124.49,
+          "end": 125.17
+        },
+        {
+          "word": "ho",
+          "start": 125.17,
+          "end": 125.77
+        },
+        {
+          "word": "ho",
+          "start": 125.77,
+          "end": 126.33
+        }
+      ]
+    },
+    {
+      "start": 126.53,
+      "end": 128.27,
+      "text": "Ho ho ho",
+      "words": [
+        {
+          "word": "Ho",
+          "start": 126.53,
+          "end": 126.99
+        },
+        {
+          "word": "ho",
+          "start": 126.99,
+          "end": 127.67
+        },
+        {
+          "word": "ho",
+          "start": 127.67,
+          "end": 128.27
+        }
+      ]
+    },
+    {
+      "start": 128.27,
+      "end": 129.71,
+      "text": "Papa noel chegou",
+      "words": [
+        {
+          "word": "Papa",
+          "start": 128.27,
+          "end": 128.75
+        },
+        {
+          "word": "noel",
+          "start": 128.75,
+          "end": 129.15
+        },
+        {
+          "word": "chegou",
+          "start": 129.15,
+          "end": 129.71
+        }
+      ]
+    },
+    {
+      "start": 129.71,
+      "end": 131.59,
+      "text": "Só pede só o saco",
+      "words": [
+        {
+          "word": "Só",
+          "start": 129.71,
+          "end": 130.21
+        },
+        {
+          "word": "pede",
+          "start": 130.21,
+          "end": 130.53
+        },
+        {
+          "word": "só",
+          "start": 130.53,
+          "end": 130.85
+        },
+        {
+          "word": "o",
+          "start": 130.85,
+          "end": 131.13
+        },
+        {
+          "word": "saco",
+          "start": 131.13,
+          "end": 131.59
+        }
+      ]
+    },
+    {
+      "start": 131.59,
+      "end": 149.12,
+      "text": "E tchá tchá...",
+      "words": [
+        {
+          "word": "E",
+          "start": 131.59,
+          "end": 131.59
+        },
+        {
+          "word": "tchá",
+          "start": 132.23,
+          "end": 142.59
+        },
+        {
+          "word": "tchá...",
+          "start": 148.74,
+          "end": 149.12
+        }
+      ]
+    },
+    {
+      "start": 149.12,
+      "end": 151.4,
+      "text": "Oaretco Acontece! Bobom",
+      "words": [
+        {
+          "word": "Oaretco",
+          "start": 149.12,
+          "end": 149.68
+        },
+        {
+          "word": "Acontece!",
+          "start": 149.68,
+          "end": 150.68
+        },
+        {
+          "word": "Bobom",
+          "start": 150.72,
+          "end": 151.4
+        }
+      ]
+    }
+  ],
+  "source": "whisper+pln"
+}

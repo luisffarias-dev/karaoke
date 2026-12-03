@@ -1,0 +1,358 @@
+{
+  "language": "pt",
+  "duration": 92.532,
+  "lines": [
+    {
+      "start": 1.02,
+      "end": 11.96,
+      "text": "Quem trafica hit em BH é ele mesmo, ele veio do MDP, é o Ony, só as mais quentes pra elas, só as mais quentes pra elas",
+      "words": [
+        {
+          "word": "Quem",
+          "start": 1.02,
+          "end": 1.5
+        },
+        {
+          "word": "trafica",
+          "start": 1.5,
+          "end": 1.98
+        },
+        {
+          "word": "hit",
+          "start": 1.98,
+          "end": 2.36
+        },
+        {
+          "word": "em",
+          "start": 2.36,
+          "end": 2.5
+        },
+        {
+          "word": "BH",
+          "start": 2.5,
+          "end": 2.92
+        },
+        {
+          "word": "é",
+          "start": 2.92,
+          "end": 3.26
+        },
+        {
+          "word": "ele",
+          "start": 3.26,
+          "end": 3.46
+        },
+        {
+          "word": "mesmo,",
+          "start": 3.46,
+          "end": 4.18
+        },
+        {
+          "word": "ele",
+          "start": 4.58,
+          "end": 4.68
+        },
+        {
+          "word": "veio",
+          "start": 4.68,
+          "end": 4.84
+        },
+        {
+          "word": "do",
+          "start": 4.84,
+          "end": 5.08
+        },
+        {
+          "word": "MDP,",
+          "start": 5.08,
+          "end": 6.58
+        },
+        {
+          "word": "é",
+          "start": 6.8,
+          "end": 7.04
+        },
+        {
+          "word": "o",
+          "start": 7.04,
+          "end": 7.96
+        },
+        {
+          "word": "Ony,",
+          "start": 7.96,
+          "end": 8.2
+        },
+        {
+          "word": "só",
+          "start": 8.4,
+          "end": 8.48
+        },
+        {
+          "word": "as",
+          "start": 8.48,
+          "end": 8.58
+        },
+        {
+          "word": "mais",
+          "start": 8.58,
+          "end": 8.9
+        },
+        {
+          "word": "quentes",
+          "start": 8.9,
+          "end": 9.22
+        },
+        {
+          "word": "pra",
+          "start": 9.22,
+          "end": 9.62
+        },
+        {
+          "word": "elas,",
+          "start": 9.62,
+          "end": 10.02
+        },
+        {
+          "word": "só",
+          "start": 10.04,
+          "end": 10.28
+        },
+        {
+          "word": "as",
+          "start": 10.28,
+          "end": 10.42
+        },
+        {
+          "word": "mais",
+          "start": 10.42,
+          "end": 10.7
+        },
+        {
+          "word": "quentes",
+          "start": 10.7,
+          "end": 11.06
+        },
+        {
+          "word": "pra",
+          "start": 11.06,
+          "end": 11.48
+        },
+        {
+          "word": "elas",
+          "start": 11.48,
+          "end": 11.96
+        }
+      ]
+    },
+    {
+      "start": 14.94,
+      "end": 20.56,
+      "text": "Ligou na madruga, falou laranjinha, vem fuder comigo, eu tô na zona sul, vai ser no sigilo, sem corre perigo",
+      "words": [
+        {
+          "word": "Ligou",
+          "start": 14.94,
+          "end": 15.42
+        },
+        {
+          "word": "na",
+          "start": 15.42,
+          "end": 15.56
+        },
+        {
+          "word": "madruga,",
+          "start": 15.56,
+          "end": 16.0
+        },
+        {
+          "word": "falou",
+          "start": 16.04,
+          "end": 16.3
+        },
+        {
+          "word": "laranjinha,",
+          "start": 16.3,
+          "end": 16.9
+        },
+        {
+          "word": "vem",
+          "start": 16.98,
+          "end": 17.1
+        },
+        {
+          "word": "fuder",
+          "start": 17.1,
+          "end": 17.36
+        },
+        {
+          "word": "comigo,",
+          "start": 17.36,
+          "end": 17.72
+        },
+        {
+          "word": "eu",
+          "start": 17.8,
+          "end": 17.94
+        },
+        {
+          "word": "tô",
+          "start": 17.94,
+          "end": 18.04
+        },
+        {
+          "word": "na",
+          "start": 18.04,
+          "end": 18.2
+        },
+        {
+          "word": "zona",
+          "start": 18.2,
+          "end": 18.42
+        },
+        {
+          "word": "sul,",
+          "start": 18.42,
+          "end": 18.7
+        },
+        {
+          "word": "vai",
+          "start": 18.82,
+          "end": 18.94
+        },
+        {
+          "word": "ser",
+          "start": 18.94,
+          "end": 19.1
+        },
+        {
+          "word": "no",
+          "start": 19.1,
+          "end": 19.28
+        },
+        {
+          "word": "sigilo,",
+          "start": 19.28,
+          "end": 19.64
+        },
+        {
+          "word": "sem",
+          "start": 19.76,
+          "end": 19.92
+        },
+        {
+          "word": "corre",
+          "start": 19.92,
+          "end": 20.22
+        },
+        {
+          "word": "perigo",
+          "start": 20.22,
+          "end": 20.56
+        }
+      ]
+    },
+    {
+      "start": 20.56,
+      "end": 26.2,
+      "text": "Te quero pedindo de cabelo azul, solta pra forte um pouco de carinho, calma pretinha, vou te dar beijinho",
+      "words": [
+        {
+          "word": "Te",
+          "start": 20.56,
+          "end": 20.84
+        },
+        {
+          "word": "quero",
+          "start": 20.84,
+          "end": 21.08
+        },
+        {
+          "word": "pedindo",
+          "start": 21.08,
+          "end": 21.52
+        },
+        {
+          "word": "de",
+          "start": 21.52,
+          "end": 21.8
+        },
+        {
+          "word": "cabelo",
+          "start": 21.8,
+          "end": 22.2
+        },
+        {
+          "word": "azul,",
+          "start": 22.2,
+          "end": 22.48
+        },
+        {
+          "word": "solta",
+          "start": 22.68,
+          "end": 22.86
+        },
+        {
+          "word": "pra",
+          "start": 22.86,
+          "end": 23.08
+        },
+        {
+          "word": "forte",
+          "start": 23.08,
+          "end": 23.32
+        },
+        {
+          "word": "um",
+          "start": 23.32,
+          "end": 23.44
+        },
+        {
+          "word": "pouco",
+          "start": 23.44,
+          "end": 23.64
+        },
+        {
+          "word": "de",
+          "start": 23.64,
+          "end": 23.9
+        },
+        {
+          "word": "carinho,",
+          "start": 23.9,
+          "end": 24.4
+        },
+        {
+          "word": "calma",
+          "start": 24.52,
+          "end": 24.76
+        },
+        {
+          "word": "pretinha,",
+          "start": 24.76,
+          "end": 25.16
+        },
+        {
+          "word": "vou",
+          "start": 25.26,
+          "end": 25.4
+        },
+        {
+          "word": "te",
+          "start": 25.4,
+          "end": 25.5
+        },
+        {
+          "word": "dar",
+          "start": 25.5,
+          "end": 25.66
+        },
+        {
+          "word": "beijinho",
+          "start": 25.66,
+          "end": 26.2
+        }
+      ]
+    }
+  ],
+  "source": "whisper+pln"
+}

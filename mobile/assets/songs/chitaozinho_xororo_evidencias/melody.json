@@ -1,0 +1,140 @@
+[
+  {
+    "time": 23.568,
+    "duration": 0.163,
+    "midi": 59,
+    "note": "B3"
+  },
+  {
+    "time": 32.392,
+    "duration": 0.116,
+    "midi": 57,
+    "note": "A3"
+  },
+  {
+    "time": 37.5,
+    "duration": 0.116,
+    "midi": 64,
+    "note": "E4"
+  },
+  {
+    "time": 42.284,
+    "duration": 0.092,
+    "midi": 62,
+    "note": "D4"
+  },
+  {
+    "time": 43.398,
+    "duration": 0.093,
+    "midi": 62,
+    "note": "D4"
+  },
+  {
+    "time": 44.257,
+    "duration": 0.093,
+    "midi": 62,
+    "note": "D4"
+  },
+  {
+    "time": 68.778,
+    "duration": 0.092,
+    "midi": 59,
+    "note": "B3"
+  },
+  {
+    "time": 78.809,
+    "duration": 0.464,
+    "midi": 74,
+    "note": "D5"
+  },
+  {
+    "time": 82.709,
+    "duration": 0.093,
+    "midi": 66,
+    "note": "F♯4"
+  },
+  {
+    "time": 83.174,
+    "duration": 0.186,
+    "midi": 66,
+    "note": "F♯4"
+  },
+  {
+    "time": 83.615,
+    "duration": 0.139,
+    "midi": 67,
+    "note": "G4"
+  },
+  {
+    "time": 87.586,
+    "duration": 0.116,
+    "midi": 66,
+    "note": "F♯4"
+  },
+  {
+    "time": 130.589,
+    "duration": 0.116,
+    "midi": 59,
+    "note": "B3"
+  },
+  {
+    "time": 163.352,
+    "duration": 0.163,
+    "midi": 54,
+    "note": "F♯3"
+  },
+  {
+    "time": 165.21,
+    "duration": 0.093,
+    "midi": 57,
+    "note": "A3"
+  },
+  {
+    "time": 166.046,
+    "duration": 0.139,
+    "midi": 59,
+    "note": "B3"
+  },
+  {
+    "time": 174.173,
+    "duration": 0.093,
+    "midi": 59,
+    "note": "B3"
+  },
+  {
+    "time": 188.801,
+    "duration": 0.117,
+    "midi": 61,
+    "note": "C♯4"
+  },
+  {
+    "time": 189.893,
+    "duration": 0.093,
+    "midi": 61,
+    "note": "C♯4"
+  },
+  {
+    "time": 190.334,
+    "duration": 0.464,
+    "midi": 74,
+    "note": "D5"
+  },
+  {
+    "time": 194.769,
+    "duration": 0.139,
+    "midi": 66,
+    "note": "F♯4"
+  },
+  {
+    "time": 241.627,
+    "duration": 0.093,
+    "midi": 74,
+    "note": "D5"
+  },
+  {
+    "time": 266.704,
+    "duration": 1.835,
+    "midi": 62,
+    "note": "D4"
+  }
+]

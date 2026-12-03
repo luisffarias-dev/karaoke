@@ -1,0 +1,612 @@
+{
+  "language": "pt",
+  "lines": [
+    {
+      "start": 1.94,
+      "end": 3.48,
+      "text": "Que som é esse?",
+      "words": [
+        {
+          "word": "Que",
+          "start": 1.94,
+          "end": 2.56
+        },
+        {
+          "word": "som",
+          "start": 2.56,
+          "end": 2.8
+        },
+        {
+          "word": "é",
+          "start": 2.8,
+          "end": 3.08
+        },
+        {
+          "word": "esse?",
+          "start": 3.08,
+          "end": 3.48
+        }
+      ]
+    },
+    {
+      "start": 8.79,
+      "end": 9.79,
+      "text": "Cala da saca!",
+      "words": [
+        {
+          "word": "Cala",
+          "start": 8.79,
+          "end": 9.07
+        },
+        {
+          "word": "da",
+          "start": 9.07,
+          "end": 9.35
+        },
+        {
+          "word": "saca!",
+          "start": 9.35,
+          "end": 9.79
+        }
+      ]
+    },
+    {
+      "start": 14.84,
+      "end": 16.66,
+      "text": "Quando o DJ vai embora",
+      "words": [
+        {
+          "word": "Quando",
+          "start": 14.84,
+          "end": 14.96
+        },
+        {
+          "word": "o",
+          "start": 14.96,
+          "end": 15.04
+        },
+        {
+          "word": "DJ",
+          "start": 15.04,
+          "end": 15.44
+        },
+        {
+          "word": "vai",
+          "start": 15.44,
+          "end": 15.8
+        },
+        {
+          "word": "embora",
+          "start": 15.8,
+          "end": 16.66
+        }
+      ]
+    },
+    {
+      "start": 16.89,
+      "end": 20.07,
+      "text": "Quando eu arrasto uma mina",
+      "words": [
+        {
+          "word": "Quando",
+          "start": 16.89,
+          "end": 17.79
+        },
+        {
+          "word": "eu",
+          "start": 17.79,
+          "end": 18.15
+        },
+        {
+          "word": "arrasto",
+          "start": 18.15,
+          "end": 18.67
+        },
+        {
+          "word": "uma",
+          "start": 18.67,
+          "end": 19.21
+        },
+        {
+          "word": "mina",
+          "start": 19.21,
+          "end": 20.07
+        }
+      ]
+    },
+    {
+      "start": 44.04,
+      "end": 45.34,
+      "text": "Só sentar mina",
+      "words": [
+        {
+          "word": "Só",
+          "start": 44.04,
+          "end": 44.34
+        },
+        {
+          "word": "sentar",
+          "start": 44.34,
+          "end": 44.68
+        },
+        {
+          "word": "mina",
+          "start": 44.68,
+          "end": 45.34
+        }
+      ]
+    },
+    {
+      "start": 45.34,
+      "end": 47.22,
+      "text": "Quando o DJ vai embora",
+      "words": [
+        {
+          "word": "Quando",
+          "start": 45.34,
+          "end": 45.78
+        },
+        {
+          "word": "o",
+          "start": 45.78,
+          "end": 46.04
+        },
+        {
+          "word": "DJ",
+          "start": 46.04,
+          "end": 46.14
+        },
+        {
+          "word": "vai",
+          "start": 46.14,
+          "end": 46.36
+        },
+        {
+          "word": "embora",
+          "start": 46.36,
+          "end": 47.22
+        }
+      ]
+    },
+    {
+      "start": 47.22,
+      "end": 49.28,
+      "text": "Quando eu arrasto uma mina",
+      "words": [
+        {
+          "word": "Quando",
+          "start": 47.22,
+          "end": 47.54
+        },
+        {
+          "word": "eu",
+          "start": 47.54,
+          "end": 47.72
+        },
+        {
+          "word": "arrasto",
+          "start": 47.72,
+          "end": 48.1
+        },
+        {
+          "word": "uma",
+          "start": 48.1,
+          "end": 48.32
+        },
+        {
+          "word": "mina",
+          "start": 48.32,
+          "end": 49.28
+        }
+      ]
+    },
+    {
+      "start": 55.13,
+      "end": 56.15,
+      "text": "Dois",
+      "words": [
+        {
+          "word": "Dois",
+          "start": 55.13,
+          "end": 56.15
+        }
+      ]
+    },
+    {
+      "start": 95.38,
+      "end": 96.14,
+      "text": "Dois",
+      "words": [
+        {
+          "word": "Dois",
+          "start": 95.38,
+          "end": 96.14
+        }
+      ]
+    },
+    {
+      "start": 97.94,
+      "end": 98.32,
+      "text": "Dois",
+      "words": [
+        {
+          "word": "Dois",
+          "start": 97.94,
+          "end": 98.32
+        }
+      ]
+    },
+    {
+      "start": 101.49,
+      "end": 102.25,
+      "text": "Dois",
+      "words": [
+        {
+          "word": "Dois",
+          "start": 101.49,
+          "end": 102.25
+        }
+      ]
+    },
+    {
+      "start": 123.31,
+      "end": 125.15,
+      "text": "Quando o DJ vai embora",
+      "words": [
+        {
+          "word": "Quando",
+          "start": 123.31,
+          "end": 123.87
+        },
+        {
+          "word": "o",
+          "start": 123.87,
+          "end": 124.15
+        },
+        {
+          "word": "DJ",
+          "start": 124.15,
+          "end": 124.33
+        },
+        {
+          "word": "vai",
+          "start": 124.33,
+          "end": 124.53
+        },
+        {
+          "word": "embora",
+          "start": 124.53,
+          "end": 125.15
+        }
+      ]
+    },
+    {
+      "start": 125.76,
+      "end": 127.48,
+      "text": "Quando eu arrasto uma mina",
+      "words": [
+        {
+          "word": "Quando",
+          "start": 125.76,
+          "end": 126.02
+        },
+        {
+          "word": "eu",
+          "start": 126.02,
+          "end": 126.08
+        },
+        {
+          "word": "arrasto",
+          "start": 126.08,
+          "end": 126.26
+        },
+        {
+          "word": "uma",
+          "start": 126.26,
+          "end": 126.5
+        },
+        {
+          "word": "mina",
+          "start": 126.5,
+          "end": 127.48
+        }
+      ]
+    },
+    {
+      "start": 144.02,
+      "end": 162.1,
+      "text": "Sem a garota negra",
+      "words": [
+        {
+          "word": "Sem",
+          "start": 144.02,
+          "end": 144.76
+        },
+        {
+          "word": "a",
+          "start": 144.76,
+          "end": 145.0
+        },
+        {
+          "word": "garota",
+          "start": 160.94,
+          "end": 161.34
+        },
+        {
+          "word": "negra",
+          "start": 161.34,
+          "end": 162.1
+        }
+      ]
+    },
+    {
+      "start": 162.38,
+      "end": 163.62,
+      "text": "Vou perguntar mesmo",
+      "words": [
+        {
+          "word": "Vou",
+          "start": 162.38,
+          "end": 162.68
+        },
+        {
+          "word": "perguntar",
+          "start": 162.68,
+          "end": 163.4
+        },
+        {
+          "word": "mesmo",
+          "start": 163.4,
+          "end": 163.62
+        }
+      ]
+    },
+    {
+      "start": 169.77,
+      "end": 175.82,
+      "text": "Quem lembrou, quem lembrou depois",
+      "words": [
+        {
+          "word": "Quem",
+          "start": 169.77,
+          "end": 170.17
+        },
+        {
+          "word": "lembrou,",
+          "start": 170.17,
+          "end": 170.95
+        },
+        {
+          "word": "quem",
+          "start": 173.42,
+          "end": 173.66
+        },
+        {
+          "word": "lembrou",
+          "start": 173.66,
+          "end": 174.88
+        },
+        {
+          "word": "depois",
+          "start": 175.42,
+          "end": 175.82
+        }
+      ]
+    },
+    {
+      "start": 210.74,
+      "end": 218.39,
+      "text": "Quem lembrou, quem lembrou depois",
+      "words": [
+        {
+          "word": "Quem",
+          "start": 210.74,
+          "end": 211.12
+        },
+        {
+          "word": "lembrou,",
+          "start": 211.12,
+          "end": 211.74
+        },
+        {
+          "word": "quem",
+          "start": 214.17,
+          "end": 214.73
+        },
+        {
+          "word": "lembrou",
+          "start": 217.07,
+          "end": 218.39
+        },
+        {
+          "word": "depois",
+          "start": 218.39,
+          "end": 218.39
+        }
+      ]
+    },
+    {
+      "start": 218.39,
+      "end": 221.63,
+      "text": "Quem lembrou, quem lembrou depois",
+      "words": [
+        {
+          "word": "Quem",
+          "start": 218.39,
+          "end": 218.39
+        },
+        {
+          "word": "lembrou,",
+          "start": 218.39,
+          "end": 218.39
+        },
+        {
+          "word": "quem",
+          "start": 218.39,
+          "end": 218.39
+        },
+        {
+          "word": "lembrou",
+          "start": 220.37,
+          "end": 221.63
+        },
+        {
+          "word": "depois",
+          "start": 221.63,
+          "end": 221.63
+        }
+      ]
+    },
+    {
+      "start": 221.63,
+      "end": 228.58,
+      "text": "Quem lembrou, quem lembrou depois",
+      "words": [
+        {
+          "word": "Quem",
+          "start": 221.63,
+          "end": 222.17
+        },
+        {
+          "word": "lembrou,",
+          "start": 222.17,
+          "end": 222.93
+        },
+        {
+          "word": "quem",
+          "start": 223.65,
+          "end": 224.07
+        },
+        {
+          "word": "lembrou",
+          "start": 224.07,
+          "end": 224.99
+        },
+        {
+          "word": "depois",
+          "start": 228.58,
+          "end": 228.58
+        }
+      ]
+    },
+    {
+      "start": 228.58,
+      "end": 229.46,
+      "text": "Quem lembrou",
+      "words": [
+        {
+          "word": "Quem",
+          "start": 228.58,
+          "end": 228.92
+        },
+        {
+          "word": "lembrou",
+          "start": 228.92,
+          "end": 229.46
+        }
+      ]
+    },
+    {
+      "start": 236.02,
+      "end": 237.68,
+      "text": "Direto o meu shallow da verdade",
+      "words": [
+        {
+          "word": "Direto",
+          "start": 236.02,
+          "end": 236.42
+        },
+        {
+          "word": "o",
+          "start": 236.42,
+          "end": 236.58
+        },
+        {
+          "word": "meu",
+          "start": 236.58,
+          "end": 236.58
+        },
+        {
+          "word": "shallow",
+          "start": 236.58,
+          "end": 236.88
+        },
+        {
+          "word": "da",
+          "start": 236.88,
+          "end": 237.1
+        },
+        {
+          "word": "verdade",
+          "start": 237.38,
+          "end": 237.68
+        }
+      ]
+    },
+    {
+      "start": 248.7,
+      "end": 250.36,
+      "text": "É nós na fita...",
+      "words": [
+        {
+          "word": "É",
+          "start": 248.7,
+          "end": 249.12
+        },
+        {
+          "word": "nós",
+          "start": 249.12,
+          "end": 249.32
+        },
+        {
+          "word": "na",
+          "start": 249.32,
+          "end": 249.62
+        },
+        {
+          "word": "fita...",
+          "start": 249.62,
+          "end": 250.36
+        }
+      ]
+    },
+    {
+      "start": 257.68,
+      "end": 259.18,
+      "text": "Vão ser, não tava assim, viu?",
+      "words": [
+        {
+          "word": "Vão",
+          "start": 257.68,
+          "end": 257.92
+        },
+        {
+          "word": "ser,",
+          "start": 257.92,
+          "end": 258.22
+        },
+        {
+          "word": "não",
+          "start": 258.4,
+          "end": 258.5
+        },
+        {
+          "word": "tava",
+          "start": 258.5,
+          "end": 258.72
+        },
+        {
+          "word": "assim,",
+          "start": 258.72,
+          "end": 259.0
+        },
+        {
+          "word": "viu?",
+          "start": 259.18,
+          "end": 259.18
+        }
+      ]
+    }
+  ],
+  "source": "whisper+pln"
+}

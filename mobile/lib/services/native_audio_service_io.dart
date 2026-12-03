@@ -1,4 +1,4 @@
-import 'dart:ffi';
+﻿import 'dart:ffi';
 import 'dart:io';
 import 'package:flutter/services.dart';
 
@@ -17,6 +17,12 @@ typedef _SetFloatDart = void Function(double);
 typedef _SetBoolC = Void Function(Bool);
 typedef _SetBoolDart = void Function(bool);
 
+typedef _SetIntC = Void Function(Int32);
+typedef _SetIntDart = void Function(int);
+
+typedef _SetCustomParamsC = Void Function(Float, Float, Float, Float, Int32);
+typedef _SetCustomParamsDart = void Function(double, double, double, double, int);
+
 class NativeAudioService {
   static const _channel = MethodChannel('karaoke/permissions');
 
@@ -28,6 +34,8 @@ class NativeAudioService {
   late final _SetFloatDart _setTargetMidi;
   late final _SetBoolDart _setMonitorEnabled;
   late final _SetBoolDart _setAutotuneEnabled;
+  late final _SetIntDart _setAutotuneMode;
+  late final _SetCustomParamsDart _setCustomAutotuneParams;
   late final _SetFloatDart _setVocalGain;
 
   bool _initialized = false;
@@ -43,6 +51,8 @@ class NativeAudioService {
     _setTargetMidi = _lib.lookupFunction<_SetFloatC, _SetFloatDart>('set_target_midi');
     _setMonitorEnabled = _lib.lookupFunction<_SetBoolC, _SetBoolDart>('set_monitor_enabled');
     _setAutotuneEnabled = _lib.lookupFunction<_SetBoolC, _SetBoolDart>('set_autotune_enabled');
+    _setAutotuneMode = _lib.lookupFunction<_SetIntC, _SetIntDart>('set_autotune_mode');
+    _setCustomAutotuneParams = _lib.lookupFunction<_SetCustomParamsC, _SetCustomParamsDart>('set_custom_autotune_params');
     _setVocalGain = _lib.lookupFunction<_SetFloatC, _SetFloatDart>('set_vocal_gain');
     _initialized = true;
   }
@@ -75,6 +85,22 @@ class NativeAudioService {
 
   void setAutotuneEnabled(bool enabled) {
     if (_initialized) _setAutotuneEnabled(enabled);
+  }
+
+  void setAutotuneMode(int mode) {
+    if (_initialized) _setAutotuneMode(mode);
+  }
+
+  void setCustomAutotuneParams({
+    required double strength,
+    required double speed,
+    required double drive,
+    required double reverb,
+    required int grainSize,
+  }) {
+    if (_initialized) {
+      _setCustomAutotuneParams(strength, speed, drive, reverb, grainSize);
+    }
   }
 
   void setVocalGain(double gain) {

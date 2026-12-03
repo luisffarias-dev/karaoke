@@ -1,4 +1,4 @@
-class NativeAudioService {
+﻿class NativeAudioService {
   void init() {}
   Future<bool> start() async => false;
   void stop() {}
@@ -7,5 +7,13 @@ class NativeAudioService {
   void setTargetMidi(double midi) {}
   void setMonitorEnabled(bool enabled) {}
   void setAutotuneEnabled(bool enabled) {}
+  void setAutotuneMode(int mode) {}
+  void setCustomAutotuneParams({
+    required double strength,
+    required double speed,
+    required double drive,
+    required double reverb,
+    required int grainSize,
+  }) {}
   void setVocalGain(double gain) {}
 }

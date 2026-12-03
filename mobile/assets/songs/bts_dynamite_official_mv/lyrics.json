@@ -1,0 +1,87 @@
+{
+  "language": "ko",
+  "lines": [
+    {
+      "start": 179.15,
+      "end": 183.36,
+      "text": "So now let 's like that",
+      "words": [
+        {
+          "word": "So",
+          "start": 179.15,
+          "end": 179.71
+        },
+        {
+          "word": "now",
+          "start": 179.71,
+          "end": 180.13
+        },
+        {
+          "word": "let's",
+          "start": 181.09,
+          "end": 181.63
+        },
+        {
+          "word": "like",
+          "start": 181.63,
+          "end": 182.05
+        },
+        {
+          "word": "that",
+          "start": 182.88,
+          "end": 183.36
+        }
+      ]
+    },
+    {
+      "start": 183.36,
+      "end": 192.52,
+      "text": "This is our",
+      "words": [
+        {
+          "word": "This",
+          "start": 183.36,
+          "end": 183.92
+        },
+        {
+          "word": "is",
+          "start": 183.92,
+          "end": 184.6
+        },
+        {
+          "word": "our",
+          "start": 192.06,
+          "end": 192.52
+        }
+      ]
+    },
+    {
+      "start": 192.52,
+      "end": 193.4,
+      "text": "Show me to the",
+      "words": [
+        {
+          "word": "Show",
+          "start": 192.52,
+          "end": 192.94
+        },
+        {
+          "word": "me",
+          "start": 192.94,
+          "end": 193.16
+        },
+        {
+          "word": "to",
+          "start": 193.16,
+          "end": 193.38
+        },
+        {
+          "word": "the",
+          "start": 193.38,
+          "end": 193.4
+        }
+      ]
+    }
+  ],
+  "source": "whisper+pln"
+}

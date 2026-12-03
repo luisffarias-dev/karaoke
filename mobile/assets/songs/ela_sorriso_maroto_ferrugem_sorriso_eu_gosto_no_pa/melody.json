@@ -1,0 +1,518 @@
+[
+  {
+    "time": 2.508,
+    "duration": 0.58,
+    "midi": 59,
+    "note": "B3"
+  },
+  {
+    "time": 3.506,
+    "duration": 0.163,
+    "midi": 58,
+    "note": "A♯3"
+  },
+  {
+    "time": 4.087,
+    "duration": 0.65,
+    "midi": 61,
+    "note": "C♯4"
+  },
+  {
+    "time": 5.294,
+    "duration": 0.163,
+    "midi": 70,
+    "note": "A♯4"
+  },
+  {
+    "time": 6.177,
+    "duration": 1.462,
+    "midi": 58,
+    "note": "A♯3"
+  },
+  {
+    "time": 8.057,
+    "duration": 0.233,
+    "midi": 63,
+    "note": "D♯4"
+  },
+  {
+    "time": 9.706,
+    "duration": 0.186,
+    "midi": 65,
+    "note": "F4"
+  },
+  {
+    "time": 9.915,
+    "duration": 0.116,
+    "midi": 66,
+    "note": "F♯4"
+  },
+  {
+    "time": 10.054,
+    "duration": 0.952,
+    "midi": 65,
+    "note": "F4"
+  },
+  {
+    "time": 11.099,
+    "duration": 0.139,
+    "midi": 65,
+    "note": "F4"
+  },
+  {
+    "time": 11.587,
+    "duration": 0.186,
+    "midi": 67,
+    "note": "G4"
+  },
+  {
+    "time": 12.028,
+    "duration": 0.697,
+    "midi": 67,
+    "note": "G4"
+  },
+  {
+    "time": 13.259,
+    "duration": 0.278,
+    "midi": 65,
+    "note": "F4"
+  },
+  {
+    "time": 26.03,
+    "duration": 0.139,
+    "midi": 55,
+    "note": "G3"
+  },
+  {
+    "time": 32.415,
+    "duration": 0.116,
+    "midi": 58,
+    "note": "A♯3"
+  },
+  {
+    "time": 32.926,
+    "duration": 0.511,
+    "midi": 56,
+    "note": "G♯3"
+  },
+  {
+    "time": 35.039,
+    "duration": 0.116,
+    "midi": 53,
+    "note": "F3"
+  },
+  {
+    "time": 35.503,
+    "duration": 0.163,
+    "midi": 51,
+    "note": "D♯3"
+  },
+  {
+    "time": 41.982,
+    "duration": 0.139,
+    "midi": 51,
+    "note": "D♯3"
+  },
+  {
+    "time": 44.211,
+    "duration": 0.093,
+    "midi": 54,
+    "note": "F♯3"
+  },
+  {
+    "time": 44.489,
+    "duration": 0.14,
+    "midi": 55,
+    "note": "G3"
+  },
+  {
+    "time": 50.248,
+    "duration": 0.093,
+    "midi": 62,
+    "note": "D4"
+  },
+  {
+    "time": 51.339,
+    "duration": 0.488,
+    "midi": 56,
+    "note": "G♯3"
+  },
+  {
+    "time": 53.243,
+    "duration": 0.093,
+    "midi": 55,
+    "note": "G3"
+  },
+  {
+    "time": 53.638,
+    "duration": 0.139,
+    "midi": 53,
+    "note": "F3"
+  },
+  {
+    "time": 54.938,
+    "duration": 0.14,
+    "midi": 51,
+    "note": "D♯3"
+  },
+  {
+    "time": 57.539,
+    "duration": 0.093,
+    "midi": 58,
+    "note": "A♯3"
+  },
+  {
+    "time": 58.236,
+    "duration": 0.162,
+    "midi": 58,
+    "note": "A♯3"
+  },
+  {
+    "time": 58.979,
+    "duration": 0.093,
+    "midi": 56,
+    "note": "G♯3"
+  },
+  {
+    "time": 59.559,
+    "duration": 0.093,
+    "midi": 53,
+    "note": "F3"
+  },
+  {
+    "time": 65.178,
+    "duration": 0.256,
+    "midi": 56,
+    "note": "G♯3"
+  },
+  {
+    "time": 65.921,
+    "duration": 0.093,
+    "midi": 68,
+    "note": "G♯4"
+  },
+  {
+    "time": 68.963,
+    "duration": 0.093,
+    "midi": 65,
+    "note": "F4"
+  },
+  {
+    "time": 69.567,
+    "duration": 0.139,
+    "midi": 65,
+    "note": "F4"
+  },
+  {
+    "time": 76.022,
+    "duration": 0.116,
+    "midi": 65,
+    "note": "F4"
+  },
+  {
+    "time": 77.973,
+    "duration": 0.209,
+    "midi": 62,
+    "note": "D4"
+  },
+  {
+    "time": 79.296,
+    "duration": 0.093,
+    "midi": 63,
+    "note": "D♯4"
+  },
+  {
+    "time": 80.248,
+    "duration": 0.325,
+    "midi": 68,
+    "note": "G♯4"
+  },
+  {
+    "time": 80.643,
+    "duration": 0.116,
+    "midi": 66,
+    "note": "F♯4"
+  },
+  {
+    "time": 81.223,
+    "duration": 0.209,
+    "midi": 65,
+    "note": "F4"
+  },
+  {
+    "time": 83.174,
+    "duration": 0.093,
+    "midi": 67,
+    "note": "G4"
+  },
+  {
+    "time": 83.36,
+    "duration": 0.185,
+    "midi": 68,
+    "note": "G♯4"
+  },
+  {
+    "time": 85.658,
+    "duration": 0.093,
+    "midi": 66,
+    "note": "F♯4"
+  },
+  {
+    "time": 86.053,
+    "duration": 0.116,
+    "midi": 63,
+    "note": "D♯4"
+  },
+  {
+    "time": 86.425,
+    "duration": 0.209,
+    "midi": 68,
+    "note": "G♯4"
+  },
+  {
+    "time": 86.75,
+    "duration": 0.302,
+    "midi": 66,
+    "note": "F♯4"
+  },
+  {
+    "time": 88.909,
+    "duration": 0.279,
+    "midi": 63,
+    "note": "D♯4"
+  },
+  {
+    "time": 90.86,
+    "duration": 1.625,
+    "midi": 75,
+    "note": "D♯5"
+  },
+  {
+    "time": 98.36,
+    "duration": 0.116,
+    "midi": 53,
+    "note": "F3"
+  },
+  {
+    "time": 98.963,
+    "duration": 0.093,
+    "midi": 56,
+    "note": "G♯3"
+  },
+  {
+    "time": 101.494,
+    "duration": 0.093,
+    "midi": 56,
+    "note": "G♯3"
+  },
+  {
+    "time": 101.75,
+    "duration": 0.418,
+    "midi": 56,
+    "note": "G♯3"
+  },
+  {
+    "time": 102.841,
+    "duration": 0.093,
+    "midi": 55,
+    "note": "G3"
+  },
+  {
+    "time": 103.05,
+    "duration": 0.232,
+    "midi": 53,
+    "note": "F3"
+  },
+  {
+    "time": 105.813,
+    "duration": 0.116,
+    "midi": 60,
+    "note": "C4"
+  },
+  {
+    "time": 106.046,
+    "duration": 0.116,
+    "midi": 53,
+    "note": "F3"
+  },
+  {
+    "time": 108.716,
+    "duration": 0.093,
+    "midi": 62,
+    "note": "D4"
+  },
+  {
+    "time": 109.807,
+    "duration": 0.534,
+    "midi": 56,
+    "note": "G♯3"
+  },
+  {
+    "time": 111.409,
+    "duration": 0.093,
+    "midi": 56,
+    "note": "G♯3"
+  },
+  {
+    "time": 130.31,
+    "duration": 0.116,
+    "midi": 68,
+    "note": "G♯4"
+  },
+  {
+    "time": 133.584,
+    "duration": 0.186,
+    "midi": 65,
+    "note": "F4"
+  },
+  {
+    "time": 135.187,
+    "duration": 0.209,
+    "midi": 58,
+    "note": "A♯3"
+  },
+  {
+    "time": 137.764,
+    "duration": 0.093,
+    "midi": 63,
+    "note": "D♯4"
+  },
+  {
+    "time": 140.783,
+    "duration": 0.116,
+    "midi": 63,
+    "note": "D♯4"
+  },
+  {
+    "time": 141.131,
+    "duration": 0.279,
+    "midi": 63,
+    "note": "D♯4"
+  },
+  {
+    "time": 141.456,
+    "duration": 0.139,
+    "midi": 63,
+    "note": "D♯4"
+  },
+  {
+    "time": 142.663,
+    "duration": 0.117,
+    "midi": 65,
+    "note": "F4"
+  },
+  {
+    "time": 143.871,
+    "duration": 0.186,
+    "midi": 56,
+    "note": "G♯3"
+  },
+  {
+    "time": 148.306,
+    "duration": 0.278,
+    "midi": 68,
+    "note": "G♯4"
+  },
+  {
+    "time": 148.817,
+    "duration": 0.185,
+    "midi": 68,
+    "note": "G♯4"
+  },
+  {
+    "time": 154.204,
+    "duration": 0.185,
+    "midi": 63,
+    "note": "D♯4"
+  },
+  {
+    "time": 160.752,
+    "duration": 0.116,
+    "midi": 58,
+    "note": "A♯3"
+  },
+  {
+    "time": 163.352,
+    "duration": 0.534,
+    "midi": 68,
+    "note": "G♯4"
+  },
+  {
+    "time": 164.119,
+    "duration": 0.116,
+    "midi": 75,
+    "note": "D♯5"
+  },
+  {
+    "time": 164.444,
+    "duration": 0.162,
+    "midi": 78,
+    "note": "F♯5"
+  },
+  {
+    "time": 167.044,
+    "duration": 0.093,
+    "midi": 68,
+    "note": "G♯4"
+  },
+  {
+    "time": 168.159,
+    "duration": 0.116,
+    "midi": 68,
+    "note": "G♯4"
+  },
+  {
+    "time": 168.53,
+    "duration": 0.186,
+    "midi": 68,
+    "note": "G♯4"
+  },
+  {
+    "time": 168.856,
+    "duration": 0.116,
+    "midi": 68,
+    "note": "G♯4"
+  },
+  {
+    "time": 169.088,
+    "duration": 0.232,
+    "midi": 68,
+    "note": "G♯4"
+  },
+  {
+    "time": 172.71,
+    "duration": 0.093,
+    "midi": 68,
+    "note": "G♯4"
+  },
+  {
+    "time": 173.964,
+    "duration": 1.649,
+    "midi": 63,
+    "note": "D♯4"
+  },
+  {
+    "time": 178.051,
+    "duration": 0.185,
+    "midi": 63,
+    "note": "D♯4"
+  },
+  {
+    "time": 180.14,
+    "duration": 0.325,
+    "midi": 75,
+    "note": "D♯5"
+  },
+  {
+    "time": 187.037,
+    "duration": 0.348,
+    "midi": 63,
+    "note": "D♯4"
+  },
+  {
+    "time": 187.431,
+    "duration": 1.997,
+    "midi": 63,
+    "note": "D♯4"
+  }
+]
