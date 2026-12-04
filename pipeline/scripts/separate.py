@@ -5,6 +5,7 @@ import shutil
 from pathlib import Path
 import numpy as np
 import soundfile as sf
+import librosa
 
 
 def separate_audio(input_path: Path, output_dir: Path) -> tuple[Path, Path]:
@@ -32,17 +33,24 @@ def separate_audio(input_path: Path, output_dir: Path) -> tuple[Path, Path]:
     return vocals_dest, inst_dest
 
 
+def _highpass_presence(vocals: np.ndarray) -> np.ndarray:
+    processed = np.zeros_like(vocals)
+    for ch in range(vocals.shape[1]):
+        processed[:, ch] = librosa.effects.preemphasis(vocals[:, ch], coef=0.92)
+    return processed
+
+
 def mix_adlibs_into_instrumental(
     vocals_path: Path,
     inst_path: Path,
     lyrics_path: Path,
-    adlib_pause_gain: float = 0.58,
-    side_backing_gain: float = 0.24,
+    beat_gain: float = 0.84,
+    adlib_pause_gain: float = 0.92,
+    backing_singing_gain: float = 0.36,
 ) -> Path:
     inst, sr = sf.read(str(inst_path), dtype="float32", always_2d=True)
-    vocals, v_sr = sf.read(str(vocals_path), dtype="float32", always_2d=True)
+    vocals, _ = sf.read(str(vocals_path), dtype="float32", always_2d=True)
 
-    # Garante mesmo tamanho de amostras e canais
     min_len = min(len(inst), len(vocals))
     inst = inst[:min_len]
     vocals = vocals[:min_len]
@@ -52,21 +60,19 @@ def mix_adlibs_into_instrumental(
     if vocals.shape[1] == 1:
         vocals = np.repeat(vocals, 2, axis=1)
 
-    # Guarda backup do instrumental 100% puro antes da mixagem
     pure_backup = inst_path.with_name("instrumental_pure.wav")
     if not pure_backup.exists():
         shutil.copy2(inst_path, pure_backup)
 
-    # Extrai componente Side (L - R): isola adlibs estéreo, dobras e reverbs fora do centro
     side_mono = (vocals[:, 0] - vocals[:, 1]) * 0.5
     side_stereo = np.stack([side_mono, -side_mono], axis=1)
+    presence_vocals = _highpass_presence(vocals)
 
-    # Constrói máscara de atividade da voz principal a partir do lyrics.json
     payload = json.loads(lyrics_path.read_text(encoding="utf-8"))
     lines = payload.get("lines", []) if isinstance(payload, dict) else payload
 
     lead_mask = np.zeros(min_len, dtype=np.float32)
-    pad_samples = int(0.08 * sr)  # margem de 80 ms antes/depois de cada palavra principal
+    pad_samples = int(0.06 * sr)
 
     for line in lines:
         words = line.get("words", [])
@@ -82,20 +88,16 @@ def mix_adlibs_into_instrumental(
             if e > s:
                 lead_mask[s:e] = 1.0
 
-    # Suaviza transições da máscara (janela de ~65 ms) para evitar cliques ou cortes secos
-    smooth_win = max(1, int(0.065 * sr))
+    smooth_win = max(1, int(0.045 * sr))
     kernel = np.ones(smooth_win, dtype=np.float32) / smooth_win
     lead_env = np.convolve(lead_mask, kernel, mode="same")[:, None]
 
-    # Nas pausas da letra principal (lead_env -> 0), traz o vocal de adlib + side;
-    # Durante a letra principal (lead_env -> 1), mantém só a ambiência/dobra lateral bem sutil.
-    pause_bed = (vocals * 0.65 + side_stereo * 0.65) * adlib_pause_gain
-    singing_bed = side_stereo * side_backing_gain
+    pause_bed = (vocals * 0.80 + side_stereo * 0.45) * adlib_pause_gain
+    singing_bed = (presence_vocals * 0.55 + side_stereo * 0.75) * backing_singing_gain
 
     adlib_layer = (1.0 - lead_env) * pause_bed + lead_env * singing_bed
-    mixed = inst + adlib_layer
+    mixed = (inst * beat_gain) + adlib_layer
 
-    # Soft limiter para evitar qualquer clip acima de 0 dBFS
     peak = float(np.max(np.abs(mixed)))
     if peak > 0.98:
         mixed = mixed * (0.98 / peak)

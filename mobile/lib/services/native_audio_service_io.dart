@@ -40,10 +40,12 @@ class NativeAudioService {
 
   bool _initialized = false;
 
-  void init() {
-    if (_initialized || !Platform.isAndroid) return;
+ void init() {
+    if (_initialized || (!Platform.isAndroid && !Platform.isWindows)) return;
 
-    _lib = DynamicLibrary.open('libkaraoke_audio_engine.so');
+    _lib = Platform.isWindows
+        ? DynamicLibrary.open('${File(Platform.resolvedExecutable).parent.path}${Platform.pathSeparator}karaoke_audio_engine.dll')
+        : DynamicLibrary.open('libkaraoke_audio_engine.so');
     _startEngine = _lib.lookupFunction<_StartEngineC, _StartEngineDart>('start_audio_engine');
     _stopEngine = _lib.lookupFunction<_StopEngineC, _StopEngineDart>('stop_audio_engine');
     _getCurrentMidi = _lib.lookupFunction<_GetFloatC, _GetFloatDart>('get_current_midi');
@@ -58,10 +60,12 @@ class NativeAudioService {
   }
 
   Future<bool> start() async {
-    if (!Platform.isAndroid) return false;
+    if (!Platform.isAndroid && !Platform.isWindows) return false;
 
-    final bool granted = await _channel.invokeMethod<bool>('requestMic') ?? false;
-    if (!granted) return false;
+    if (Platform.isAndroid) {
+      final bool granted = await _channel.invokeMethod<bool>('requestMic') ?? false;
+      if (!granted) return false;
+    }
 
     init();
     return _startEngine() == 0;

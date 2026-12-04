@@ -4,8 +4,8 @@ __pycache__/
 *.pyc
 
 # Áudio e Modelos pesados
-pipeline/input/*
 pipeline/output/*
+pipeline/.env
 !pipeline/input/.gitkeep
 !pipeline/output/.gitkeep
 *.mp3

@@ -1,0 +1,3451 @@
+{
+  "language": "pt",
+  "duration": 189.696,
+  "lines": [
+    {
+      "start": 1.22,
+      "end": 2.28,
+      "text": "'Tá ligado, 'tá ligado, 'tá ligado",
+      "words": [
+        {
+          "word": "'Tá",
+          "start": 1.22,
+          "end": 1.397
+        },
+        {
+          "word": "ligado,",
+          "start": 1.397,
+          "end": 1.573
+        },
+        {
+          "word": "'tá",
+          "start": 1.573,
+          "end": 1.75
+        },
+        {
+          "word": "ligado,",
+          "start": 1.75,
+          "end": 1.927
+        },
+        {
+          "word": "'tá",
+          "start": 1.927,
+          "end": 2.103
+        },
+        {
+          "word": "ligado",
+          "start": 2.103,
+          "end": 2.28
+        }
+      ]
+    },
+    {
+      "start": 2.33,
+      "end": 5.89,
+      "text": "Aí, Paulo Baier, você é monstro",
+      "words": [
+        {
+          "word": "Aí,",
+          "start": 2.33,
+          "end": 2.923
+        },
+        {
+          "word": "Paulo",
+          "start": 2.923,
+          "end": 3.517
+        },
+        {
+          "word": "Baier,",
+          "start": 3.517,
+          "end": 4.11
+        },
+        {
+          "word": "você",
+          "start": 4.11,
+          "end": 4.703
+        },
+        {
+          "word": "é",
+          "start": 4.703,
+          "end": 5.297
+        },
+        {
+          "word": "monstro",
+          "start": 5.297,
+          "end": 5.89
+        }
+      ]
+    },
+    {
+      "start": 5.94,
+      "end": 9.51,
+      "text": "'Tá ligado, tá ligado, 'tá ligado",
+      "words": [
+        {
+          "word": "'Tá",
+          "start": 5.94,
+          "end": 6.535
+        },
+        {
+          "word": "ligado,",
+          "start": 6.535,
+          "end": 7.13
+        },
+        {
+          "word": "tá",
+          "start": 7.13,
+          "end": 7.725
+        },
+        {
+          "word": "ligado,",
+          "start": 7.725,
+          "end": 8.32
+        },
+        {
+          "word": "'tá",
+          "start": 8.32,
+          "end": 8.915
+        },
+        {
+          "word": "ligado",
+          "start": 8.915,
+          "end": 9.51
+        }
+      ]
+    },
+    {
+      "start": 9.56,
+      "end": 13.31,
+      "text": "Vai dropar não?",
+      "words": [
+        {
+          "word": "Vai",
+          "start": 9.56,
+          "end": 10.81
+        },
+        {
+          "word": "dropar",
+          "start": 10.81,
+          "end": 12.06
+        },
+        {
+          "word": "não?",
+          "start": 12.06,
+          "end": 13.31
+        }
+      ]
+    },
+    {
+      "start": 13.36,
+      "end": 16.24,
+      "text": "'Tá ligado, tá ligado, 'tá ligado, 'tá ligado, 'tá ligado",
+      "words": [
+        {
+          "word": "'Tá",
+          "start": 13.36,
+          "end": 13.648
+        },
+        {
+          "word": "ligado,",
+          "start": 13.648,
+          "end": 13.936
+        },
+        {
+          "word": "tá",
+          "start": 13.936,
+          "end": 14.224
+        },
+        {
+          "word": "ligado,",
+          "start": 14.224,
+          "end": 14.512
+        },
+        {
+          "word": "'tá",
+          "start": 14.512,
+          "end": 14.8
+        },
+        {
+          "word": "ligado,",
+          "start": 14.8,
+          "end": 15.088
+        },
+        {
+          "word": "'tá",
+          "start": 15.088,
+          "end": 15.376
+        },
+        {
+          "word": "ligado,",
+          "start": 15.376,
+          "end": 15.664
+        },
+        {
+          "word": "'tá",
+          "start": 15.664,
+          "end": 15.952
+        },
+        {
+          "word": "ligado",
+          "start": 15.952,
+          "end": 16.24
+        }
+      ]
+    },
+    {
+      "start": 16.29,
+      "end": 19.15,
+      "text": "'Tá ligado, tá ligado, 'tá ligado",
+      "words": [
+        {
+          "word": "'Tá",
+          "start": 16.29,
+          "end": 16.767
+        },
+        {
+          "word": "ligado,",
+          "start": 16.767,
+          "end": 17.243
+        },
+        {
+          "word": "tá",
+          "start": 17.243,
+          "end": 17.72
+        },
+        {
+          "word": "ligado,",
+          "start": 17.72,
+          "end": 18.197
+        },
+        {
+          "word": "'tá",
+          "start": 18.197,
+          "end": 18.673
+        },
+        {
+          "word": "ligado",
+          "start": 18.673,
+          "end": 19.15
+        }
+      ]
+    },
+    {
+      "start": 19.2,
+      "end": 20.91,
+      "text": "Hoje é ruinha, Mandela, Marcone",
+      "words": [
+        {
+          "word": "Hoje",
+          "start": 19.2,
+          "end": 19.542
+        },
+        {
+          "word": "é",
+          "start": 19.542,
+          "end": 19.884
+        },
+        {
+          "word": "ruinha,",
+          "start": 19.884,
+          "end": 20.226
+        },
+        {
+          "word": "Mandela,",
+          "start": 20.226,
+          "end": 20.568
+        },
+        {
+          "word": "Marcone",
+          "start": 20.568,
+          "end": 20.91
+        }
+      ]
+    },
+    {
+      "start": 20.96,
+      "end": 22.14,
+      "text": "Vou de Margiela, Kyan de Cyclone",
+      "words": [
+        {
+          "word": "Vou",
+          "start": 20.96,
+          "end": 21.157
+        },
+        {
+          "word": "de",
+          "start": 21.157,
+          "end": 21.353
+        },
+        {
+          "word": "Margiela,",
+          "start": 21.353,
+          "end": 21.55
+        },
+        {
+          "word": "Kyan",
+          "start": 21.55,
+          "end": 21.747
+        },
+        {
+          "word": "de",
+          "start": 21.747,
+          "end": 21.943
+        },
+        {
+          "word": "Cyclone",
+          "start": 21.943,
+          "end": 22.14
+        }
+      ]
+    },
+    {
+      "start": 22.19,
+      "end": 23.96,
+      "text": "Que que 'cês fez? Fez porra nenhuma",
+      "words": [
+        {
+          "word": "Que",
+          "start": 22.19,
+          "end": 22.443
+        },
+        {
+          "word": "que",
+          "start": 22.443,
+          "end": 22.696
+        },
+        {
+          "word": "'cês",
+          "start": 22.696,
+          "end": 22.949
+        },
+        {
+          "word": "fez?",
+          "start": 22.949,
+          "end": 23.201
+        },
+        {
+          "word": "Fez",
+          "start": 23.201,
+          "end": 23.454
+        },
+        {
+          "word": "porra",
+          "start": 23.454,
+          "end": 23.707
+        },
+        {
+          "word": "nenhuma",
+          "start": 23.707,
+          "end": 23.96
+        }
+      ]
+    },
+    {
+      "start": 24.01,
+      "end": 25.68,
+      "text": "Dé que é o chefin', 'tá tudo no nome",
+      "words": [
+        {
+          "word": "Dé",
+          "start": 24.01,
+          "end": 24.196
+        },
+        {
+          "word": "que",
+          "start": 24.196,
+          "end": 24.381
+        },
+        {
+          "word": "é",
+          "start": 24.381,
+          "end": 24.567
+        },
+        {
+          "word": "o",
+          "start": 24.567,
+          "end": 24.752
+        },
+        {
+          "word": "chefin',",
+          "start": 24.752,
+          "end": 24.938
+        },
+        {
+          "word": "'tá",
+          "start": 24.938,
+          "end": 25.123
+        },
+        {
+          "word": "tudo",
+          "start": 25.123,
+          "end": 25.309
+        },
+        {
+          "word": "no",
+          "start": 25.309,
+          "end": 25.494
+        },
+        {
+          "word": "nome",
+          "start": 25.494,
+          "end": 25.68
+        }
+      ]
+    },
+    {
+      "start": 25.73,
+      "end": 26.99,
+      "text": "Lá no bailão 'tá tocando Kyan",
+      "words": [
+        {
+          "word": "Lá",
+          "start": 25.73,
+          "end": 25.94
+        },
+        {
+          "word": "no",
+          "start": 25.94,
+          "end": 26.15
+        },
+        {
+          "word": "bailão",
+          "start": 26.15,
+          "end": 26.36
+        },
+        {
+          "word": "'tá",
+          "start": 26.36,
+          "end": 26.57
+        },
+        {
+          "word": "tocando",
+          "start": 26.57,
+          "end": 26.78
+        },
+        {
+          "word": "Kyan",
+          "start": 26.78,
+          "end": 26.99
+        }
+      ]
+    },
+    {
+      "start": 27.04,
+      "end": 31.42,
+      "text": "Lá no salão 'tá tocando Recayd",
+      "words": [
+        {
+          "word": "Lá",
+          "start": 27.04,
+          "end": 27.77
+        },
+        {
+          "word": "no",
+          "start": 27.77,
+          "end": 28.5
+        },
+        {
+          "word": "salão",
+          "start": 28.5,
+          "end": 29.23
+        },
+        {
+          "word": "'tá",
+          "start": 29.23,
+          "end": 29.96
+        },
+        {
+          "word": "tocando",
+          "start": 29.96,
+          "end": 30.69
+        },
+        {
+          "word": "Recayd",
+          "start": 30.69,
+          "end": 31.42
+        }
+      ]
+    },
+    {
+      "start": 31.47,
+      "end": 31.85,
+      "text": "Cabelin' na régua, o cabelo loirin'",
+      "words": [
+        {
+          "word": "Cabelin'",
+          "start": 31.47,
+          "end": 31.533
+        },
+        {
+          "word": "na",
+          "start": 31.533,
+          "end": 31.597
+        },
+        {
+          "word": "régua,",
+          "start": 31.597,
+          "end": 31.66
+        },
+        {
+          "word": "o",
+          "start": 31.66,
+          "end": 31.723
+        },
+        {
+          "word": "cabelo",
+          "start": 31.723,
+          "end": 31.787
+        },
+        {
+          "word": "loirin'",
+          "start": 31.787,
+          "end": 31.85
+        }
+      ]
+    },
+    {
+      "start": 31.9,
+      "end": 33.01,
+      "text": "Moleque novin' tá vivendo no auge",
+      "words": [
+        {
+          "word": "Moleque",
+          "start": 31.9,
+          "end": 32.085
+        },
+        {
+          "word": "novin'",
+          "start": 32.085,
+          "end": 32.27
+        },
+        {
+          "word": "tá",
+          "start": 32.27,
+          "end": 32.455
+        },
+        {
+          "word": "vivendo",
+          "start": 32.455,
+          "end": 32.64
+        },
+        {
+          "word": "no",
+          "start": 32.64,
+          "end": 32.825
+        },
+        {
+          "word": "auge",
+          "start": 32.825,
+          "end": 33.01
+        }
+      ]
+    },
+    {
+      "start": 33.06,
+      "end": 34.48,
+      "text": "Menorzin' de 12, no fone tem nós",
+      "words": [
+        {
+          "word": "Menorzin'",
+          "start": 33.06,
+          "end": 33.263
+        },
+        {
+          "word": "de",
+          "start": 33.263,
+          "end": 33.466
+        },
+        {
+          "word": "12,",
+          "start": 33.466,
+          "end": 33.669
+        },
+        {
+          "word": "no",
+          "start": 33.669,
+          "end": 33.871
+        },
+        {
+          "word": "fone",
+          "start": 33.871,
+          "end": 34.074
+        },
+        {
+          "word": "tem",
+          "start": 34.074,
+          "end": 34.277
+        },
+        {
+          "word": "nós",
+          "start": 34.277,
+          "end": 34.48
+        }
+      ]
+    },
+    {
+      "start": 34.53,
+      "end": 35.85,
+      "text": "'Cê copia, mas nunca me para",
+      "words": [
+        {
+          "word": "'Cê",
+          "start": 34.53,
+          "end": 34.75
+        },
+        {
+          "word": "copia,",
+          "start": 34.75,
+          "end": 34.97
+        },
+        {
+          "word": "mas",
+          "start": 34.97,
+          "end": 35.19
+        },
+        {
+          "word": "nunca",
+          "start": 35.19,
+          "end": 35.41
+        },
+        {
+          "word": "me",
+          "start": 35.41,
+          "end": 35.63
+        },
+        {
+          "word": "para",
+          "start": 35.63,
+          "end": 35.85
+        }
+      ]
+    },
+    {
+      "start": 35.9,
+      "end": 37.46,
+      "text": "Tudo no beat, no hit da praça",
+      "words": [
+        {
+          "word": "Tudo",
+          "start": 35.9,
+          "end": 36.123
+        },
+        {
+          "word": "no",
+          "start": 36.123,
+          "end": 36.346
+        },
+        {
+          "word": "beat,",
+          "start": 36.346,
+          "end": 36.569
+        },
+        {
+          "word": "no",
+          "start": 36.569,
+          "end": 36.791
+        },
+        {
+          "word": "hit",
+          "start": 36.791,
+          "end": 37.014
+        },
+        {
+          "word": "da",
+          "start": 37.014,
+          "end": 37.237
+        },
+        {
+          "word": "praça",
+          "start": 37.237,
+          "end": 37.46
+        }
+      ]
+    },
+    {
+      "start": 37.51,
+      "end": 39.33,
+      "text": "'Tô ficando rico do nada",
+      "words": [
+        {
+          "word": "'Tô",
+          "start": 37.51,
+          "end": 37.874
+        },
+        {
+          "word": "ficando",
+          "start": 37.874,
+          "end": 38.238
+        },
+        {
+          "word": "rico",
+          "start": 38.238,
+          "end": 38.602
+        },
+        {
+          "word": "do",
+          "start": 38.602,
+          "end": 38.966
+        },
+        {
+          "word": "nada",
+          "start": 38.966,
+          "end": 39.33
+        }
+      ]
+    },
+    {
+      "start": 39.38,
+      "end": 44.84,
+      "text": "'Tô de VP, VP, VP",
+      "words": [
+        {
+          "word": "'Tô",
+          "start": 39.38,
+          "end": 40.472
+        },
+        {
+          "word": "de",
+          "start": 40.472,
+          "end": 41.564
+        },
+        {
+          "word": "VP,",
+          "start": 41.564,
+          "end": 42.656
+        },
+        {
+          "word": "VP,",
+          "start": 42.656,
+          "end": 43.748
+        },
+        {
+          "word": "VP",
+          "start": 43.748,
+          "end": 44.84
+        }
+      ]
+    },
+    {
+      "start": 44.89,
+      "end": 44.98,
+      "text": "Tem pro PG, PG, PG",
+      "words": [
+        {
+          "word": "Tem",
+          "start": 44.89,
+          "end": 44.93
+        },
+        {
+          "word": "pro",
+          "start": 44.93,
+          "end": 44.97
+        },
+        {
+          "word": "PG,",
+          "start": 44.97,
+          "end": 45.01
+        },
+        {
+          "word": "PG,",
+          "start": 45.01,
+          "end": 45.05
+        },
+        {
+          "word": "PG",
+          "start": 45.05,
+          "end": 45.09
+        }
+      ]
+    },
+    {
+      "start": 45.03,
+      "end": 45.08,
+      "text": "Pode saber, be bê bê be",
+      "words": [
+        {
+          "word": "Pode",
+          "start": 45.03,
+          "end": 45.063
+        },
+        {
+          "word": "saber,",
+          "start": 45.063,
+          "end": 45.097
+        },
+        {
+          "word": "be",
+          "start": 45.097,
+          "end": 45.13
+        },
+        {
+          "word": "bê",
+          "start": 45.13,
+          "end": 45.163
+        },
+        {
+          "word": "bê",
+          "start": 45.163,
+          "end": 45.197
+        },
+        {
+          "word": "be",
+          "start": 45.197,
+          "end": 45.23
+        }
+      ]
+    },
+    {
+      "start": 45.13,
+      "end": 46.2,
+      "text": "Bota MD, MD, MD",
+      "words": [
+        {
+          "word": "Bota",
+          "start": 45.13,
+          "end": 45.398
+        },
+        {
+          "word": "MD,",
+          "start": 45.398,
+          "end": 45.665
+        },
+        {
+          "word": "MD,",
+          "start": 45.665,
+          "end": 45.933
+        },
+        {
+          "word": "MD",
+          "start": 45.933,
+          "end": 46.2
+        }
+      ]
+    },
+    {
+      "start": 46.25,
+      "end": 48.32,
+      "text": "Só de Lala, Lala, Lala",
+      "words": [
+        {
+          "word": "Só",
+          "start": 46.25,
+          "end": 46.664
+        },
+        {
+          "word": "de",
+          "start": 46.664,
+          "end": 47.078
+        },
+        {
+          "word": "Lala,",
+          "start": 47.078,
+          "end": 47.492
+        },
+        {
+          "word": "Lala,",
+          "start": 47.492,
+          "end": 47.906
+        },
+        {
+          "word": "Lala",
+          "start": 47.906,
+          "end": 48.32
+        }
+      ]
+    },
+    {
+      "start": 48.37,
+      "end": 49.45,
+      "text": "Só de Lala, Lala, Lala",
+      "words": [
+        {
+          "word": "Só",
+          "start": 48.37,
+          "end": 48.586
+        },
+        {
+          "word": "de",
+          "start": 48.586,
+          "end": 48.802
+        },
+        {
+          "word": "Lala,",
+          "start": 48.802,
+          "end": 49.018
+        },
+        {
+          "word": "Lala,",
+          "start": 49.018,
+          "end": 49.234
+        },
+        {
+          "word": "Lala",
+          "start": 49.234,
+          "end": 49.45
+        }
+      ]
+    },
+    {
+      "start": 49.5,
+      "end": 51.59,
+      "text": "Tudo de caro chegou na minha boo",
+      "words": [
+        {
+          "word": "Tudo",
+          "start": 49.5,
+          "end": 49.799
+        },
+        {
+          "word": "de",
+          "start": 49.799,
+          "end": 50.097
+        },
+        {
+          "word": "caro",
+          "start": 50.097,
+          "end": 50.396
+        },
+        {
+          "word": "chegou",
+          "start": 50.396,
+          "end": 50.694
+        },
+        {
+          "word": "na",
+          "start": 50.694,
+          "end": 50.993
+        },
+        {
+          "word": "minha",
+          "start": 50.993,
+          "end": 51.291
+        },
+        {
+          "word": "boo",
+          "start": 51.291,
+          "end": 51.59
+        }
+      ]
+    },
+    {
+      "start": 51.64,
+      "end": 53.58,
+      "text": "Ela sentando, fumando maconha",
+      "words": [
+        {
+          "word": "Ela",
+          "start": 51.64,
+          "end": 52.125
+        },
+        {
+          "word": "sentando,",
+          "start": 52.125,
+          "end": 52.61
+        },
+        {
+          "word": "fumando",
+          "start": 52.61,
+          "end": 53.095
+        },
+        {
+          "word": "maconha",
+          "start": 53.095,
+          "end": 53.58
+        }
+      ]
+    },
+    {
+      "start": 53.63,
+      "end": 55.19,
+      "text": "Olha pra mim, passei de ktron",
+      "words": [
+        {
+          "word": "Olha",
+          "start": 53.63,
+          "end": 53.89
+        },
+        {
+          "word": "pra",
+          "start": 53.89,
+          "end": 54.15
+        },
+        {
+          "word": "mim,",
+          "start": 54.15,
+          "end": 54.41
+        },
+        {
+          "word": "passei",
+          "start": 54.41,
+          "end": 54.67
+        },
+        {
+          "word": "de",
+          "start": 54.67,
+          "end": 54.93
+        },
+        {
+          "word": "ktron",
+          "start": 54.93,
+          "end": 55.19
+        }
+      ]
+    },
+    {
+      "start": 55.24,
+      "end": 56.55,
+      "text": "Dança que dança que dança no som",
+      "words": [
+        {
+          "word": "Dança",
+          "start": 55.24,
+          "end": 55.427
+        },
+        {
+          "word": "que",
+          "start": 55.427,
+          "end": 55.614
+        },
+        {
+          "word": "dança",
+          "start": 55.614,
+          "end": 55.801
+        },
+        {
+          "word": "que",
+          "start": 55.801,
+          "end": 55.989
+        },
+        {
+          "word": "dança",
+          "start": 55.989,
+          "end": 56.176
+        },
+        {
+          "word": "no",
+          "start": 56.176,
+          "end": 56.363
+        },
+        {
+          "word": "som",
+          "start": 56.363,
+          "end": 56.55
+        }
+      ]
+    },
+    {
+      "start": 56.6,
+      "end": 58.2,
+      "text": "Liga pro Papo se 'cê quer um show",
+      "words": [
+        {
+          "word": "Liga",
+          "start": 56.6,
+          "end": 56.8
+        },
+        {
+          "word": "pro",
+          "start": 56.8,
+          "end": 57.0
+        },
+        {
+          "word": "Papo",
+          "start": 57.0,
+          "end": 57.2
+        },
+        {
+          "word": "se",
+          "start": 57.2,
+          "end": 57.4
+        },
+        {
+          "word": "'cê",
+          "start": 57.4,
+          "end": 57.6
+        },
+        {
+          "word": "quer",
+          "start": 57.6,
+          "end": 57.8
+        },
+        {
+          "word": "um",
+          "start": 57.8,
+          "end": 58.0
+        },
+        {
+          "word": "show",
+          "start": 58.0,
+          "end": 58.2
+        }
+      ]
+    },
+    {
+      "start": 58.25,
+      "end": 59.78,
+      "text": "Brand new label, só fica ligo",
+      "words": [
+        {
+          "word": "Brand",
+          "start": 58.25,
+          "end": 58.505
+        },
+        {
+          "word": "new",
+          "start": 58.505,
+          "end": 58.76
+        },
+        {
+          "word": "label,",
+          "start": 58.76,
+          "end": 59.015
+        },
+        {
+          "word": "só",
+          "start": 59.015,
+          "end": 59.27
+        },
+        {
+          "word": "fica",
+          "start": 59.27,
+          "end": 59.525
+        },
+        {
+          "word": "ligo",
+          "start": 59.525,
+          "end": 59.78
+        }
+      ]
+    },
+    {
+      "start": 59.83,
+      "end": 61.77,
+      "text": "Nós tamo' na mídia, nós tamo' na moda",
+      "words": [
+        {
+          "word": "Nós",
+          "start": 59.83,
+          "end": 60.072
+        },
+        {
+          "word": "tamo'",
+          "start": 60.072,
+          "end": 60.315
+        },
+        {
+          "word": "na",
+          "start": 60.315,
+          "end": 60.557
+        },
+        {
+          "word": "mídia,",
+          "start": 60.557,
+          "end": 60.8
+        },
+        {
+          "word": "nós",
+          "start": 60.8,
+          "end": 61.043
+        },
+        {
+          "word": "tamo'",
+          "start": 61.043,
+          "end": 61.285
+        },
+        {
+          "word": "na",
+          "start": 61.285,
+          "end": 61.528
+        },
+        {
+          "word": "moda",
+          "start": 61.528,
+          "end": 61.77
+        }
+      ]
+    },
+    {
+      "start": 61.82,
+      "end": 63.57,
+      "text": "É os menino' que as menina' gosta",
+      "words": [
+        {
+          "word": "É",
+          "start": 61.82,
+          "end": 62.07
+        },
+        {
+          "word": "os",
+          "start": 62.07,
+          "end": 62.32
+        },
+        {
+          "word": "menino'",
+          "start": 62.32,
+          "end": 62.57
+        },
+        {
+          "word": "que",
+          "start": 62.57,
+          "end": 62.82
+        },
+        {
+          "word": "as",
+          "start": 62.82,
+          "end": 63.07
+        },
+        {
+          "word": "menina'",
+          "start": 63.07,
+          "end": 63.32
+        },
+        {
+          "word": "gosta",
+          "start": 63.32,
+          "end": 63.57
+        }
+      ]
+    },
+    {
+      "start": 63.62,
+      "end": 65.22,
+      "text": "'Cês não pega, 'cês fica na bota",
+      "words": [
+        {
+          "word": "'Cês",
+          "start": 63.62,
+          "end": 63.849
+        },
+        {
+          "word": "não",
+          "start": 63.849,
+          "end": 64.077
+        },
+        {
+          "word": "pega,",
+          "start": 64.077,
+          "end": 64.306
+        },
+        {
+          "word": "'cês",
+          "start": 64.306,
+          "end": 64.534
+        },
+        {
+          "word": "fica",
+          "start": 64.534,
+          "end": 64.763
+        },
+        {
+          "word": "na",
+          "start": 64.763,
+          "end": 64.991
+        },
+        {
+          "word": "bota",
+          "start": 64.991,
+          "end": 65.22
+        }
+      ]
+    },
+    {
+      "start": 65.27,
+      "end": 67.41,
+      "text": "Ó o Kyan jogando essas nota'",
+      "words": [
+        {
+          "word": "Ó",
+          "start": 65.27,
+          "end": 65.627
+        },
+        {
+          "word": "o",
+          "start": 65.627,
+          "end": 65.983
+        },
+        {
+          "word": "Kyan",
+          "start": 65.983,
+          "end": 66.34
+        },
+        {
+          "word": "jogando",
+          "start": 66.34,
+          "end": 66.697
+        },
+        {
+          "word": "essas",
+          "start": 66.697,
+          "end": 67.053
+        },
+        {
+          "word": "nota'",
+          "start": 67.053,
+          "end": 67.41
+        }
+      ]
+    },
+    {
+      "start": 67.46,
+      "end": 68.71,
+      "text": "Nas antiga' passava veneno",
+      "words": [
+        {
+          "word": "Nas",
+          "start": 67.46,
+          "end": 67.772
+        },
+        {
+          "word": "antiga'",
+          "start": 67.772,
+          "end": 68.085
+        },
+        {
+          "word": "passava",
+          "start": 68.085,
+          "end": 68.397
+        },
+        {
+          "word": "veneno",
+          "start": 68.397,
+          "end": 68.71
+        }
+      ]
+    },
+    {
+      "start": 68.76,
+      "end": 70.31,
+      "text": "Hoje nós conta, nós conta dinheiro",
+      "words": [
+        {
+          "word": "Hoje",
+          "start": 68.76,
+          "end": 69.018
+        },
+        {
+          "word": "nós",
+          "start": 69.018,
+          "end": 69.277
+        },
+        {
+          "word": "conta,",
+          "start": 69.277,
+          "end": 69.535
+        },
+        {
+          "word": "nós",
+          "start": 69.535,
+          "end": 69.793
+        },
+        {
+          "word": "conta",
+          "start": 69.793,
+          "end": 70.052
+        },
+        {
+          "word": "dinheiro",
+          "start": 70.052,
+          "end": 70.31
+        }
+      ]
+    },
+    {
+      "start": 70.36,
+      "end": 71.79,
+      "text": "A bala bateu, ela segue batendo",
+      "words": [
+        {
+          "word": "A",
+          "start": 70.36,
+          "end": 70.598
+        },
+        {
+          "word": "bala",
+          "start": 70.598,
+          "end": 70.837
+        },
+        {
+          "word": "bateu,",
+          "start": 70.837,
+          "end": 71.075
+        },
+        {
+          "word": "ela",
+          "start": 71.075,
+          "end": 71.313
+        },
+        {
+          "word": "segue",
+          "start": 71.313,
+          "end": 71.552
+        },
+        {
+          "word": "batendo",
+          "start": 71.552,
+          "end": 71.79
+        }
+      ]
+    },
+    {
+      "start": 71.84,
+      "end": 73.14,
+      "text": "Recalcado 'tá até se mordendo",
+      "words": [
+        {
+          "word": "Recalcado",
+          "start": 71.84,
+          "end": 72.1
+        },
+        {
+          "word": "'tá",
+          "start": 72.1,
+          "end": 72.36
+        },
+        {
+          "word": "até",
+          "start": 72.36,
+          "end": 72.62
+        },
+        {
+          "word": "se",
+          "start": 72.62,
+          "end": 72.88
+        },
+        {
+          "word": "mordendo",
+          "start": 72.88,
+          "end": 73.14
+        }
+      ]
+    },
+    {
+      "start": 73.19,
+      "end": 75.99,
+      "text": "É o chefin', chefin', chefin'",
+      "words": [
+        {
+          "word": "É",
+          "start": 73.19,
+          "end": 73.75
+        },
+        {
+          "word": "o",
+          "start": 73.75,
+          "end": 74.31
+        },
+        {
+          "word": "chefin',",
+          "start": 74.31,
+          "end": 74.87
+        },
+        {
+          "word": "chefin',",
+          "start": 74.87,
+          "end": 75.43
+        },
+        {
+          "word": "chefin'",
+          "start": 75.43,
+          "end": 75.99
+        }
+      ]
+    },
+    {
+      "start": 76.04,
+      "end": 77.44,
+      "text": "Olha esse bling, bling, bling, bling, bling",
+      "words": [
+        {
+          "word": "Olha",
+          "start": 76.04,
+          "end": 76.24
+        },
+        {
+          "word": "esse",
+          "start": 76.24,
+          "end": 76.44
+        },
+        {
+          "word": "bling,",
+          "start": 76.44,
+          "end": 76.64
+        },
+        {
+          "word": "bling,",
+          "start": 76.64,
+          "end": 76.84
+        },
+        {
+          "word": "bling,",
+          "start": 76.84,
+          "end": 77.04
+        },
+        {
+          "word": "bling,",
+          "start": 77.04,
+          "end": 77.24
+        },
+        {
+          "word": "bling",
+          "start": 77.24,
+          "end": 77.44
+        }
+      ]
+    },
+    {
+      "start": 77.49,
+      "end": 78.64,
+      "text": "Só de V, V, V, V, V",
+      "words": [
+        {
+          "word": "Só",
+          "start": 77.49,
+          "end": 77.654
+        },
+        {
+          "word": "de",
+          "start": 77.654,
+          "end": 77.819
+        },
+        {
+          "word": "V,",
+          "start": 77.819,
+          "end": 77.983
+        },
+        {
+          "word": "V,",
+          "start": 77.983,
+          "end": 78.147
+        },
+        {
+          "word": "V,",
+          "start": 78.147,
+          "end": 78.311
+        },
+        {
+          "word": "V,",
+          "start": 78.311,
+          "end": 78.476
+        },
+        {
+          "word": "V",
+          "start": 78.476,
+          "end": 78.64
+        }
+      ]
+    },
+    {
+      "start": 78.69,
+      "end": 80.28,
+      "text": "Nêgo, eu sou G, G, G, G, G",
+      "words": [
+        {
+          "word": "Nêgo,",
+          "start": 78.69,
+          "end": 78.889
+        },
+        {
+          "word": "eu",
+          "start": 78.889,
+          "end": 79.088
+        },
+        {
+          "word": "sou",
+          "start": 79.088,
+          "end": 79.286
+        },
+        {
+          "word": "G,",
+          "start": 79.286,
+          "end": 79.485
+        },
+        {
+          "word": "G,",
+          "start": 79.485,
+          "end": 79.684
+        },
+        {
+          "word": "G,",
+          "start": 79.684,
+          "end": 79.882
+        },
+        {
+          "word": "G,",
+          "start": 79.882,
+          "end": 80.081
+        },
+        {
+          "word": "G",
+          "start": 80.081,
+          "end": 80.28
+        }
+      ]
+    },
+    {
+      "start": 80.33,
+      "end": 82.24,
+      "text": "É o chefin', chefin', chefin'",
+      "words": [
+        {
+          "word": "É",
+          "start": 80.33,
+          "end": 80.712
+        },
+        {
+          "word": "o",
+          "start": 80.712,
+          "end": 81.094
+        },
+        {
+          "word": "chefin',",
+          "start": 81.094,
+          "end": 81.476
+        },
+        {
+          "word": "chefin',",
+          "start": 81.476,
+          "end": 81.858
+        },
+        {
+          "word": "chefin'",
+          "start": 81.858,
+          "end": 82.24
+        }
+      ]
+    },
+    {
+      "start": 82.29,
+      "end": 83.97,
+      "text": "Olha esse bling, bling, bling, bling, bling",
+      "words": [
+        {
+          "word": "Olha",
+          "start": 82.29,
+          "end": 82.53
+        },
+        {
+          "word": "esse",
+          "start": 82.53,
+          "end": 82.77
+        },
+        {
+          "word": "bling,",
+          "start": 82.77,
+          "end": 83.01
+        },
+        {
+          "word": "bling,",
+          "start": 83.01,
+          "end": 83.25
+        },
+        {
+          "word": "bling,",
+          "start": 83.25,
+          "end": 83.49
+        },
+        {
+          "word": "bling,",
+          "start": 83.49,
+          "end": 83.73
+        },
+        {
+          "word": "bling",
+          "start": 83.73,
+          "end": 83.97
+        }
+      ]
+    },
+    {
+      "start": 84.02,
+      "end": 85.27,
+      "text": "Só de V, V, V, V, V",
+      "words": [
+        {
+          "word": "Só",
+          "start": 84.02,
+          "end": 84.199
+        },
+        {
+          "word": "de",
+          "start": 84.199,
+          "end": 84.377
+        },
+        {
+          "word": "V,",
+          "start": 84.377,
+          "end": 84.556
+        },
+        {
+          "word": "V,",
+          "start": 84.556,
+          "end": 84.734
+        },
+        {
+          "word": "V,",
+          "start": 84.734,
+          "end": 84.913
+        },
+        {
+          "word": "V,",
+          "start": 84.913,
+          "end": 85.091
+        },
+        {
+          "word": "V",
+          "start": 85.091,
+          "end": 85.27
+        }
+      ]
+    },
+    {
+      "start": 85.32,
+      "end": 86.84,
+      "text": "Nêgo, eu sou G, G, G, G, G",
+      "words": [
+        {
+          "word": "Nêgo,",
+          "start": 85.32,
+          "end": 85.51
+        },
+        {
+          "word": "eu",
+          "start": 85.51,
+          "end": 85.7
+        },
+        {
+          "word": "sou",
+          "start": 85.7,
+          "end": 85.89
+        },
+        {
+          "word": "G,",
+          "start": 85.89,
+          "end": 86.08
+        },
+        {
+          "word": "G,",
+          "start": 86.08,
+          "end": 86.27
+        },
+        {
+          "word": "G,",
+          "start": 86.27,
+          "end": 86.46
+        },
+        {
+          "word": "G,",
+          "start": 86.46,
+          "end": 86.65
+        },
+        {
+          "word": "G",
+          "start": 86.65,
+          "end": 86.84
+        }
+      ]
+    },
+    {
+      "start": 86.89,
+      "end": 93.08,
+      "text": "Uh, uh (let's go)",
+      "words": [
+        {
+          "word": "Uh,",
+          "start": 86.89,
+          "end": 88.438
+        },
+        {
+          "word": "uh",
+          "start": 88.438,
+          "end": 89.985
+        },
+        {
+          "word": "(let's",
+          "start": 89.985,
+          "end": 91.532
+        },
+        {
+          "word": "go)",
+          "start": 91.532,
+          "end": 93.08
+        }
+      ]
+    },
+    {
+      "start": 93.13,
+      "end": 97.51,
+      "text": "Eu me livrei da vida do crime",
+      "words": [
+        {
+          "word": "Eu",
+          "start": 93.13,
+          "end": 93.756
+        },
+        {
+          "word": "me",
+          "start": 93.756,
+          "end": 94.381
+        },
+        {
+          "word": "livrei",
+          "start": 94.381,
+          "end": 95.007
+        },
+        {
+          "word": "da",
+          "start": 95.007,
+          "end": 95.633
+        },
+        {
+          "word": "vida",
+          "start": 95.633,
+          "end": 96.259
+        },
+        {
+          "word": "do",
+          "start": 96.259,
+          "end": 96.884
+        },
+        {
+          "word": "crime",
+          "start": 96.884,
+          "end": 97.51
+        }
+      ]
+    },
+    {
+      "start": 97.56,
+      "end": 97.7,
+      "text": "Vida do crime, eles quer que eu morra",
+      "words": [
+        {
+          "word": "Vida",
+          "start": 97.56,
+          "end": 97.585
+        },
+        {
+          "word": "do",
+          "start": 97.585,
+          "end": 97.61
+        },
+        {
+          "word": "crime,",
+          "start": 97.61,
+          "end": 97.635
+        },
+        {
+          "word": "eles",
+          "start": 97.635,
+          "end": 97.66
+        },
+        {
+          "word": "quer",
+          "start": 97.66,
+          "end": 97.685
+        },
+        {
+          "word": "que",
+          "start": 97.685,
+          "end": 97.71
+        },
+        {
+          "word": "eu",
+          "start": 97.71,
+          "end": 97.735
+        },
+        {
+          "word": "morra",
+          "start": 97.735,
+          "end": 97.76
+        }
+      ]
+    },
+    {
+      "start": 97.75,
+      "end": 99.38,
+      "text": "Sou o Kyan, Baixada Santista",
+      "words": [
+        {
+          "word": "Sou",
+          "start": 97.75,
+          "end": 98.076
+        },
+        {
+          "word": "o",
+          "start": 98.076,
+          "end": 98.402
+        },
+        {
+          "word": "Kyan,",
+          "start": 98.402,
+          "end": 98.728
+        },
+        {
+          "word": "Baixada",
+          "start": 98.728,
+          "end": 99.054
+        },
+        {
+          "word": "Santista",
+          "start": 99.054,
+          "end": 99.38
+        }
+      ]
+    },
+    {
+      "start": 99.43,
+      "end": 100.8,
+      "text": "Deixando as casa' Sodoma e Gomorra",
+      "words": [
+        {
+          "word": "Deixando",
+          "start": 99.43,
+          "end": 99.658
+        },
+        {
+          "word": "as",
+          "start": 99.658,
+          "end": 99.887
+        },
+        {
+          "word": "casa'",
+          "start": 99.887,
+          "end": 100.115
+        },
+        {
+          "word": "Sodoma",
+          "start": 100.115,
+          "end": 100.343
+        },
+        {
+          "word": "e",
+          "start": 100.343,
+          "end": 100.572
+        },
+        {
+          "word": "Gomorra",
+          "start": 100.572,
+          "end": 100.8
+        }
+      ]
+    },
+    {
+      "start": 100.85,
+      "end": 102.95,
+      "text": "Kyan do funk, isso não é drill",
+      "words": [
+        {
+          "word": "Kyan",
+          "start": 100.85,
+          "end": 101.15
+        },
+        {
+          "word": "do",
+          "start": 101.15,
+          "end": 101.45
+        },
+        {
+          "word": "funk,",
+          "start": 101.45,
+          "end": 101.75
+        },
+        {
+          "word": "isso",
+          "start": 101.75,
+          "end": 102.05
+        },
+        {
+          "word": "não",
+          "start": 102.05,
+          "end": 102.35
+        },
+        {
+          "word": "é",
+          "start": 102.35,
+          "end": 102.65
+        },
+        {
+          "word": "drill",
+          "start": 102.65,
+          "end": 102.95
+        }
+      ]
+    },
+    {
+      "start": 103.0,
+      "end": 104.73,
+      "text": "Chamei o Dé pra fazer agora",
+      "words": [
+        {
+          "word": "Chamei",
+          "start": 103.0,
+          "end": 103.288
+        },
+        {
+          "word": "o",
+          "start": 103.288,
+          "end": 103.577
+        },
+        {
+          "word": "Dé",
+          "start": 103.577,
+          "end": 103.865
+        },
+        {
+          "word": "pra",
+          "start": 103.865,
+          "end": 104.153
+        },
+        {
+          "word": "fazer",
+          "start": 104.153,
+          "end": 104.442
+        },
+        {
+          "word": "agora",
+          "start": 104.442,
+          "end": 104.73
+        }
+      ]
+    },
+    {
+      "start": 104.78,
+      "end": 106.33,
+      "text": "Que o Kyan é OG no Brasil",
+      "words": [
+        {
+          "word": "Que",
+          "start": 104.78,
+          "end": 105.001
+        },
+        {
+          "word": "o",
+          "start": 105.001,
+          "end": 105.223
+        },
+        {
+          "word": "Kyan",
+          "start": 105.223,
+          "end": 105.444
+        },
+        {
+          "word": "é",
+          "start": 105.444,
+          "end": 105.666
+        },
+        {
+          "word": "OG",
+          "start": 105.666,
+          "end": 105.887
+        },
+        {
+          "word": "no",
+          "start": 105.887,
+          "end": 106.109
+        },
+        {
+          "word": "Brasil",
+          "start": 106.109,
+          "end": 106.33
+        }
+      ]
+    },
+    {
+      "start": 106.38,
+      "end": 108.2,
+      "text": "E aqui SP domina essa porra",
+      "words": [
+        {
+          "word": "E",
+          "start": 106.38,
+          "end": 106.683
+        },
+        {
+          "word": "aqui",
+          "start": 106.683,
+          "end": 106.987
+        },
+        {
+          "word": "SP",
+          "start": 106.987,
+          "end": 107.29
+        },
+        {
+          "word": "domina",
+          "start": 107.29,
+          "end": 107.593
+        },
+        {
+          "word": "essa",
+          "start": 107.593,
+          "end": 107.897
+        },
+        {
+          "word": "porra",
+          "start": 107.897,
+          "end": 108.2
+        }
+      ]
+    },
+    {
+      "start": 108.25,
+      "end": 109.85,
+      "text": "Disposição, agradeço ao trap",
+      "words": [
+        {
+          "word": "Disposição,",
+          "start": 108.25,
+          "end": 108.65
+        },
+        {
+          "word": "agradeço",
+          "start": 108.65,
+          "end": 109.05
+        },
+        {
+          "word": "ao",
+          "start": 109.05,
+          "end": 109.45
+        },
+        {
+          "word": "trap",
+          "start": 109.45,
+          "end": 109.85
+        }
+      ]
+    },
+    {
+      "start": 109.9,
+      "end": 111.35,
+      "text": "Que me salvou, deu uma escolha",
+      "words": [
+        {
+          "word": "Que",
+          "start": 109.9,
+          "end": 110.142
+        },
+        {
+          "word": "me",
+          "start": 110.142,
+          "end": 110.383
+        },
+        {
+          "word": "salvou,",
+          "start": 110.383,
+          "end": 110.625
+        },
+        {
+          "word": "deu",
+          "start": 110.625,
+          "end": 110.867
+        },
+        {
+          "word": "uma",
+          "start": 110.867,
+          "end": 111.108
+        },
+        {
+          "word": "escolha",
+          "start": 111.108,
+          "end": 111.35
+        }
+      ]
+    },
+    {
+      "start": 111.4,
+      "end": 112.6,
+      "text": "Se não fosse isso, 'tava no mundão",
+      "words": [
+        {
+          "word": "Se",
+          "start": 111.4,
+          "end": 111.571
+        },
+        {
+          "word": "não",
+          "start": 111.571,
+          "end": 111.743
+        },
+        {
+          "word": "fosse",
+          "start": 111.743,
+          "end": 111.914
+        },
+        {
+          "word": "isso,",
+          "start": 111.914,
+          "end": 112.086
+        },
+        {
+          "word": "'tava",
+          "start": 112.086,
+          "end": 112.257
+        },
+        {
+          "word": "no",
+          "start": 112.257,
+          "end": 112.429
+        },
+        {
+          "word": "mundão",
+          "start": 112.429,
+          "end": 112.6
+        }
+      ]
+    },
+    {
+      "start": 112.65,
+      "end": 115.71,
+      "text": "Na troca de tiro ou cinco de bomba",
+      "words": [
+        {
+          "word": "Na",
+          "start": 112.65,
+          "end": 113.032
+        },
+        {
+          "word": "troca",
+          "start": 113.032,
+          "end": 113.415
+        },
+        {
+          "word": "de",
+          "start": 113.415,
+          "end": 113.797
+        },
+        {
+          "word": "tiro",
+          "start": 113.797,
+          "end": 114.18
+        },
+        {
+          "word": "ou",
+          "start": 114.18,
+          "end": 114.562
+        },
+        {
+          "word": "cinco",
+          "start": 114.562,
+          "end": 114.945
+        },
+        {
+          "word": "de",
+          "start": 114.945,
+          "end": 115.328
+        },
+        {
+          "word": "bomba",
+          "start": 115.328,
+          "end": 115.71
+        }
+      ]
+    },
+    {
+      "start": 115.76,
+      "end": 116.69,
+      "text": "Mas deu certo, eu 'tô forte",
+      "words": [
+        {
+          "word": "Mas",
+          "start": 115.76,
+          "end": 115.915
+        },
+        {
+          "word": "deu",
+          "start": 115.915,
+          "end": 116.07
+        },
+        {
+          "word": "certo,",
+          "start": 116.07,
+          "end": 116.225
+        },
+        {
+          "word": "eu",
+          "start": 116.225,
+          "end": 116.38
+        },
+        {
+          "word": "'tô",
+          "start": 116.38,
+          "end": 116.535
+        },
+        {
+          "word": "forte",
+          "start": 116.535,
+          "end": 116.69
+        }
+      ]
+    },
+    {
+      "start": 116.74,
+      "end": 118.8,
+      "text": "É a tropa da Lacoste",
+      "words": [
+        {
+          "word": "É",
+          "start": 116.74,
+          "end": 117.152
+        },
+        {
+          "word": "a",
+          "start": 117.152,
+          "end": 117.564
+        },
+        {
+          "word": "tropa",
+          "start": 117.564,
+          "end": 117.976
+        },
+        {
+          "word": "da",
+          "start": 117.976,
+          "end": 118.388
+        },
+        {
+          "word": "Lacoste",
+          "start": 118.388,
+          "end": 118.8
+        }
+      ]
+    },
+    {
+      "start": 118.85,
+      "end": 119.09,
+      "text": "Sei que essa vida é minha fonte",
+      "words": [
+        {
+          "word": "Sei",
+          "start": 118.85,
+          "end": 118.884
+        },
+        {
+          "word": "que",
+          "start": 118.884,
+          "end": 118.919
+        },
+        {
+          "word": "essa",
+          "start": 118.919,
+          "end": 118.953
+        },
+        {
+          "word": "vida",
+          "start": 118.953,
+          "end": 118.987
+        },
+        {
+          "word": "é",
+          "start": 118.987,
+          "end": 119.021
+        },
+        {
+          "word": "minha",
+          "start": 119.021,
+          "end": 119.056
+        },
+        {
+          "word": "fonte",
+          "start": 119.056,
+          "end": 119.09
+        }
+      ]
+    },
+    {
+      "start": 119.14,
+      "end": 120.5,
+      "text": "Os kit mais chave, então faz seu corre",
+      "words": [
+        {
+          "word": "Os",
+          "start": 119.14,
+          "end": 119.31
+        },
+        {
+          "word": "kit",
+          "start": 119.31,
+          "end": 119.48
+        },
+        {
+          "word": "mais",
+          "start": 119.48,
+          "end": 119.65
+        },
+        {
+          "word": "chave,",
+          "start": 119.65,
+          "end": 119.82
+        },
+        {
+          "word": "então",
+          "start": 119.82,
+          "end": 119.99
+        },
+        {
+          "word": "faz",
+          "start": 119.99,
+          "end": 120.16
+        },
+        {
+          "word": "seu",
+          "start": 120.16,
+          "end": 120.33
+        },
+        {
+          "word": "corre",
+          "start": 120.33,
+          "end": 120.5
+        }
+      ]
+    },
+    {
+      "start": 120.55,
+      "end": 122.42,
+      "text": "Corre que vocês são mole",
+      "words": [
+        {
+          "word": "Corre",
+          "start": 120.55,
+          "end": 120.924
+        },
+        {
+          "word": "que",
+          "start": 120.924,
+          "end": 121.298
+        },
+        {
+          "word": "vocês",
+          "start": 121.298,
+          "end": 121.672
+        },
+        {
+          "word": "são",
+          "start": 121.672,
+          "end": 122.046
+        },
+        {
+          "word": "mole",
+          "start": 122.046,
+          "end": 122.42
+        }
+      ]
+    },
+    {
+      "start": 122.47,
+      "end": 123.6,
+      "text": "Manda as paty' sentar pro patrão",
+      "words": [
+        {
+          "word": "Manda",
+          "start": 122.47,
+          "end": 122.658
+        },
+        {
+          "word": "as",
+          "start": 122.658,
+          "end": 122.847
+        },
+        {
+          "word": "paty'",
+          "start": 122.847,
+          "end": 123.035
+        },
+        {
+          "word": "sentar",
+          "start": 123.035,
+          "end": 123.223
+        },
+        {
+          "word": "pro",
+          "start": 123.223,
+          "end": 123.412
+        },
+        {
+          "word": "patrão",
+          "start": 123.412,
+          "end": 123.6
+        }
+      ]
+    },
+    {
+      "start": 123.65,
+      "end": 125.18,
+      "text": "As amiga' sentar pro gerente",
+      "words": [
+        {
+          "word": "As",
+          "start": 123.65,
+          "end": 123.956
+        },
+        {
+          "word": "amiga'",
+          "start": 123.956,
+          "end": 124.262
+        },
+        {
+          "word": "sentar",
+          "start": 124.262,
+          "end": 124.568
+        },
+        {
+          "word": "pro",
+          "start": 124.568,
+          "end": 124.874
+        },
+        {
+          "word": "gerente",
+          "start": 124.874,
+          "end": 125.18
+        }
+      ]
+    },
+    {
+      "start": 125.23,
+      "end": 127.82,
+      "text": "Ele 'tá pela pros plantão",
+      "words": [
+        {
+          "word": "Ele",
+          "start": 125.23,
+          "end": 125.748
+        },
+        {
+          "word": "'tá",
+          "start": 125.748,
+          "end": 126.266
+        },
+        {
+          "word": "pela",
+          "start": 126.266,
+          "end": 126.784
+        },
+        {
+          "word": "pros",
+          "start": 126.784,
+          "end": 127.302
+        },
+        {
+          "word": "plantão",
+          "start": 127.302,
+          "end": 127.82
+        }
+      ]
+    },
+    {
+      "start": 127.87,
+      "end": 129.98,
+      "text": "Que vai te comer e mandar sair quente",
+      "words": [
+        {
+          "word": "Que",
+          "start": 127.87,
+          "end": 128.134
+        },
+        {
+          "word": "vai",
+          "start": 128.134,
+          "end": 128.398
+        },
+        {
+          "word": "te",
+          "start": 128.398,
+          "end": 128.661
+        },
+        {
+          "word": "comer",
+          "start": 128.661,
+          "end": 128.925
+        },
+        {
+          "word": "e",
+          "start": 128.925,
+          "end": 129.189
+        },
+        {
+          "word": "mandar",
+          "start": 129.189,
+          "end": 129.452
+        },
+        {
+          "word": "sair",
+          "start": 129.452,
+          "end": 129.716
+        },
+        {
+          "word": "quente",
+          "start": 129.716,
+          "end": 129.98
+        }
+      ]
+    },
+    {
+      "start": 130.03,
+      "end": 130.66,
+      "text": "Engata a primeira, a segunda pra baixo",
+      "words": [
+        {
+          "word": "Engata",
+          "start": 130.03,
+          "end": 130.12
+        },
+        {
+          "word": "a",
+          "start": 130.12,
+          "end": 130.21
+        },
+        {
+          "word": "primeira,",
+          "start": 130.21,
+          "end": 130.3
+        },
+        {
+          "word": "a",
+          "start": 130.3,
+          "end": 130.39
+        },
+        {
+          "word": "segunda",
+          "start": 130.39,
+          "end": 130.48
+        },
+        {
+          "word": "pra",
+          "start": 130.48,
+          "end": 130.57
+        },
+        {
+          "word": "baixo",
+          "start": 130.57,
+          "end": 130.66
+        }
+      ]
+    },
+    {
+      "start": 130.71,
+      "end": 131.83,
+      "text": "Terceira marcha você alavanca",
+      "words": [
+        {
+          "word": "Terceira",
+          "start": 130.71,
+          "end": 130.99
+        },
+        {
+          "word": "marcha",
+          "start": 130.99,
+          "end": 131.27
+        },
+        {
+          "word": "você",
+          "start": 131.27,
+          "end": 131.55
+        },
+        {
+          "word": "alavanca",
+          "start": 131.55,
+          "end": 131.83
+        }
+      ]
+    },
+    {
+      "start": 131.88,
+      "end": 133.43,
+      "text": "Nós é o primeiro e manda nessa porra",
+      "words": [
+        {
+          "word": "Nós",
+          "start": 131.88,
+          "end": 132.074
+        },
+        {
+          "word": "é",
+          "start": 132.074,
+          "end": 132.267
+        },
+        {
+          "word": "o",
+          "start": 132.267,
+          "end": 132.461
+        },
+        {
+          "word": "primeiro",
+          "start": 132.461,
+          "end": 132.655
+        },
+        {
+          "word": "e",
+          "start": 132.655,
+          "end": 132.849
+        },
+        {
+          "word": "manda",
+          "start": 132.849,
+          "end": 133.043
+        },
+        {
+          "word": "nessa",
+          "start": 133.043,
+          "end": 133.236
+        },
+        {
+          "word": "porra",
+          "start": 133.236,
+          "end": 133.43
+        }
+      ]
+    },
+    {
+      "start": 133.48,
+      "end": 135.16,
+      "text": "Passa o pacote pra ver se alcança",
+      "words": [
+        {
+          "word": "Passa",
+          "start": 133.48,
+          "end": 133.72
+        },
+        {
+          "word": "o",
+          "start": 133.72,
+          "end": 133.96
+        },
+        {
+          "word": "pacote",
+          "start": 133.96,
+          "end": 134.2
+        },
+        {
+          "word": "pra",
+          "start": 134.2,
+          "end": 134.44
+        },
+        {
+          "word": "ver",
+          "start": 134.44,
+          "end": 134.68
+        },
+        {
+          "word": "se",
+          "start": 134.68,
+          "end": 134.92
+        },
+        {
+          "word": "alcança",
+          "start": 134.92,
+          "end": 135.16
+        }
+      ]
+    },
+    {
+      "start": 135.21,
+      "end": 137.31,
+      "text": "Nós é o funk desde criança",
+      "words": [
+        {
+          "word": "Nós",
+          "start": 135.21,
+          "end": 135.56
+        },
+        {
+          "word": "é",
+          "start": 135.56,
+          "end": 135.91
+        },
+        {
+          "word": "o",
+          "start": 135.91,
+          "end": 136.26
+        },
+        {
+          "word": "funk",
+          "start": 136.26,
+          "end": 136.61
+        },
+        {
+          "word": "desde",
+          "start": 136.61,
+          "end": 136.96
+        },
+        {
+          "word": "criança",
+          "start": 136.96,
+          "end": 137.31
+        }
+      ]
+    },
+    {
+      "start": 137.36,
+      "end": 139.58,
+      "text": "Mu540 no beat, as bitch balança",
+      "words": [
+        {
+          "word": "Mu540",
+          "start": 137.36,
+          "end": 137.73
+        },
+        {
+          "word": "no",
+          "start": 137.73,
+          "end": 138.1
+        },
+        {
+          "word": "beat,",
+          "start": 138.1,
+          "end": 138.47
+        },
+        {
+          "word": "as",
+          "start": 138.47,
+          "end": 138.84
+        },
+        {
+          "word": "bitch",
+          "start": 138.84,
+          "end": 139.21
+        },
+        {
+          "word": "balança",
+          "start": 139.21,
+          "end": 139.58
+        }
+      ]
+    },
+    {
+      "start": 139.63,
+      "end": 142.12,
+      "text": "Nós é o placo e você não atura",
+      "words": [
+        {
+          "word": "Nós",
+          "start": 139.63,
+          "end": 139.941
+        },
+        {
+          "word": "é",
+          "start": 139.941,
+          "end": 140.252
+        },
+        {
+          "word": "o",
+          "start": 140.252,
+          "end": 140.564
+        },
+        {
+          "word": "placo",
+          "start": 140.564,
+          "end": 140.875
+        },
+        {
+          "word": "e",
+          "start": 140.875,
+          "end": 141.186
+        },
+        {
+          "word": "você",
+          "start": 141.186,
+          "end": 141.498
+        },
+        {
+          "word": "não",
+          "start": 141.498,
+          "end": 141.809
+        },
+        {
+          "word": "atura",
+          "start": 141.809,
+          "end": 142.12
+        }
+      ]
+    },
+    {
+      "start": 142.17,
+      "end": 142.35,
+      "text": "Que nós fecha as casa' toda semana",
+      "words": [
+        {
+          "word": "Que",
+          "start": 142.17,
+          "end": 142.199
+        },
+        {
+          "word": "nós",
+          "start": 142.199,
+          "end": 142.227
+        },
+        {
+          "word": "fecha",
+          "start": 142.227,
+          "end": 142.256
+        },
+        {
+          "word": "as",
+          "start": 142.256,
+          "end": 142.284
+        },
+        {
+          "word": "casa'",
+          "start": 142.284,
+          "end": 142.313
+        },
+        {
+          "word": "toda",
+          "start": 142.313,
+          "end": 142.341
+        },
+        {
+          "word": "semana",
+          "start": 142.341,
+          "end": 142.37
+        }
+      ]
+    },
+    {
+      "start": 142.4,
+      "end": 143.75,
+      "text": "Agenda lotada, nós conta a grana",
+      "words": [
+        {
+          "word": "Agenda",
+          "start": 142.4,
+          "end": 142.625
+        },
+        {
+          "word": "lotada,",
+          "start": 142.625,
+          "end": 142.85
+        },
+        {
+          "word": "nós",
+          "start": 142.85,
+          "end": 143.075
+        },
+        {
+          "word": "conta",
+          "start": 143.075,
+          "end": 143.3
+        },
+        {
+          "word": "a",
+          "start": 143.3,
+          "end": 143.525
+        },
+        {
+          "word": "grana",
+          "start": 143.525,
+          "end": 143.75
+        }
+      ]
+    },
+    {
+      "start": 143.8,
+      "end": 146.23,
+      "text": "Lacoste listrada, nós conta a fama",
+      "words": [
+        {
+          "word": "Lacoste",
+          "start": 143.8,
+          "end": 144.205
+        },
+        {
+          "word": "listrada,",
+          "start": 144.205,
+          "end": 144.61
+        },
+        {
+          "word": "nós",
+          "start": 144.61,
+          "end": 145.015
+        },
+        {
+          "word": "conta",
+          "start": 145.015,
+          "end": 145.42
+        },
+        {
+          "word": "a",
+          "start": 145.42,
+          "end": 145.825
+        },
+        {
+          "word": "fama",
+          "start": 145.825,
+          "end": 146.23
+        }
+      ]
+    },
+    {
+      "start": 146.28,
+      "end": 147.83,
+      "text": "Gosta do crime, vicia em maconha",
+      "words": [
+        {
+          "word": "Gosta",
+          "start": 146.28,
+          "end": 146.538
+        },
+        {
+          "word": "do",
+          "start": 146.538,
+          "end": 146.797
+        },
+        {
+          "word": "crime,",
+          "start": 146.797,
+          "end": 147.055
+        },
+        {
+          "word": "vicia",
+          "start": 147.055,
+          "end": 147.313
+        },
+        {
+          "word": "em",
+          "start": 147.313,
+          "end": 147.572
+        },
+        {
+          "word": "maconha",
+          "start": 147.572,
+          "end": 147.83
+        }
+      ]
+    },
+    {
+      "start": 147.88,
+      "end": 149.18,
+      "text": "Só crocodilo jantando piranha",
+      "words": [
+        {
+          "word": "Só",
+          "start": 147.88,
+          "end": 148.205
+        },
+        {
+          "word": "crocodilo",
+          "start": 148.205,
+          "end": 148.53
+        },
+        {
+          "word": "jantando",
+          "start": 148.53,
+          "end": 148.855
+        },
+        {
+          "word": "piranha",
+          "start": 148.855,
+          "end": 149.18
+        }
+      ]
+    },
+    {
+      "start": 149.23,
+      "end": 151.11,
+      "text": "Hoje é ruinha, a Telma, Marcone",
+      "words": [
+        {
+          "word": "Hoje",
+          "start": 149.23,
+          "end": 149.543
+        },
+        {
+          "word": "é",
+          "start": 149.543,
+          "end": 149.857
+        },
+        {
+          "word": "ruinha,",
+          "start": 149.857,
+          "end": 150.17
+        },
+        {
+          "word": "a",
+          "start": 150.17,
+          "end": 150.483
+        },
+        {
+          "word": "Telma,",
+          "start": 150.483,
+          "end": 150.797
+        },
+        {
+          "word": "Marcone",
+          "start": 150.797,
+          "end": 151.11
+        }
+      ]
+    },
+    {
+      "start": 151.16,
+      "end": 152.82,
+      "text": "Dé de Margiela e eu de Cyclone",
+      "words": [
+        {
+          "word": "Dé",
+          "start": 151.16,
+          "end": 151.397
+        },
+        {
+          "word": "de",
+          "start": 151.397,
+          "end": 151.634
+        },
+        {
+          "word": "Margiela",
+          "start": 151.634,
+          "end": 151.871
+        },
+        {
+          "word": "e",
+          "start": 151.871,
+          "end": 152.109
+        },
+        {
+          "word": "eu",
+          "start": 152.109,
+          "end": 152.346
+        },
+        {
+          "word": "de",
+          "start": 152.346,
+          "end": 152.583
+        },
+        {
+          "word": "Cyclone",
+          "start": 152.583,
+          "end": 152.82
+        }
+      ]
+    },
+    {
+      "start": 152.87,
+      "end": 154.41,
+      "text": "Que que 'cês fez? Fez porra nenhuma",
+      "words": [
+        {
+          "word": "Que",
+          "start": 152.87,
+          "end": 153.09
+        },
+        {
+          "word": "que",
+          "start": 153.09,
+          "end": 153.31
+        },
+        {
+          "word": "'cês",
+          "start": 153.31,
+          "end": 153.53
+        },
+        {
+          "word": "fez?",
+          "start": 153.53,
+          "end": 153.75
+        },
+        {
+          "word": "Fez",
+          "start": 153.75,
+          "end": 153.97
+        },
+        {
+          "word": "porra",
+          "start": 153.97,
+          "end": 154.19
+        },
+        {
+          "word": "nenhuma",
+          "start": 154.19,
+          "end": 154.41
+        }
+      ]
+    },
+    {
+      "start": 154.46,
+      "end": 156.21,
+      "text": "Kyan que é o chefin', 'tá tudo no nome",
+      "words": [
+        {
+          "word": "Kyan",
+          "start": 154.46,
+          "end": 154.654
+        },
+        {
+          "word": "que",
+          "start": 154.654,
+          "end": 154.849
+        },
+        {
+          "word": "é",
+          "start": 154.849,
+          "end": 155.043
+        },
+        {
+          "word": "o",
+          "start": 155.043,
+          "end": 155.238
+        },
+        {
+          "word": "chefin',",
+          "start": 155.238,
+          "end": 155.432
+        },
+        {
+          "word": "'tá",
+          "start": 155.432,
+          "end": 155.627
+        },
+        {
+          "word": "tudo",
+          "start": 155.627,
+          "end": 155.821
+        },
+        {
+          "word": "no",
+          "start": 155.821,
+          "end": 156.016
+        },
+        {
+          "word": "nome",
+          "start": 156.016,
+          "end": 156.21
+        }
+      ]
+    },
+    {
+      "start": 156.26,
+      "end": 157.77,
+      "text": "Kyan que é o chefin', 'tá tudo no nome",
+      "words": [
+        {
+          "word": "Kyan",
+          "start": 156.26,
+          "end": 156.428
+        },
+        {
+          "word": "que",
+          "start": 156.428,
+          "end": 156.596
+        },
+        {
+          "word": "é",
+          "start": 156.596,
+          "end": 156.763
+        },
+        {
+          "word": "o",
+          "start": 156.763,
+          "end": 156.931
+        },
+        {
+          "word": "chefin',",
+          "start": 156.931,
+          "end": 157.099
+        },
+        {
+          "word": "'tá",
+          "start": 157.099,
+          "end": 157.267
+        },
+        {
+          "word": "tudo",
+          "start": 157.267,
+          "end": 157.434
+        },
+        {
+          "word": "no",
+          "start": 157.434,
+          "end": 157.602
+        },
+        {
+          "word": "nome",
+          "start": 157.602,
+          "end": 157.77
+        }
+      ]
+    },
+    {
+      "start": 157.82,
+      "end": 159.56,
+      "text": "Kyan que é o chefin', 'tá tudo no nome",
+      "words": [
+        {
+          "word": "Kyan",
+          "start": 157.82,
+          "end": 158.013
+        },
+        {
+          "word": "que",
+          "start": 158.013,
+          "end": 158.207
+        },
+        {
+          "word": "é",
+          "start": 158.207,
+          "end": 158.4
+        },
+        {
+          "word": "o",
+          "start": 158.4,
+          "end": 158.593
+        },
+        {
+          "word": "chefin',",
+          "start": 158.593,
+          "end": 158.787
+        },
+        {
+          "word": "'tá",
+          "start": 158.787,
+          "end": 158.98
+        },
+        {
+          "word": "tudo",
+          "start": 158.98,
+          "end": 159.173
+        },
+        {
+          "word": "no",
+          "start": 159.173,
+          "end": 159.367
+        },
+        {
+          "word": "nome",
+          "start": 159.367,
+          "end": 159.56
+        }
+      ]
+    },
+    {
+      "start": 159.61,
+      "end": 161.29,
+      "text": "Que que 'cês fez? Fez porra nenhuma",
+      "words": [
+        {
+          "word": "Que",
+          "start": 159.61,
+          "end": 159.85
+        },
+        {
+          "word": "que",
+          "start": 159.85,
+          "end": 160.09
+        },
+        {
+          "word": "'cês",
+          "start": 160.09,
+          "end": 160.33
+        },
+        {
+          "word": "fez?",
+          "start": 160.33,
+          "end": 160.57
+        },
+        {
+          "word": "Fez",
+          "start": 160.57,
+          "end": 160.81
+        },
+        {
+          "word": "porra",
+          "start": 160.81,
+          "end": 161.05
+        },
+        {
+          "word": "nenhuma",
+          "start": 161.05,
+          "end": 161.29
+        }
+      ]
+    },
+    {
+      "start": 161.34,
+      "end": 167.15,
+      "text": "Kyan que é o chefin', 'tá tudo no nome, uh",
+      "words": [
+        {
+          "word": "Kyan",
+          "start": 161.34,
+          "end": 161.921
+        },
+        {
+          "word": "que",
+          "start": 161.921,
+          "end": 162.502
+        },
+        {
+          "word": "é",
+          "start": 162.502,
+          "end": 163.083
+        },
+        {
+          "word": "o",
+          "start": 163.083,
+          "end": 163.664
+        },
+        {
+          "word": "chefin',",
+          "start": 163.664,
+          "end": 164.245
+        },
+        {
+          "word": "'tá",
+          "start": 164.245,
+          "end": 164.826
+        },
+        {
+          "word": "tudo",
+          "start": 164.826,
+          "end": 165.407
+        },
+        {
+          "word": "no",
+          "start": 165.407,
+          "end": 165.988
+        },
+        {
+          "word": "nome,",
+          "start": 165.988,
+          "end": 166.569
+        },
+        {
+          "word": "uh",
+          "start": 166.569,
+          "end": 167.15
+        }
+      ]
+    },
+    {
+      "start": 167.2,
+      "end": 173.2,
+      "text": "Dj Mu540, você é monstro",
+      "words": [
+        {
+          "word": "Dj",
+          "start": 167.2,
+          "end": 168.4
+        },
+        {
+          "word": "Mu540,",
+          "start": 168.4,
+          "end": 169.6
+        },
+        {
+          "word": "você",
+          "start": 169.6,
+          "end": 170.8
+        },
+        {
+          "word": "é",
+          "start": 170.8,
+          "end": 172.0
+        },
+        {
+          "word": "monstro",
+          "start": 172.0,
+          "end": 173.2
+        }
+      ]
+    }
+  ],
+  "source": "lrclib_synced_lrc",
+  "matched_track": "Kyan - Chefin"
+}

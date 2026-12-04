@@ -1,0 +1,1601 @@
+{
+  "language": "es",
+  "duration": 147.296,
+  "lines": [
+    {
+      "start": 5.01,
+      "end": 6.69,
+      "text": "Emi Blue",
+      "words": [
+        {
+          "word": "Emi",
+          "start": 5.01,
+          "end": 5.85
+        },
+        {
+          "word": "Blue",
+          "start": 5.85,
+          "end": 6.69
+        }
+      ]
+    },
+    {
+      "start": 6.74,
+      "end": 10.71,
+      "text": "Ella es bellaca, pero también le gusta bailar guaracha",
+      "words": [
+        {
+          "word": "Ella",
+          "start": 6.74,
+          "end": 7.181
+        },
+        {
+          "word": "es",
+          "start": 7.181,
+          "end": 7.622
+        },
+        {
+          "word": "bellaca,",
+          "start": 7.622,
+          "end": 8.063
+        },
+        {
+          "word": "pero",
+          "start": 8.063,
+          "end": 8.504
+        },
+        {
+          "word": "también",
+          "start": 8.504,
+          "end": 8.946
+        },
+        {
+          "word": "le",
+          "start": 8.946,
+          "end": 9.387
+        },
+        {
+          "word": "gusta",
+          "start": 9.387,
+          "end": 9.828
+        },
+        {
+          "word": "bailar",
+          "start": 9.828,
+          "end": 10.269
+        },
+        {
+          "word": "guaracha",
+          "start": 10.269,
+          "end": 10.71
+        }
+      ]
+    },
+    {
+      "start": 10.76,
+      "end": 14.57,
+      "text": "No le importa si se ve un poquitito cuando se agacha",
+      "words": [
+        {
+          "word": "No",
+          "start": 10.76,
+          "end": 11.106
+        },
+        {
+          "word": "le",
+          "start": 11.106,
+          "end": 11.453
+        },
+        {
+          "word": "importa",
+          "start": 11.453,
+          "end": 11.799
+        },
+        {
+          "word": "si",
+          "start": 11.799,
+          "end": 12.145
+        },
+        {
+          "word": "se",
+          "start": 12.145,
+          "end": 12.492
+        },
+        {
+          "word": "ve",
+          "start": 12.492,
+          "end": 12.838
+        },
+        {
+          "word": "un",
+          "start": 12.838,
+          "end": 13.185
+        },
+        {
+          "word": "poquitito",
+          "start": 13.185,
+          "end": 13.531
+        },
+        {
+          "word": "cuando",
+          "start": 13.531,
+          "end": 13.877
+        },
+        {
+          "word": "se",
+          "start": 13.877,
+          "end": 14.224
+        },
+        {
+          "word": "agacha",
+          "start": 14.224,
+          "end": 14.57
+        }
+      ]
+    },
+    {
+      "start": 14.62,
+      "end": 18.17,
+      "text": "No sé si está borracha o se metió una tacha",
+      "words": [
+        {
+          "word": "No",
+          "start": 14.62,
+          "end": 14.975
+        },
+        {
+          "word": "sé",
+          "start": 14.975,
+          "end": 15.33
+        },
+        {
+          "word": "si",
+          "start": 15.33,
+          "end": 15.685
+        },
+        {
+          "word": "está",
+          "start": 15.685,
+          "end": 16.04
+        },
+        {
+          "word": "borracha",
+          "start": 16.04,
+          "end": 16.395
+        },
+        {
+          "word": "o",
+          "start": 16.395,
+          "end": 16.75
+        },
+        {
+          "word": "se",
+          "start": 16.75,
+          "end": 17.105
+        },
+        {
+          "word": "metió",
+          "start": 17.105,
+          "end": 17.46
+        },
+        {
+          "word": "una",
+          "start": 17.46,
+          "end": 17.815
+        },
+        {
+          "word": "tacha",
+          "start": 17.815,
+          "end": 18.17
+        }
+      ]
+    },
+    {
+      "start": 18.22,
+      "end": 21.58,
+      "text": "Que digan lo que quieran, ella es buena muchacha",
+      "words": [
+        {
+          "word": "Que",
+          "start": 18.22,
+          "end": 18.593
+        },
+        {
+          "word": "digan",
+          "start": 18.593,
+          "end": 18.967
+        },
+        {
+          "word": "lo",
+          "start": 18.967,
+          "end": 19.34
+        },
+        {
+          "word": "que",
+          "start": 19.34,
+          "end": 19.713
+        },
+        {
+          "word": "quieran,",
+          "start": 19.713,
+          "end": 20.087
+        },
+        {
+          "word": "ella",
+          "start": 20.087,
+          "end": 20.46
+        },
+        {
+          "word": "es",
+          "start": 20.46,
+          "end": 20.833
+        },
+        {
+          "word": "buena",
+          "start": 20.833,
+          "end": 21.207
+        },
+        {
+          "word": "muchacha",
+          "start": 21.207,
+          "end": 21.58
+        }
+      ]
+    },
+    {
+      "start": 21.63,
+      "end": 23.36,
+      "text": "Di que sí",
+      "words": [
+        {
+          "word": "Di",
+          "start": 21.63,
+          "end": 22.207
+        },
+        {
+          "word": "que",
+          "start": 22.207,
+          "end": 22.783
+        },
+        {
+          "word": "sí",
+          "start": 22.783,
+          "end": 23.36
+        }
+      ]
+    },
+    {
+      "start": 23.41,
+      "end": 27.62,
+      "text": "Ella lo ba-, lo ba-, lo ba-, lo ba-, lo bate como ninguna",
+      "words": [
+        {
+          "word": "Ella",
+          "start": 23.41,
+          "end": 23.734
+        },
+        {
+          "word": "lo",
+          "start": 23.734,
+          "end": 24.058
+        },
+        {
+          "word": "ba-,",
+          "start": 24.058,
+          "end": 24.382
+        },
+        {
+          "word": "lo",
+          "start": 24.382,
+          "end": 24.705
+        },
+        {
+          "word": "ba-,",
+          "start": 24.705,
+          "end": 25.029
+        },
+        {
+          "word": "lo",
+          "start": 25.029,
+          "end": 25.353
+        },
+        {
+          "word": "ba-,",
+          "start": 25.353,
+          "end": 25.677
+        },
+        {
+          "word": "lo",
+          "start": 25.677,
+          "end": 26.001
+        },
+        {
+          "word": "ba-,",
+          "start": 26.001,
+          "end": 26.325
+        },
+        {
+          "word": "lo",
+          "start": 26.325,
+          "end": 26.648
+        },
+        {
+          "word": "bate",
+          "start": 26.648,
+          "end": 26.972
+        },
+        {
+          "word": "como",
+          "start": 26.972,
+          "end": 27.296
+        },
+        {
+          "word": "ninguna",
+          "start": 27.296,
+          "end": 27.62
+        }
+      ]
+    },
+    {
+      "start": 27.67,
+      "end": 30.68,
+      "text": "Lo ba-, lo ba-, lo ba-, lo ba-, lo bate, lo bate, lo bate",
+      "words": [
+        {
+          "word": "Lo",
+          "start": 27.67,
+          "end": 27.885
+        },
+        {
+          "word": "ba-,",
+          "start": 27.885,
+          "end": 28.1
+        },
+        {
+          "word": "lo",
+          "start": 28.1,
+          "end": 28.315
+        },
+        {
+          "word": "ba-,",
+          "start": 28.315,
+          "end": 28.53
+        },
+        {
+          "word": "lo",
+          "start": 28.53,
+          "end": 28.745
+        },
+        {
+          "word": "ba-,",
+          "start": 28.745,
+          "end": 28.96
+        },
+        {
+          "word": "lo",
+          "start": 28.96,
+          "end": 29.175
+        },
+        {
+          "word": "ba-,",
+          "start": 29.175,
+          "end": 29.39
+        },
+        {
+          "word": "lo",
+          "start": 29.39,
+          "end": 29.605
+        },
+        {
+          "word": "bate,",
+          "start": 29.605,
+          "end": 29.82
+        },
+        {
+          "word": "lo",
+          "start": 29.82,
+          "end": 30.035
+        },
+        {
+          "word": "bate,",
+          "start": 30.035,
+          "end": 30.25
+        },
+        {
+          "word": "lo",
+          "start": 30.25,
+          "end": 30.465
+        },
+        {
+          "word": "bate",
+          "start": 30.465,
+          "end": 30.68
+        }
+      ]
+    },
+    {
+      "start": 30.73,
+      "end": 34.39,
+      "text": "Ella lo ba-ba-ba-, ella lo ba-ba-ba-",
+      "words": [
+        {
+          "word": "Ella",
+          "start": 30.73,
+          "end": 31.34
+        },
+        {
+          "word": "lo",
+          "start": 31.34,
+          "end": 31.95
+        },
+        {
+          "word": "ba-ba-ba-,",
+          "start": 31.95,
+          "end": 32.56
+        },
+        {
+          "word": "ella",
+          "start": 32.56,
+          "end": 33.17
+        },
+        {
+          "word": "lo",
+          "start": 33.17,
+          "end": 33.78
+        },
+        {
+          "word": "ba-ba-ba-",
+          "start": 33.78,
+          "end": 34.39
+        }
+      ]
+    },
+    {
+      "start": 34.44,
+      "end": 38.08,
+      "text": "Ella lo ba-ba-ba, ella lo ba-",
+      "words": [
+        {
+          "word": "Ella",
+          "start": 34.44,
+          "end": 35.047
+        },
+        {
+          "word": "lo",
+          "start": 35.047,
+          "end": 35.653
+        },
+        {
+          "word": "ba-ba-ba,",
+          "start": 35.653,
+          "end": 36.26
+        },
+        {
+          "word": "ella",
+          "start": 36.26,
+          "end": 36.867
+        },
+        {
+          "word": "lo",
+          "start": 36.867,
+          "end": 37.473
+        },
+        {
+          "word": "ba-",
+          "start": 37.473,
+          "end": 38.08
+        }
+      ]
+    },
+    {
+      "start": 38.13,
+      "end": 42.33,
+      "text": "Ella lo ba-, lo ba-, lo ba-, lo ba-, lo bate como ninguna",
+      "words": [
+        {
+          "word": "Ella",
+          "start": 38.13,
+          "end": 38.453
+        },
+        {
+          "word": "lo",
+          "start": 38.453,
+          "end": 38.776
+        },
+        {
+          "word": "ba-,",
+          "start": 38.776,
+          "end": 39.099
+        },
+        {
+          "word": "lo",
+          "start": 39.099,
+          "end": 39.422
+        },
+        {
+          "word": "ba-,",
+          "start": 39.422,
+          "end": 39.745
+        },
+        {
+          "word": "lo",
+          "start": 39.745,
+          "end": 40.068
+        },
+        {
+          "word": "ba-,",
+          "start": 40.068,
+          "end": 40.392
+        },
+        {
+          "word": "lo",
+          "start": 40.392,
+          "end": 40.715
+        },
+        {
+          "word": "ba-,",
+          "start": 40.715,
+          "end": 41.038
+        },
+        {
+          "word": "lo",
+          "start": 41.038,
+          "end": 41.361
+        },
+        {
+          "word": "bate",
+          "start": 41.361,
+          "end": 41.684
+        },
+        {
+          "word": "como",
+          "start": 41.684,
+          "end": 42.007
+        },
+        {
+          "word": "ninguna",
+          "start": 42.007,
+          "end": 42.33
+        }
+      ]
+    },
+    {
+      "start": 42.38,
+      "end": 45.71,
+      "text": "Lo ba-, lo ba-, lo ba-, lo ba-, lo bate, lo bate, lo bate",
+      "words": [
+        {
+          "word": "Lo",
+          "start": 42.38,
+          "end": 42.618
+        },
+        {
+          "word": "ba-,",
+          "start": 42.618,
+          "end": 42.856
+        },
+        {
+          "word": "lo",
+          "start": 42.856,
+          "end": 43.094
+        },
+        {
+          "word": "ba-,",
+          "start": 43.094,
+          "end": 43.331
+        },
+        {
+          "word": "lo",
+          "start": 43.331,
+          "end": 43.569
+        },
+        {
+          "word": "ba-,",
+          "start": 43.569,
+          "end": 43.807
+        },
+        {
+          "word": "lo",
+          "start": 43.807,
+          "end": 44.045
+        },
+        {
+          "word": "ba-,",
+          "start": 44.045,
+          "end": 44.283
+        },
+        {
+          "word": "lo",
+          "start": 44.283,
+          "end": 44.521
+        },
+        {
+          "word": "bate,",
+          "start": 44.521,
+          "end": 44.759
+        },
+        {
+          "word": "lo",
+          "start": 44.759,
+          "end": 44.996
+        },
+        {
+          "word": "bate,",
+          "start": 44.996,
+          "end": 45.234
+        },
+        {
+          "word": "lo",
+          "start": 45.234,
+          "end": 45.472
+        },
+        {
+          "word": "bate",
+          "start": 45.472,
+          "end": 45.71
+        }
+      ]
+    },
+    {
+      "start": 45.76,
+      "end": 49.34,
+      "text": "Ella lo ba-ba-ba-, ella lo ba-ba-ba-",
+      "words": [
+        {
+          "word": "Ella",
+          "start": 45.76,
+          "end": 46.357
+        },
+        {
+          "word": "lo",
+          "start": 46.357,
+          "end": 46.953
+        },
+        {
+          "word": "ba-ba-ba-,",
+          "start": 46.953,
+          "end": 47.55
+        },
+        {
+          "word": "ella",
+          "start": 47.55,
+          "end": 48.147
+        },
+        {
+          "word": "lo",
+          "start": 48.147,
+          "end": 48.743
+        },
+        {
+          "word": "ba-ba-ba-",
+          "start": 48.743,
+          "end": 49.34
+        }
+      ]
+    },
+    {
+      "start": 49.39,
+      "end": 57.39,
+      "text": "Ella lo ba-ba-ba, ella lo ba-",
+      "words": [
+        {
+          "word": "Ella",
+          "start": 49.39,
+          "end": 50.723
+        },
+        {
+          "word": "lo",
+          "start": 50.723,
+          "end": 52.057
+        },
+        {
+          "word": "ba-ba-ba,",
+          "start": 52.057,
+          "end": 53.39
+        },
+        {
+          "word": "ella",
+          "start": 53.39,
+          "end": 54.723
+        },
+        {
+          "word": "lo",
+          "start": 54.723,
+          "end": 56.057
+        },
+        {
+          "word": "ba-",
+          "start": 56.057,
+          "end": 57.39
+        }
+      ]
+    },
+    {
+      "start": 68.24,
+      "end": 70.64,
+      "text": "Toma, con esa carita conquista Roma",
+      "words": [
+        {
+          "word": "Toma,",
+          "start": 68.24,
+          "end": 68.64
+        },
+        {
+          "word": "con",
+          "start": 68.64,
+          "end": 69.04
+        },
+        {
+          "word": "esa",
+          "start": 69.04,
+          "end": 69.44
+        },
+        {
+          "word": "carita",
+          "start": 69.44,
+          "end": 69.84
+        },
+        {
+          "word": "conquista",
+          "start": 69.84,
+          "end": 70.24
+        },
+        {
+          "word": "Roma",
+          "start": 70.24,
+          "end": 70.64
+        }
+      ]
+    },
+    {
+      "start": 70.69,
+      "end": 72.62,
+      "text": "Cuando va pasando, todos se asoman",
+      "words": [
+        {
+          "word": "Cuando",
+          "start": 70.69,
+          "end": 71.012
+        },
+        {
+          "word": "va",
+          "start": 71.012,
+          "end": 71.333
+        },
+        {
+          "word": "pasando,",
+          "start": 71.333,
+          "end": 71.655
+        },
+        {
+          "word": "todos",
+          "start": 71.655,
+          "end": 71.977
+        },
+        {
+          "word": "se",
+          "start": 71.977,
+          "end": 72.298
+        },
+        {
+          "word": "asoman",
+          "start": 72.298,
+          "end": 72.62
+        }
+      ]
+    },
+    {
+      "start": 72.67,
+      "end": 75.83,
+      "text": "Dicen: \"Por ahí viene la bonita, la culona\"",
+      "words": [
+        {
+          "word": "Dicen:",
+          "start": 72.67,
+          "end": 73.065
+        },
+        {
+          "word": "\"Por",
+          "start": 73.065,
+          "end": 73.46
+        },
+        {
+          "word": "ahí",
+          "start": 73.46,
+          "end": 73.855
+        },
+        {
+          "word": "viene",
+          "start": 73.855,
+          "end": 74.25
+        },
+        {
+          "word": "la",
+          "start": 74.25,
+          "end": 74.645
+        },
+        {
+          "word": "bonita,",
+          "start": 74.645,
+          "end": 75.04
+        },
+        {
+          "word": "la",
+          "start": 75.04,
+          "end": 75.435
+        },
+        {
+          "word": "culona\"",
+          "start": 75.435,
+          "end": 75.83
+        }
+      ]
+    },
+    {
+      "start": 75.88,
+      "end": 78.03,
+      "text": "Toma, con esa carita conquista Roma",
+      "words": [
+        {
+          "word": "Toma,",
+          "start": 75.88,
+          "end": 76.238
+        },
+        {
+          "word": "con",
+          "start": 76.238,
+          "end": 76.597
+        },
+        {
+          "word": "esa",
+          "start": 76.597,
+          "end": 76.955
+        },
+        {
+          "word": "carita",
+          "start": 76.955,
+          "end": 77.313
+        },
+        {
+          "word": "conquista",
+          "start": 77.313,
+          "end": 77.672
+        },
+        {
+          "word": "Roma",
+          "start": 77.672,
+          "end": 78.03
+        }
+      ]
+    },
+    {
+      "start": 78.08,
+      "end": 79.85,
+      "text": "Cuando va pasando, todos se asoman",
+      "words": [
+        {
+          "word": "Cuando",
+          "start": 78.08,
+          "end": 78.375
+        },
+        {
+          "word": "va",
+          "start": 78.375,
+          "end": 78.67
+        },
+        {
+          "word": "pasando,",
+          "start": 78.67,
+          "end": 78.965
+        },
+        {
+          "word": "todos",
+          "start": 78.965,
+          "end": 79.26
+        },
+        {
+          "word": "se",
+          "start": 79.26,
+          "end": 79.555
+        },
+        {
+          "word": "asoman",
+          "start": 79.555,
+          "end": 79.85
+        }
+      ]
+    },
+    {
+      "start": 79.9,
+      "end": 82.78,
+      "text": "Dicen: \"Por ahí viene la bonita, la culona\"",
+      "words": [
+        {
+          "word": "Dicen:",
+          "start": 79.9,
+          "end": 80.26
+        },
+        {
+          "word": "\"Por",
+          "start": 80.26,
+          "end": 80.62
+        },
+        {
+          "word": "ahí",
+          "start": 80.62,
+          "end": 80.98
+        },
+        {
+          "word": "viene",
+          "start": 80.98,
+          "end": 81.34
+        },
+        {
+          "word": "la",
+          "start": 81.34,
+          "end": 81.7
+        },
+        {
+          "word": "bonita,",
+          "start": 81.7,
+          "end": 82.06
+        },
+        {
+          "word": "la",
+          "start": 82.06,
+          "end": 82.42
+        },
+        {
+          "word": "culona\"",
+          "start": 82.42,
+          "end": 82.78
+        }
+      ]
+    },
+    {
+      "start": 82.83,
+      "end": 85.82,
+      "text": "Lo bate, lo bate, bate, lo bate, bate, lo bate",
+      "words": [
+        {
+          "word": "Lo",
+          "start": 82.83,
+          "end": 83.129
+        },
+        {
+          "word": "bate,",
+          "start": 83.129,
+          "end": 83.428
+        },
+        {
+          "word": "lo",
+          "start": 83.428,
+          "end": 83.727
+        },
+        {
+          "word": "bate,",
+          "start": 83.727,
+          "end": 84.026
+        },
+        {
+          "word": "bate,",
+          "start": 84.026,
+          "end": 84.325
+        },
+        {
+          "word": "lo",
+          "start": 84.325,
+          "end": 84.624
+        },
+        {
+          "word": "bate,",
+          "start": 84.624,
+          "end": 84.923
+        },
+        {
+          "word": "bate,",
+          "start": 84.923,
+          "end": 85.222
+        },
+        {
+          "word": "lo",
+          "start": 85.222,
+          "end": 85.521
+        },
+        {
+          "word": "bate",
+          "start": 85.521,
+          "end": 85.82
+        }
+      ]
+    },
+    {
+      "start": 85.87,
+      "end": 87.71,
+      "text": "Ba-ba-bate, lo bate, lo bate",
+      "words": [
+        {
+          "word": "Ba-ba-bate,",
+          "start": 85.87,
+          "end": 86.238
+        },
+        {
+          "word": "lo",
+          "start": 86.238,
+          "end": 86.606
+        },
+        {
+          "word": "bate,",
+          "start": 86.606,
+          "end": 86.974
+        },
+        {
+          "word": "lo",
+          "start": 86.974,
+          "end": 87.342
+        },
+        {
+          "word": "bate",
+          "start": 87.342,
+          "end": 87.71
+        }
+      ]
+    },
+    {
+      "start": 87.76,
+      "end": 91.41,
+      "text": "Ba-ba-ba-bate, lo bate, ba-ba-bate, lo bate",
+      "words": [
+        {
+          "word": "Ba-ba-ba-bate,",
+          "start": 87.76,
+          "end": 88.368
+        },
+        {
+          "word": "lo",
+          "start": 88.368,
+          "end": 88.977
+        },
+        {
+          "word": "bate,",
+          "start": 88.977,
+          "end": 89.585
+        },
+        {
+          "word": "ba-ba-bate,",
+          "start": 89.585,
+          "end": 90.193
+        },
+        {
+          "word": "lo",
+          "start": 90.193,
+          "end": 90.802
+        },
+        {
+          "word": "bate",
+          "start": 90.802,
+          "end": 91.41
+        }
+      ]
+    },
+    {
+      "start": 91.46,
+      "end": 93.26,
+      "text": "Bate, lo bate, bate, lo bate",
+      "words": [
+        {
+          "word": "Bate,",
+          "start": 91.46,
+          "end": 91.76
+        },
+        {
+          "word": "lo",
+          "start": 91.76,
+          "end": 92.06
+        },
+        {
+          "word": "bate,",
+          "start": 92.06,
+          "end": 92.36
+        },
+        {
+          "word": "bate,",
+          "start": 92.36,
+          "end": 92.66
+        },
+        {
+          "word": "lo",
+          "start": 92.66,
+          "end": 92.96
+        },
+        {
+          "word": "bate",
+          "start": 92.96,
+          "end": 93.26
+        }
+      ]
+    },
+    {
+      "start": 93.31,
+      "end": 97.09,
+      "text": "Ba-ba-ba-ba-ba-ba-ba-ba-ba-ba",
+      "words": [
+        {
+          "word": "Ba-ba-ba-ba-ba-ba-ba-ba-ba-ba",
+          "start": 93.31,
+          "end": 97.09
+        }
+      ]
+    },
+    {
+      "start": 97.14,
+      "end": 98.87,
+      "text": "Di que sí",
+      "words": [
+        {
+          "word": "Di",
+          "start": 97.14,
+          "end": 97.717
+        },
+        {
+          "word": "que",
+          "start": 97.717,
+          "end": 98.293
+        },
+        {
+          "word": "sí",
+          "start": 98.293,
+          "end": 98.87
+        }
+      ]
+    },
+    {
+      "start": 98.92,
+      "end": 103.12,
+      "text": "Ella lo ba-, lo ba-, lo ba-, lo ba-, lo bate como ninguna",
+      "words": [
+        {
+          "word": "Ella",
+          "start": 98.92,
+          "end": 99.243
+        },
+        {
+          "word": "lo",
+          "start": 99.243,
+          "end": 99.566
+        },
+        {
+          "word": "ba-,",
+          "start": 99.566,
+          "end": 99.889
+        },
+        {
+          "word": "lo",
+          "start": 99.889,
+          "end": 100.212
+        },
+        {
+          "word": "ba-,",
+          "start": 100.212,
+          "end": 100.535
+        },
+        {
+          "word": "lo",
+          "start": 100.535,
+          "end": 100.858
+        },
+        {
+          "word": "ba-,",
+          "start": 100.858,
+          "end": 101.182
+        },
+        {
+          "word": "lo",
+          "start": 101.182,
+          "end": 101.505
+        },
+        {
+          "word": "ba-,",
+          "start": 101.505,
+          "end": 101.828
+        },
+        {
+          "word": "lo",
+          "start": 101.828,
+          "end": 102.151
+        },
+        {
+          "word": "bate",
+          "start": 102.151,
+          "end": 102.474
+        },
+        {
+          "word": "como",
+          "start": 102.474,
+          "end": 102.797
+        },
+        {
+          "word": "ninguna",
+          "start": 102.797,
+          "end": 103.12
+        }
+      ]
+    },
+    {
+      "start": 103.17,
+      "end": 106.36,
+      "text": "Lo ba-, lo ba-, lo ba-, lo ba-, lo bate, lo bate, lo bate",
+      "words": [
+        {
+          "word": "Lo",
+          "start": 103.17,
+          "end": 103.398
+        },
+        {
+          "word": "ba-,",
+          "start": 103.398,
+          "end": 103.626
+        },
+        {
+          "word": "lo",
+          "start": 103.626,
+          "end": 103.854
+        },
+        {
+          "word": "ba-,",
+          "start": 103.854,
+          "end": 104.081
+        },
+        {
+          "word": "lo",
+          "start": 104.081,
+          "end": 104.309
+        },
+        {
+          "word": "ba-,",
+          "start": 104.309,
+          "end": 104.537
+        },
+        {
+          "word": "lo",
+          "start": 104.537,
+          "end": 104.765
+        },
+        {
+          "word": "ba-,",
+          "start": 104.765,
+          "end": 104.993
+        },
+        {
+          "word": "lo",
+          "start": 104.993,
+          "end": 105.221
+        },
+        {
+          "word": "bate,",
+          "start": 105.221,
+          "end": 105.449
+        },
+        {
+          "word": "lo",
+          "start": 105.449,
+          "end": 105.676
+        },
+        {
+          "word": "bate,",
+          "start": 105.676,
+          "end": 105.904
+        },
+        {
+          "word": "lo",
+          "start": 105.904,
+          "end": 106.132
+        },
+        {
+          "word": "bate",
+          "start": 106.132,
+          "end": 106.36
+        }
+      ]
+    },
+    {
+      "start": 106.41,
+      "end": 110.1,
+      "text": "Ella lo ba-ba-ba-, ella lo ba-ba-ba-",
+      "words": [
+        {
+          "word": "Ella",
+          "start": 106.41,
+          "end": 107.025
+        },
+        {
+          "word": "lo",
+          "start": 107.025,
+          "end": 107.64
+        },
+        {
+          "word": "ba-ba-ba-,",
+          "start": 107.64,
+          "end": 108.255
+        },
+        {
+          "word": "ella",
+          "start": 108.255,
+          "end": 108.87
+        },
+        {
+          "word": "lo",
+          "start": 108.87,
+          "end": 109.485
+        },
+        {
+          "word": "ba-ba-ba-",
+          "start": 109.485,
+          "end": 110.1
+        }
+      ]
+    },
+    {
+      "start": 110.15,
+      "end": 113.73,
+      "text": "Ella lo ba-ba-ba, ella lo ba-",
+      "words": [
+        {
+          "word": "Ella",
+          "start": 110.15,
+          "end": 110.747
+        },
+        {
+          "word": "lo",
+          "start": 110.747,
+          "end": 111.343
+        },
+        {
+          "word": "ba-ba-ba,",
+          "start": 111.343,
+          "end": 111.94
+        },
+        {
+          "word": "ella",
+          "start": 111.94,
+          "end": 112.537
+        },
+        {
+          "word": "lo",
+          "start": 112.537,
+          "end": 113.133
+        },
+        {
+          "word": "ba-",
+          "start": 113.133,
+          "end": 113.73
+        }
+      ]
+    },
+    {
+      "start": 113.78,
+      "end": 117.88,
+      "text": "Ella lo ba-, lo ba-, lo ba-, lo ba-, lo bate como ninguna",
+      "words": [
+        {
+          "word": "Ella",
+          "start": 113.78,
+          "end": 114.095
+        },
+        {
+          "word": "lo",
+          "start": 114.095,
+          "end": 114.411
+        },
+        {
+          "word": "ba-,",
+          "start": 114.411,
+          "end": 114.726
+        },
+        {
+          "word": "lo",
+          "start": 114.726,
+          "end": 115.042
+        },
+        {
+          "word": "ba-,",
+          "start": 115.042,
+          "end": 115.357
+        },
+        {
+          "word": "lo",
+          "start": 115.357,
+          "end": 115.672
+        },
+        {
+          "word": "ba-,",
+          "start": 115.672,
+          "end": 115.988
+        },
+        {
+          "word": "lo",
+          "start": 115.988,
+          "end": 116.303
+        },
+        {
+          "word": "ba-,",
+          "start": 116.303,
+          "end": 116.618
+        },
+        {
+          "word": "lo",
+          "start": 116.618,
+          "end": 116.934
+        },
+        {
+          "word": "bate",
+          "start": 116.934,
+          "end": 117.249
+        },
+        {
+          "word": "como",
+          "start": 117.249,
+          "end": 117.565
+        },
+        {
+          "word": "ninguna",
+          "start": 117.565,
+          "end": 117.88
+        }
+      ]
+    },
+    {
+      "start": 117.93,
+      "end": 121.34,
+      "text": "Lo ba-, lo ba-, lo ba-, lo ba-, lo bate, lo bate, lo bate",
+      "words": [
+        {
+          "word": "Lo",
+          "start": 117.93,
+          "end": 118.174
+        },
+        {
+          "word": "ba-,",
+          "start": 118.174,
+          "end": 118.417
+        },
+        {
+          "word": "lo",
+          "start": 118.417,
+          "end": 118.661
+        },
+        {
+          "word": "ba-,",
+          "start": 118.661,
+          "end": 118.904
+        },
+        {
+          "word": "lo",
+          "start": 118.904,
+          "end": 119.148
+        },
+        {
+          "word": "ba-,",
+          "start": 119.148,
+          "end": 119.391
+        },
+        {
+          "word": "lo",
+          "start": 119.391,
+          "end": 119.635
+        },
+        {
+          "word": "ba-,",
+          "start": 119.635,
+          "end": 119.879
+        },
+        {
+          "word": "lo",
+          "start": 119.879,
+          "end": 120.122
+        },
+        {
+          "word": "bate,",
+          "start": 120.122,
+          "end": 120.366
+        },
+        {
+          "word": "lo",
+          "start": 120.366,
+          "end": 120.609
+        },
+        {
+          "word": "bate,",
+          "start": 120.609,
+          "end": 120.853
+        },
+        {
+          "word": "lo",
+          "start": 120.853,
+          "end": 121.096
+        },
+        {
+          "word": "bate",
+          "start": 121.096,
+          "end": 121.34
+        }
+      ]
+    },
+    {
+      "start": 121.39,
+      "end": 124.8,
+      "text": "Ella lo ba-ba-ba-, ella lo ba-ba-ba-",
+      "words": [
+        {
+          "word": "Ella",
+          "start": 121.39,
+          "end": 121.958
+        },
+        {
+          "word": "lo",
+          "start": 121.958,
+          "end": 122.527
+        },
+        {
+          "word": "ba-ba-ba-,",
+          "start": 122.527,
+          "end": 123.095
+        },
+        {
+          "word": "ella",
+          "start": 123.095,
+          "end": 123.663
+        },
+        {
+          "word": "lo",
+          "start": 123.663,
+          "end": 124.232
+        },
+        {
+          "word": "ba-ba-ba-",
+          "start": 124.232,
+          "end": 124.8
+        }
+      ]
+    },
+    {
+      "start": 124.85,
+      "end": 130.85,
+      "text": "Ella lo ba-ba-ba, ella lo ba-",
+      "words": [
+        {
+          "word": "Ella",
+          "start": 124.85,
+          "end": 125.85
+        },
+        {
+          "word": "lo",
+          "start": 125.85,
+          "end": 126.85
+        },
+        {
+          "word": "ba-ba-ba,",
+          "start": 126.85,
+          "end": 127.85
+        },
+        {
+          "word": "ella",
+          "start": 127.85,
+          "end": 128.85
+        },
+        {
+          "word": "lo",
+          "start": 128.85,
+          "end": 129.85
+        },
+        {
+          "word": "ba-",
+          "start": 129.85,
+          "end": 130.85
+        }
+      ]
+    }
+  ],
+  "source": "lrclib_synced_lrc",
+  "matched_track": "Emi Blue - LOBA"
+}

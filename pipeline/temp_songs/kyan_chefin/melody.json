@@ -1,0 +1,326 @@
+[
+  {
+    "time": 3.413,
+    "duration": 0.139,
+    "midi": 66,
+    "note": "F♯4"
+  },
+  {
+    "time": 3.553,
+    "duration": 0.092,
+    "midi": 63,
+    "note": "D♯4"
+  },
+  {
+    "time": 39.358,
+    "duration": 0.139,
+    "midi": 54,
+    "note": "F♯3"
+  },
+  {
+    "time": 47.671,
+    "duration": 0.162,
+    "midi": 55,
+    "note": "G3"
+  },
+  {
+    "time": 57.794,
+    "duration": 0.116,
+    "midi": 62,
+    "note": "D4"
+  },
+  {
+    "time": 57.98,
+    "duration": 0.116,
+    "midi": 62,
+    "note": "D4"
+  },
+  {
+    "time": 60.534,
+    "duration": 0.163,
+    "midi": 75,
+    "note": "D♯5"
+  },
+  {
+    "time": 62.253,
+    "duration": 0.116,
+    "midi": 75,
+    "note": "D♯5"
+  },
+  {
+    "time": 62.81,
+    "duration": 0.139,
+    "midi": 64,
+    "note": "E4"
+  },
+  {
+    "time": 67.733,
+    "duration": 0.139,
+    "midi": 74,
+    "note": "D5"
+  },
+  {
+    "time": 68.754,
+    "duration": 0.209,
+    "midi": 59,
+    "note": "B3"
+  },
+  {
+    "time": 69.172,
+    "duration": 0.163,
+    "midi": 75,
+    "note": "D♯5"
+  },
+  {
+    "time": 71.332,
+    "duration": 0.232,
+    "midi": 64,
+    "note": "E4"
+  },
+  {
+    "time": 71.773,
+    "duration": 0.139,
+    "midi": 64,
+    "note": "E4"
+  },
+  {
+    "time": 72.028,
+    "duration": 0.534,
+    "midi": 64,
+    "note": "E4"
+  },
+  {
+    "time": 75.906,
+    "duration": 0.116,
+    "midi": 64,
+    "note": "E4"
+  },
+  {
+    "time": 76.788,
+    "duration": 0.163,
+    "midi": 64,
+    "note": "E4"
+  },
+  {
+    "time": 77.322,
+    "duration": 0.232,
+    "midi": 64,
+    "note": "E4"
+  },
+  {
+    "time": 78.739,
+    "duration": 0.116,
+    "midi": 61,
+    "note": "C♯4"
+  },
+  {
+    "time": 79.134,
+    "duration": 0.162,
+    "midi": 60,
+    "note": "C4"
+  },
+  {
+    "time": 80.805,
+    "duration": 0.163,
+    "midi": 62,
+    "note": "D4"
+  },
+  {
+    "time": 87.284,
+    "duration": 0.185,
+    "midi": 60,
+    "note": "C4"
+  },
+  {
+    "time": 87.702,
+    "duration": 0.185,
+    "midi": 61,
+    "note": "C♯4"
+  },
+  {
+    "time": 90.256,
+    "duration": 0.139,
+    "midi": 62,
+    "note": "D4"
+  },
+  {
+    "time": 97.524,
+    "duration": 0.348,
+    "midi": 80,
+    "note": "G♯5"
+  },
+  {
+    "time": 102.516,
+    "duration": 0.139,
+    "midi": 55,
+    "note": "G3"
+  },
+  {
+    "time": 104.42,
+    "duration": 0.162,
+    "midi": 55,
+    "note": "G3"
+  },
+  {
+    "time": 104.652,
+    "duration": 0.116,
+    "midi": 55,
+    "note": "G3"
+  },
+  {
+    "time": 104.908,
+    "duration": 0.116,
+    "midi": 55,
+    "note": "G3"
+  },
+  {
+    "time": 106.371,
+    "duration": 0.255,
+    "midi": 57,
+    "note": "A3"
+  },
+  {
+    "time": 107.346,
+    "duration": 0.232,
+    "midi": 55,
+    "note": "G3"
+  },
+  {
+    "time": 118.027,
+    "duration": 0.116,
+    "midi": 55,
+    "note": "G3"
+  },
+  {
+    "time": 118.143,
+    "duration": 0.093,
+    "midi": 57,
+    "note": "A3"
+  },
+  {
+    "time": 130.519,
+    "duration": 0.186,
+    "midi": 60,
+    "note": "C4"
+  },
+  {
+    "time": 131.425,
+    "duration": 0.116,
+    "midi": 59,
+    "note": "B3"
+  },
+  {
+    "time": 136.649,
+    "duration": 0.116,
+    "midi": 57,
+    "note": "A3"
+  },
+  {
+    "time": 144.242,
+    "duration": 0.163,
+    "midi": 59,
+    "note": "B3"
+  },
+  {
+    "time": 144.776,
+    "duration": 0.116,
+    "midi": 59,
+    "note": "B3"
+  },
+  {
+    "time": 145.566,
+    "duration": 0.139,
+    "midi": 59,
+    "note": "B3"
+  },
+  {
+    "time": 146.262,
+    "duration": 0.116,
+    "midi": 57,
+    "note": "A3"
+  },
+  {
+    "time": 151.998,
+    "duration": 0.162,
+    "midi": 59,
+    "note": "B3"
+  },
+  {
+    "time": 153.716,
+    "duration": 0.162,
+    "midi": 59,
+    "note": "B3"
+  },
+  {
+    "time": 154.018,
+    "duration": 0.232,
+    "midi": 59,
+    "note": "B3"
+  },
+  {
+    "time": 154.343,
+    "duration": 0.162,
+    "midi": 59,
+    "note": "B3"
+  },
+  {
+    "time": 154.529,
+    "duration": 0.139,
+    "midi": 59,
+    "note": "B3"
+  },
+  {
+    "time": 156.038,
+    "duration": 0.162,
+    "midi": 59,
+    "note": "B3"
+  },
+  {
+    "time": 156.549,
+    "duration": 0.139,
+    "midi": 59,
+    "note": "B3"
+  },
+  {
+    "time": 159.544,
+    "duration": 0.325,
+    "midi": 59,
+    "note": "B3"
+  },
+  {
+    "time": 161.286,
+    "duration": 0.139,
+    "midi": 57,
+    "note": "A3"
+  },
+  {
+    "time": 161.425,
+    "duration": 0.139,
+    "midi": 59,
+    "note": "B3"
+  },
+  {
+    "time": 162.516,
+    "duration": 0.14,
+    "midi": 59,
+    "note": "B3"
+  },
+  {
+    "time": 163.004,
+    "duration": 0.279,
+    "midi": 59,
+    "note": "B3"
+  },
+  {
+    "time": 165.907,
+    "duration": 0.139,
+    "midi": 59,
+    "note": "B3"
+  },
+  {
+    "time": 166.51,
+    "duration": 0.209,
+    "midi": 59,
+    "note": "B3"
+  }
+]

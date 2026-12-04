@@ -1,15 +1,53 @@
-class WordTimestamp {
+﻿class SongMetadata {
+  final String slug;
+  final String title;
+  final String requestedBy;
+  final String genre;
+  final String language;
+  final double durationSec;
+  final String? coverPath;
+
+  SongMetadata({
+    required this.slug,
+    required this.title,
+    required this.requestedBy,
+    this.genre = 'Outros',
+    this.language = '',
+    this.durationSec = 0,
+    this.coverPath,
+  });
+
+  factory SongMetadata.fromJson(Map<String, dynamic> json, String fallbackSlug, {String? coverPath}) {
+    return SongMetadata(
+      slug: (json['slug'] as String?) ?? fallbackSlug,
+      title: (json['title'] as String?) ?? fallbackSlug,
+      requestedBy: (json['requested_by'] as String?) ?? 'Sistema',
+      genre: (json['genre'] as String?)?.trim().isNotEmpty == true
+          ? (json['genre'] as String).trim()
+          : 'Outros',
+      language: (json['language'] as String?) ?? '',
+      durationSec: ((json['duration_sec'] ?? 0) as num).toDouble(),
+      coverPath: coverPath,
+    );
+  }
+}
+
+class LyricWord {
   final String word;
   final double start;
   final double end;
 
-  WordTimestamp({required this.word, required this.start, required this.end});
+  LyricWord({
+    required this.word,
+    required this.start,
+    required this.end,
+  });
 
-  factory WordTimestamp.fromJson(Map<String, dynamic> json) {
-    return WordTimestamp(
-      word: json['word'] as String,
-      start: (json['start'] as num).toDouble(),
-      end: (json['end'] as num).toDouble(),
+  factory LyricWord.fromJson(Map<String, dynamic> json) {
+    return LyricWord(
+      word: (json['word'] as String?) ?? '',
+      start: ((json['start'] ?? 0) as num).toDouble(),
+      end: ((json['end'] ?? 0) as num).toDouble(),
     );
   }
 }
@@ -18,7 +56,7 @@ class LyricLine {
   final double start;
   final double end;
   final String text;
-  final List<WordTimestamp> words;
+  final List<LyricWord> words;
 
   LyricLine({
     required this.start,
@@ -28,12 +66,13 @@ class LyricLine {
   });
 
   factory LyricLine.fromJson(Map<String, dynamic> json) {
+    final rawWords = (json['words'] as List<dynamic>?) ?? [];
     return LyricLine(
-      start: (json['start'] as num).toDouble(),
-      end: (json['end'] as num).toDouble(),
-      text: json['text'] as String,
-      words: (json['words'] as List<dynamic>? ?? [])
-          .map((w) => WordTimestamp.fromJson(w as Map<String, dynamic>))
+      start: ((json['start'] ?? 0) as num).toDouble(),
+      end: ((json['end'] ?? 0) as num).toDouble(),
+      text: (json['text'] as String?) ?? '',
+      words: rawWords
+          .map((w) => LyricWord.fromJson(w as Map<String, dynamic>))
           .toList(),
     );
   }
@@ -54,55 +93,53 @@ class MelodyNote {
 
   factory MelodyNote.fromJson(Map<String, dynamic> json) {
     return MelodyNote(
-      time: (json['time'] as num).toDouble(),
-      duration: (json['duration'] as num).toDouble(),
-      midi: (json['midi'] as num).toInt(),
-      note: json['note'] as String,
+      time: ((json['time'] ?? 0) as num).toDouble(),
+      duration: ((json['duration'] ?? 0) as num).toDouble(),
+      midi: ((json['midi'] ?? 0) as num).toInt(),
+      note: (json['note'] as String?) ?? '',
     );
   }
 }
 
-class SongMetadata {
-  final String slug;
-  final String title;
-  final String requestedBy;
-  final String language;
-  final double durationSec;
+class SongBundleData {
+  final SongMetadata meta;
+  final String lyricsRaw;
+  final String melodyRaw;
+  final String audioUri;
+  final bool isAsset;
+  final List<int>? audioBytes;
 
-  SongMetadata({
-    required this.slug,
-    required this.title,
-    required this.requestedBy,
-    this.language = '',
-    this.durationSec = 0.0,
+  SongBundleData({
+    required this.meta,
+    required this.lyricsRaw,
+    required this.melodyRaw,
+    required this.audioUri,
+    required this.isAsset,
+    this.audioBytes,
   });
-
-  factory SongMetadata.fromJson(Map<String, dynamic> json, String fallbackSlug) {
-    return SongMetadata(
-      slug: (json['slug'] as String?) ?? fallbackSlug,
-      title: (json['title'] as String?) ?? fallbackSlug.replaceAll('_', ' '),
-      requestedBy: (json['requested_by'] as String?) ?? 'Geral',
-      language: (json['language'] as String?) ?? '',
-      durationSec: ((json['duration_sec'] ?? 0) as num).toDouble(),
-    );
-  }
 }
 
 class RemoteSongInfo {
   final String slug;
   final String title;
   final String requestedBy;
+  final String genre;
   final String language;
   final double durationSec;
   final double sizeMb;
+  final String source;
+  final bool hasCover;
 
   RemoteSongInfo({
     required this.slug,
     required this.title,
     required this.requestedBy,
+    this.genre = 'Outros',
     required this.language,
-    this.durationSec = 0.0,
-    this.sizeMb = 0.0,
+    required this.durationSec,
+    required this.sizeMb,
+    this.source = 'temp',
+    this.hasCover = false,
   });
 }
 
@@ -113,7 +150,6 @@ class YouTubeJobStatus {
   final String message;
   final String? slug;
   final String? title;
-  final String? requestedBy;
   final String? error;
 
   YouTubeJobStatus({
@@ -123,38 +159,18 @@ class YouTubeJobStatus {
     required this.message,
     this.slug,
     this.title,
-    this.requestedBy,
     this.error,
   });
 
   factory YouTubeJobStatus.fromJson(Map<String, dynamic> json) {
     return YouTubeJobStatus(
-      jobId: json['job_id'] as String,
-      status: json['status'] as String,
-      progress: (json['progress'] ?? 0) as int,
-      message: (json['message'] ?? '') as String,
+      jobId: (json['job_id'] as String?) ?? '',
+      status: (json['status'] as String?) ?? 'queued',
+      progress: ((json['progress'] ?? 0) as num).toInt(),
+      message: (json['message'] as String?) ?? '',
       slug: json['slug'] as String?,
       title: json['title'] as String?,
-      requestedBy: json['requested_by'] as String?,
       error: json['error'] as String?,
     );
   }
-}
-
-class SongBundleData {
-  final SongMetadata meta;
-  final String lyricsRaw;
-  final String melodyRaw;
-  final String audioUri;
-  final List<int>? audioBytes;
-  final bool isAsset;
-
-  SongBundleData({
-    required this.meta,
-    required this.lyricsRaw,
-    required this.melodyRaw,
-    required this.audioUri,
-    this.audioBytes,
-    required this.isAsset,
-  });
 }

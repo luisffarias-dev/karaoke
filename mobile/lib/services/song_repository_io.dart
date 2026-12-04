@@ -1,5 +1,6 @@
 ﻿import 'dart:convert';
 import 'dart:io';
+import 'package:archive/archive.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
@@ -15,10 +16,15 @@ class SongRepository {
     try {
       final file = await _getConfigFile();
       if (await file.exists()) {
-        return jsonDecode(await file.readAsString()) as Map<String, dynamic>;
+        final m = jsonDecode(await file.readAsString()) as Map<String, dynamic>;
+        final url = (m['server_url'] ?? '').toString().trim();
+        if (url.isEmpty || url.contains('192.168.')) {
+          m['server_url'] = 'http://localhost:3000';
+        }
+        return m;
       }
     } catch (_) {}
-    return {};
+    return {'server_url': 'http://localhost:3000'};
   }
 
   Future<void> saveAppConfig({
@@ -28,6 +34,7 @@ class SongRepository {
     double? musicVolume,
     double? vocalGain,
     double? latencyOffsetMs,
+    double? lobbyVolume,
   }) async {
     final cfg = await loadAppConfig();
     if (userName != null) cfg['user_name'] = userName;
@@ -36,6 +43,7 @@ class SongRepository {
     if (musicVolume != null) cfg['music_volume'] = musicVolume;
     if (vocalGain != null) cfg['vocal_gain'] = vocalGain;
     if (latencyOffsetMs != null) cfg['latency_ms'] = latencyOffsetMs;
+    if (lobbyVolume != null) cfg['lobby_volume'] = lobbyVolume;
     final file = await _getConfigFile();
     await file.writeAsString(jsonEncode(cfg));
   }
@@ -47,8 +55,8 @@ class SongRepository {
 
     if (customSd.isNotEmpty) {
       final cleanSd = customSd.replaceAll(RegExp(r'[\\/]+$'), '');
-      roots.add(Directory('$cleanSd/karaoke_songs'));
       roots.add(Directory(cleanSd));
+      roots.add(Directory('$cleanSd/karaoke_songs'));
     }
 
     if (Platform.isAndroid) {
@@ -77,7 +85,7 @@ class SongRepository {
     final customSd = (cfg['sd_path'] as String?)?.trim() ?? '';
     if (customSd.isNotEmpty) {
       final cleanSd = customSd.replaceAll(RegExp(r'[\\/]+$'), '');
-      final sdDir = Directory('$cleanSd/karaoke_songs');
+      final sdDir = Directory(cleanSd);
       if (!await sdDir.exists()) {
         await sdDir.create(recursive: true);
       }
@@ -100,49 +108,42 @@ class SongRepository {
     final List<SongMetadata> result = [];
     final seenSlugs = <String>{};
 
-    // 1. Varre Pendrive / Cartão SD / Armazenamento local
     final roots = await _getCandidateSongRoots();
     for (final dir in roots) {
       if (!await dir.exists()) continue;
       try {
         await for (final entity in dir.list()) {
           if (entity is Directory) {
-            final slug = entity.uri.pathSegments.where((s) => s.isNotEmpty).last;
+            final parts = entity.path
+                .split(RegExp(r'[\\/]'))
+                .where((s) => s.isNotEmpty)
+                .toList();
+            if (parts.isEmpty) continue;
+            final slug = parts.last;
             if (seenSlugs.contains(slug)) continue;
+
             final lyricsFile = File('${entity.path}/lyrics.json');
             final melodyFile = File('${entity.path}/melody.json');
             if (!await lyricsFile.exists() || !await melodyFile.exists()) continue;
 
             final metaFile = File('${entity.path}/meta.json');
+            final coverFile = File('${entity.path}/cover.jpg');
             Map<String, dynamic> metaMap = {};
             if (await metaFile.exists()) {
               try {
                 metaMap = jsonDecode(await metaFile.readAsString()) as Map<String, dynamic>;
               } catch (_) {}
             }
-            result.add(SongMetadata.fromJson(metaMap, slug));
+            result.add(SongMetadata.fromJson(
+              metaMap,
+              slug,
+              coverPath: await coverFile.exists() ? coverFile.path : null,
+            ));
             seenSlugs.add(slug);
           }
         }
       } catch (_) {}
     }
-
-    // 2. Carrega músicas embutidas no APK (assets/songs/catalog.json)
-    try {
-      final rawCatalog = await rootBundle.loadString('assets/songs/catalog.json');
-      final list = jsonDecode(rawCatalog) as List<dynamic>;
-      for (final item in list) {
-        final slug = item.toString();
-        if (seenSlugs.contains(slug)) continue;
-        Map<String, dynamic> metaMap = {'slug': slug, 'title': slug, 'requested_by': 'Offline'};
-        try {
-          final metaStr = await rootBundle.loadString('assets/songs/$slug/meta.json');
-          metaMap = jsonDecode(metaStr) as Map<String, dynamic>;
-        } catch (_) {}
-        result.add(SongMetadata.fromJson(metaMap, slug));
-        seenSlugs.add(slug);
-      }
-    } catch (_) {}
 
     return result;
   }
@@ -152,9 +153,7 @@ class SongRepository {
     for (final dir in roots) {
       final songDir = Directory('${dir.path}/$slug');
       if (await songDir.exists()) {
-        try {
-          await songDir.delete(recursive: true);
-        } catch (_) {}
+        await songDir.delete(recursive: true);
       }
     }
   }
@@ -171,37 +170,44 @@ class SongRepository {
   }
 
   Future<SongBundleData> loadSongData(String slug, String serverUrl) async {
-    // 1. Prioriza mídia externa (Pendrive / Cartão SD) ou armazenamento local
     final roots = await _getCandidateSongRoots();
     for (final dir in roots) {
       final songDir = Directory('${dir.path}/$slug');
       final lyricsFile = File('${songDir.path}/lyrics.json');
       final melodyFile = File('${songDir.path}/melody.json');
       if (await lyricsFile.exists() && await melodyFile.exists()) {
-        final metaFile = File('${songDir.path}/meta.json');
-        final oggFile = File('${songDir.path}/instrumental.ogg');
-        final wavFile = File('${songDir.path}/instrumental.wav');
-        final mp3File = File('${songDir.path}/instrumental.mp3');
-        final audioPath = await oggFile.exists()
-            ? oggFile.path
-            : (await wavFile.exists() ? wavFile.path : mp3File.path);
-
-        Map<String, dynamic> metaMap = {};
-        if (await metaFile.exists()) {
-          metaMap = jsonDecode(await metaFile.readAsString()) as Map<String, dynamic>;
+        File? audioFile;
+        for (final ext in ['ogg', 'wav', 'mp3']) {
+          final f = File('${songDir.path}/instrumental.$ext');
+          if (await f.exists()) {
+            audioFile = f;
+            break;
+          }
         }
-
-        return SongBundleData(
-          meta: SongMetadata.fromJson(metaMap, slug),
-          lyricsRaw: await lyricsFile.readAsString(),
-          melodyRaw: await melodyFile.readAsString(),
-          audioUri: audioPath,
-          isAsset: false,
-        );
+        if (audioFile != null) {
+          Map<String, dynamic> metaMap = {};
+          final metaFile = File('${songDir.path}/meta.json');
+          if (await metaFile.exists()) {
+            try {
+              metaMap = jsonDecode(await metaFile.readAsString()) as Map<String, dynamic>;
+            } catch (_) {}
+          }
+          final coverFile = File('${songDir.path}/cover.jpg');
+          return SongBundleData(
+            meta: SongMetadata.fromJson(
+              metaMap,
+              slug,
+              coverPath: await coverFile.exists() ? coverFile.path : null,
+            ),
+            lyricsRaw: await lyricsFile.readAsString(),
+            melodyRaw: await melodyFile.readAsString(),
+            audioUri: audioFile.path,
+            isAsset: false,
+          );
+        }
       }
     }
 
-    // 2. Fallback exclusivo para assets internos do APK (sem chamada HTTP offline)
     final lyricsRaw = await rootBundle.loadString('assets/songs/$slug/lyrics.json');
     final melodyRaw = await rootBundle.loadString('assets/songs/$slug/melody.json');
     final audioAsset = await _resolveAssetAudioPath(slug);
@@ -219,91 +225,82 @@ class SongRepository {
     );
   }
 
-  Future<YouTubeJobStatus> submitYouTubeUrl(
-    String serverUrl,
-    String youtubeUrl, {
-    String requestedBy = 'Convidado',
-    String? customTitle,
-  }) async {
-    final base = serverUrl.trim().replaceAll(RegExp(r'/+$'), '');
-    final resp = await http.post(
-      Uri.parse('$base/api/process-youtube'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({
-        'url': youtubeUrl.trim(),
-        'requested_by': requestedBy.trim().isEmpty ? 'Convidado' : requestedBy.trim(),
-        if (customTitle != null && customTitle.trim().isNotEmpty) 'custom_title': customTitle.trim(),
-      }),
-    );
-    if (resp.statusCode != 200) {
-      throw Exception('Erro ao enviar link (${resp.statusCode}): ${resp.body}');
-    }
-    return YouTubeJobStatus.fromJson(jsonDecode(resp.body) as Map<String, dynamic>);
-  }
-
-  Future<YouTubeJobStatus> getJobStatus(String serverUrl, String jobId) async {
-    final base = serverUrl.trim().replaceAll(RegExp(r'/+$'), '');
-    final resp = await http.get(Uri.parse('$base/api/jobs/$jobId'));
-    if (resp.statusCode != 200) {
-      throw Exception('Erro ao consultar job: ${resp.statusCode}');
-    }
-    return YouTubeJobStatus.fromJson(jsonDecode(resp.body) as Map<String, dynamic>);
-  }
-
   Future<List<RemoteSongInfo>> fetchRemoteCatalog(String serverUrl) async {
-    final base = serverUrl.trim().replaceAll(RegExp(r'/+$'), '');
-    final resp = await http.get(Uri.parse('$base/api/songs'));
+    final rawBase = serverUrl.trim().isNotEmpty ? serverUrl.trim() : 'http://localhost:3000';
+    final base = rawBase.replaceAll(RegExp(r'/+$'), '');
+    final resp = await http
+        .get(Uri.parse('$base/api/songs'))
+        .timeout(const Duration(seconds: 10));
     if (resp.statusCode != 200) {
-      throw Exception('Falha ao conectar no servidor (${resp.statusCode})');
+      throw Exception('HTTP ${resp.statusCode} em $base/api/songs');
     }
-    final data = jsonDecode(resp.body) as Map<String, dynamic>;
+    final data = jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
     final list = (data['songs'] as List<dynamic>?) ?? [];
     return list.map((item) {
-      final m = item as Map<String, dynamic>;
+      final m = Map<String, dynamic>.from(item as Map);
+      final rawGenre = m['genre']?.toString().trim() ?? '';
       return RemoteSongInfo(
-        slug: m['slug'] as String,
-        title: (m['title'] as String?) ?? m['slug'] as String,
-        requestedBy: (m['requested_by'] as String?) ?? 'Geral',
-        language: (m['language'] as String?) ?? '',
-        durationSec: ((m['duration_sec'] ?? 0) as num).toDouble(),
-        sizeMb: ((m['size_mb'] ?? 0) as num).toDouble(),
+        slug: m['slug']?.toString() ?? '',
+        title: m['title']?.toString() ?? (m['slug']?.toString() ?? ''),
+        requestedBy: m['requested_by']?.toString() ?? 'KaraoGO!',
+        language: m['language']?.toString() ?? '',
+        genre: rawGenre.isNotEmpty ? rawGenre : 'Outros',
+        durationSec: double.tryParse(m['duration_sec']?.toString() ?? '0') ?? 0,
+        sizeMb: double.tryParse(m['size_mb']?.toString() ?? '0') ?? 0,
+        source: m['source']?.toString() ?? 'temp',
+        hasCover: m['has_cover'] == true,
       );
     }).toList();
   }
 
-  Future<void> downloadAndInstallSong(
-    String serverUrl,
-    String slug, {
-    String? overrideRequestedBy,
-  }) async {
-    final base = serverUrl.trim().replaceAll(RegExp(r'/+$'), '');
+  Future<void> downloadAndInstallSong(String serverUrl, String slug) async {
+    final rawBase = serverUrl.trim().isNotEmpty ? serverUrl.trim() : 'http://localhost:3000';
+    final base = rawBase.replaceAll(RegExp(r'/+$'), '');
     final dir = await _getSongsDirectory();
     final songDir = Directory('${dir.path}/$slug');
-    if (!await songDir.exists()) {
-      await songDir.create(recursive: true);
+    if (await songDir.exists()) {
+      await songDir.delete(recursive: true);
+    }
+    await songDir.create(recursive: true);
+
+    final zipResp = await http.get(Uri.parse('$base/api/songs/$slug/download'));
+    if (zipResp.statusCode != 200 || zipResp.bodyBytes.isEmpty) {
+      throw Exception('Falha ao baixar bundle.zip (${zipResp.statusCode})');
     }
 
-    final metaResp = await http.get(Uri.parse('$base/api/songs/$slug/meta'));
-    final lyricsResp = await http.get(Uri.parse('$base/api/songs/$slug/lyrics'));
-    final melodyResp = await http.get(Uri.parse('$base/api/songs/$slug/melody'));
-    final audioResp = await http.get(Uri.parse('$base/api/songs/$slug/audio'));
-
-    if (lyricsResp.statusCode != 200 || melodyResp.statusCode != 200 || audioResp.statusCode != 200) {
-      throw Exception('Erro ao baixar arquivos da música $slug');
+    final archive = ZipDecoder().decodeBytes(zipResp.bodyBytes);
+    for (final file in archive) {
+      if (!file.isFile) continue;
+      final fileName = file.name.split('/').last;
+      if (fileName.isEmpty) continue;
+      final outFile = File('${songDir.path}/$fileName');
+      await outFile.writeAsBytes(file.content as List<int>);
     }
 
-    Map<String, dynamic> metaMap = {};
-    if (metaResp.statusCode == 200) {
-      metaMap = jsonDecode(metaResp.body) as Map<String, dynamic>;
-    }
-    if (overrideRequestedBy != null && overrideRequestedBy.trim().isNotEmpty) {
-      metaMap['requested_by'] = overrideRequestedBy.trim();
+    if (!await File('${songDir.path}/cover.jpg').exists()) {
+      try {
+        final coverResp = await http.get(Uri.parse('$base/api/songs/$slug/cover'));
+        if (coverResp.statusCode == 200 && coverResp.bodyBytes.isNotEmpty) {
+          await File('${songDir.path}/cover.jpg').writeAsBytes(coverResp.bodyBytes);
+        }
+      } catch (_) {}
     }
 
-    await File('${songDir.path}/meta.json').writeAsString(jsonEncode(metaMap));
-    await File('${songDir.path}/lyrics.json').writeAsBytes(lyricsResp.bodyBytes);
-    await File('${songDir.path}/melody.json').writeAsBytes(melodyResp.bodyBytes);
-    await File('${songDir.path}/instrumental.ogg').writeAsBytes(audioResp.bodyBytes);
+    if (!await File('${songDir.path}/meta.json').exists()) {
+      await File('${songDir.path}/meta.json').writeAsString(
+        jsonEncode({'slug': slug, 'title': slug, 'requested_by': 'KaraoGO!', 'genre': 'Outros'}),
+      );
+    }
+
+    final hasLyrics = await File('${songDir.path}/lyrics.json').exists();
+    final hasMelody = await File('${songDir.path}/melody.json').exists();
+    final hasAudio = await File('${songDir.path}/instrumental.ogg').exists() ||
+        await File('${songDir.path}/instrumental.wav').exists() ||
+        await File('${songDir.path}/instrumental.mp3').exists();
+
+    if (!hasLyrics || !hasMelody || !hasAudio) {
+      await songDir.delete(recursive: true);
+      throw Exception('Pacote incompleto (lyrics=$hasLyrics, melody=$hasMelody, audio=$hasAudio)');
+    }
   }
 }
-

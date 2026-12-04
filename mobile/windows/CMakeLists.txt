@@ -58,6 +58,18 @@ add_subdirectory("runner")
 include(flutter/generated_plugins.cmake)
 
 
+
+# Karaoke native audio engine DLL (Windows)
+add_library(karaoke_audio_engine SHARED "audio_engine_win.cpp")
+set_target_properties(karaoke_audio_engine PROPERTIES
+  RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/runner/$<CONFIG>"
+  RUNTIME_OUTPUT_DIRECTORY_DEBUG "${CMAKE_BINARY_DIR}/runner/Debug"
+  RUNTIME_OUTPUT_DIRECTORY_PROFILE "${CMAKE_BINARY_DIR}/runner/Profile"
+  RUNTIME_OUTPUT_DIRECTORY_RELEASE "${CMAKE_BINARY_DIR}/runner/Release"
+)
+target_compile_features(karaoke_audio_engine PUBLIC cxx_std_17)
+target_link_libraries(karaoke_audio_engine PRIVATE winmm)
+
 # === Installation ===
 # Support files are copied into place next to the executable, so that it can
 # run in place. This is done instead of making a separate bundle (as on Linux)

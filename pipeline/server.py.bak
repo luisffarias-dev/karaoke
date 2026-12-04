@@ -1,0 +1,1372 @@
+﻿import os
+import re
+import sys
+import json
+import uuid
+import base64
+import shutil
+import zipfile
+import traceback
+import subprocess
+import unicodedata
+from pathlib import Path
+from datetime import datetime, timezone
+from concurrent.futures import ThreadPoolExecutor
+from typing import Optional
+
+import requests
+from fastapi import FastAPI, HTTPException, Request, UploadFile, File, Form
+from fastapi.responses import FileResponse, JSONResponse, HTMLResponse, RedirectResponse
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, HttpUrl
+
+app = FastAPI(title="KaraoGO! Bridge API", version="4.2.0")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.middleware("http")
+async def log_requests(request: Request, call_next):
+    client_host = request.client.host if request.client else "unknown"
+    print(f"[HTTP REQ] {request.method} {request.url.path} <- {client_host}", flush=True)
+    try:
+        return await call_next(request)
+    except Exception as exc:
+        traceback.print_exc()
+        return JSONResponse(status_code=500, content={"detail": str(exc)})
+
+
+BASE_DIR = Path(__file__).resolve().parent
+INPUT_DIR = BASE_DIR / "input"
+TEMP_SONGS_DIR = Path(os.getenv("TEMP_SONGS_DIR", str(BASE_DIR / "temp_songs")))
+LEGACY_OUTPUT_DIR = BASE_DIR / "output"
+CACHE_DIR = BASE_DIR / ".zip_cache"
+JOBS_FILE = BASE_DIR / "jobs_state.json"
+LOCAL_INITIAL_MANIFEST = BASE_DIR / "initial_catalog.json"
+
+MAX_TEMP_SONGS = int(os.getenv("MAX_TEMP_SONGS", "25"))
+MAX_TEMP_MB = float(os.getenv("MAX_TEMP_MB", "700"))
+
+from pathlib import Path
+import os
+
+# Carrega variáveis do .env local antes de ler os.getenv()
+_env_path = Path(__file__).resolve().parent / ".env"
+if _env_path.exists():
+    for _line in _env_path.read_text(encoding="utf-8").splitlines():
+        _line = _line.strip()
+        if not _line or _line.startswith("#") or "=" not in _line:
+            continue
+        _k, _v = _line.split("=", 1)
+        os.environ.setdefault(_k.strip(), _v.strip().strip('"').strip("'"))
+
+for _candidate in (BASE_DIR / ".env", BASE_DIR / ".env.txt"):
+    if _candidate.exists():
+        for _line in _candidate.read_text(encoding="utf-8-sig").splitlines():
+            _line = _line.strip()
+            if _line and not _line.startswith("#") and "=" in _line:
+                _k, _v = _line.split("=", 1)
+                os.environ[_k.strip().lstrip("$env:")] = _v.strip().strip('"').strip("'")
+        break
+
+SUPABASE_URL = os.getenv("SUPABASE_URL", "").strip().rstrip("/")
+SUPABASE_SERVICE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+SUPABASE_BUCKET = os.getenv("SUPABASE_BUCKET", "karaoke-songs").strip()
+SUPABASE_INITIAL_PREFIX = os.getenv("SUPABASE_INITIAL_PREFIX", "initial").strip().strip("/")
+SUPABASE_TEMP_PREFIX = os.getenv("SUPABASE_TEMP_PREFIX", "temp").strip().strip("/")
+YOUTUBE_COOKIES_B64 = os.getenv("YOUTUBE_COOKIES_B64", "").strip()
+
+for d in (INPUT_DIR, TEMP_SONGS_DIR, LEGACY_OUTPUT_DIR, CACHE_DIR):
+    d.mkdir(parents=True, exist_ok=True)
+
+executor = ThreadPoolExecutor(max_workers=1)
+
+
+# ==============================================================================
+# CLIENTE SUPABASE (POSTGRES REST + STORAGE)
+# ==============================================================================
+
+def supabase_enabled() -> bool:
+    return bool(SUPABASE_URL and SUPABASE_SERVICE_KEY)
+
+
+def _sb_headers(content_type: str = "application/json", prefer: Optional[str] = None) -> dict:
+    h = {
+        "apikey": SUPABASE_SERVICE_KEY,
+        "Authorization": f"Bearer {SUPABASE_SERVICE_KEY}",
+        "Content-Type": content_type,
+    }
+    if prefer:
+        h["Prefer"] = prefer
+    return h
+
+
+def sb_public_url(remote_path: str) -> str:
+    return f"{SUPABASE_URL}/storage/v1/object/public/{SUPABASE_BUCKET}/{remote_path.lstrip('/')}"
+
+
+def sb_upsert_job(job_data: dict) -> None:
+    if not supabase_enabled():
+        return
+    try:
+        payload = {
+            "job_id": job_data["job_id"],
+            "url": job_data.get("url"),
+            "slug": job_data.get("slug"),
+            "title": job_data.get("title"),
+            "requested_by": job_data.get("requested_by", "KaraoGO!"),
+            "status": job_data.get("status", "queued"),
+            "progress": int(job_data.get("progress", 0)),
+            "message": job_data.get("message", ""),
+            "error": job_data.get("error"),
+            "updated_at": datetime.now(timezone.utc).isoformat(),
+        }
+        requests.post(
+            f"{SUPABASE_URL}/rest/v1/karaoke_jobs?on_conflict=job_id",
+            headers=_sb_headers(prefer="resolution=merge-duplicates,return=minimal"),
+            json=payload,
+            timeout=10,
+        )
+    except Exception as exc:
+        print(f"[SUPABASE WARN] Falha ao sincronizar job: {exc}", flush=True)
+
+
+def sb_get_job(job_id: str) -> Optional[dict]:
+    if not supabase_enabled():
+        return None
+    try:
+        res = requests.get(
+            f"{SUPABASE_URL}/rest/v1/karaoke_jobs?job_id=eq.{job_id}&select=*",
+            headers=_sb_headers(),
+            timeout=10,
+        )
+        if res.ok and res.json():
+            return res.json()[0]
+    except Exception as exc:
+        print(f"[SUPABASE WARN] Falha ao ler job: {exc}", flush=True)
+    return None
+
+
+def sb_upload_file(local_path: Path, remote_path: str, mime_type: str) -> Optional[str]:
+    if not supabase_enabled() or not local_path.exists():
+        return None
+    try:
+        with open(local_path, "rb") as f:
+            data = f.read()
+        url = f"{SUPABASE_URL}/storage/v1/object/{SUPABASE_BUCKET}/{remote_path}"
+        res = requests.post(
+            url,
+            headers={
+                "apikey": SUPABASE_SERVICE_KEY,
+                "Authorization": f"Bearer {SUPABASE_SERVICE_KEY}",
+                "Content-Type": mime_type,
+                "x-upsert": "true",
+            },
+            data=data,
+            timeout=60,
+        )
+        if not res.ok:
+            print(f"[SUPABASE STORAGE ERR] {remote_path}: {res.status_code} {res.text}", flush=True)
+            return None
+        return sb_public_url(remote_path)
+    except Exception as exc:
+        print(f"[SUPABASE STORAGE EXC] {remote_path}: {exc}", flush=True)
+        return None
+
+
+def sb_upsert_song(song_row: dict) -> None:
+    if not supabase_enabled():
+        return
+    try:
+        requests.post(
+            f"{SUPABASE_URL}/rest/v1/karaoke_songs?on_conflict=slug",
+            headers=_sb_headers(prefer="resolution=merge-duplicates,return=minimal"),
+            json=song_row,
+            timeout=10,
+        )
+    except Exception as exc:
+        print(f"[SUPABASE WARN] Falha ao salvar música no DB: {exc}", flush=True)
+
+
+def sb_list_temp_songs() -> list[dict]:
+    if not supabase_enabled():
+        return []
+    try:
+        res = requests.get(
+            f"{SUPABASE_URL}/rest/v1/karaoke_songs?select=*&order=created_at.desc",
+            headers=_sb_headers(),
+            timeout=10,
+        )
+        if res.ok:
+            return res.json()
+    except Exception as exc:
+        print(f"[SUPABASE WARN] Falha ao listar músicas temp: {exc}", flush=True)
+    return []
+
+
+def load_static_initial_catalog() -> list[dict]:
+    """
+    Lê o manifesto estático (initial/catalog.json no bucket Supabase ou initial_catalog.json local).
+    Zero processamento dinâmico: apenas retorna os metadados prontos do acervo inicial.
+    """
+    raw_list: list[dict] = []
+
+    if supabase_enabled():
+        try:
+            res = requests.get(
+                sb_public_url(f"{SUPABASE_INITIAL_PREFIX}/catalog.json"),
+                timeout=8,
+            )
+            if res.ok:
+                decoded = res.json()
+                raw_list = decoded.get("songs", decoded) if isinstance(decoded, dict) else decoded
+        except Exception as exc:
+            print(f"[INITIAL CATALOG WARN] Falha ao ler catalog.json do Supabase: {exc}", flush=True)
+
+    if not raw_list and LOCAL_INITIAL_MANIFEST.exists():
+        try:
+            decoded = json.loads(LOCAL_INITIAL_MANIFEST.read_text(encoding="utf-8"))
+            raw_list = decoded.get("songs", decoded) if isinstance(decoded, dict) else decoded
+        except Exception:
+            raw_list = []
+
+    normalized = []
+    for item in raw_list:
+        slug = (item.get("slug") or "").strip()
+        if not slug:
+            continue
+        bundle_url = item.get("bundle_url") or (
+            sb_public_url(f"{SUPABASE_INITIAL_PREFIX}/{slug}/bundle.zip") if supabase_enabled() else ""
+        )
+        cover_url = item.get("cover_url") or (
+            sb_public_url(f"{SUPABASE_INITIAL_PREFIX}/{slug}/cover.jpg") if supabase_enabled() else ""
+        )
+        normalized.append({
+            "slug": slug,
+            "title": item.get("title") or slug.replace("_", " ").title(),
+            "requested_by": item.get("requested_by") or "Sistema",
+            "language": item.get("language", ""),
+            "duration_sec": float(item.get("duration_sec", 0)),
+            "size_mb": float(item.get("size_mb", 3.5)),
+            "source": "initial",
+            "has_cover": bool(item.get("has_cover", True)),
+            "bundle_url": bundle_url,
+            "cover_url": cover_url,
+        })
+    return normalized
+
+
+def find_static_initial_song(slug: str) -> Optional[dict]:
+    for s in load_static_initial_catalog():
+        if s["slug"] == slug:
+            return s
+    return None
+
+
+def sb_get_temp_song(slug: str) -> Optional[dict]:
+    if not supabase_enabled():
+        return None
+    try:
+        res = requests.get(
+            f"{SUPABASE_URL}/rest/v1/karaoke_songs?slug=eq.{slug}&select=*",
+            headers=_sb_headers(),
+            timeout=10,
+        )
+        if res.ok and res.json():
+            return res.json()[0]
+    except Exception:
+        pass
+    return None
+
+
+def sb_delete_temp_song(slug: str) -> None:
+    if not supabase_enabled():
+        return
+    try:
+        requests.delete(
+            f"{SUPABASE_URL}/rest/v1/karaoke_songs?slug=eq.{slug}",
+            headers=_sb_headers(),
+            timeout=10,
+        )
+        prefix = f"{SUPABASE_TEMP_PREFIX}/{slug}"
+        files = [
+            f"{prefix}/bundle.zip",
+            f"{prefix}/instrumental.ogg",
+            f"{prefix}/lyrics.json",
+            f"{prefix}/melody.json",
+            f"{prefix}/meta.json",
+            f"{prefix}/cover.jpg",
+        ]
+        requests.delete(
+            f"{SUPABASE_URL}/storage/v1/object/{SUPABASE_BUCKET}",
+            headers=_sb_headers(),
+            json={"prefixes": files},
+            timeout=15,
+        )
+    except Exception as exc:
+        print(f"[SUPABASE WARN] Falha ao excluir temp do Supabase: {exc}", flush=True)
+
+
+# ==============================================================================
+# MODELOS E UTILITÁRIOS
+# ==============================================================================
+
+class YouTubeJobRequest(BaseModel):
+    url: HttpUrl
+    slug: Optional[str] = None
+    custom_title: Optional[str] = None
+    language: Optional[str] = "auto"
+    requested_by: Optional[str] = "KaraoGO!"
+
+
+def slugify(text: str) -> str:
+    text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii")
+    text = re.sub(r"[^\w\s-]", "", text.lower())
+    text = re.sub(r"[-\s]+", "_", text).strip("_")
+    return text[:50] or f"song_{uuid.uuid4().hex[:6]}"
+
+
+def _dir_size_bytes(folder: Path) -> int:
+    total = 0
+    for f in folder.rglob("*"):
+        if f.is_file():
+            total += f.stat().st_size
+    return total
+
+
+def enforce_temp_storage_limit(protected_slug: Optional[str] = None) -> list[str]:
+    removed = []
+    if not TEMP_SONGS_DIR.exists():
+        return removed
+
+    entries = [d for d in TEMP_SONGS_DIR.iterdir() if d.is_dir()]
+    entries.sort(key=lambda d: d.stat().st_mtime)
+
+    def total_temp_mb() -> float:
+        return sum(_dir_size_bytes(d) for d in entries) / (1024 * 1024)
+
+    while entries and (len(entries) > MAX_TEMP_SONGS or total_temp_mb() > MAX_TEMP_MB):
+        oldest = entries[0]
+        if protected_slug and oldest.name == protected_slug:
+            if len(entries) == 1:
+                break
+            oldest = entries[1]
+        entries.remove(oldest)
+        shutil.rmtree(oldest, ignore_errors=True)
+        zip_cache = CACHE_DIR / f"{oldest.name}.zip"
+        if zip_cache.exists():
+            zip_cache.unlink()
+        removed.append(oldest.name)
+
+    return removed
+
+
+def load_jobs() -> dict:
+    if not JOBS_FILE.exists():
+        return {}
+    try:
+        return json.loads(JOBS_FILE.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+
+
+def save_jobs(jobs: dict) -> None:
+    JOBS_FILE.write_text(json.dumps(jobs, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def update_job(job_id: str, **fields) -> None:
+    jobs = load_jobs()
+    if job_id in jobs:
+        jobs[job_id].update(fields)
+        jobs[job_id]["updated_at"] = datetime.now(timezone.utc).isoformat()
+        save_jobs(jobs)
+        sb_upsert_job(jobs[job_id])
+
+
+def ensure_compressed_audio(song_dir: Path) -> Path:
+    ogg_path = song_dir / "instrumental.ogg"
+    wav_path = song_dir / "instrumental.wav"
+
+    if ogg_path.exists():
+        return ogg_path
+
+    if wav_path.exists():
+        subprocess.run(
+            [
+                "ffmpeg", "-y", "-i", str(wav_path),
+                "-c:a", "libvorbis", "-q:a", "5",
+                str(ogg_path),
+            ],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        return ogg_path
+
+    raise FileNotFoundError("Áudio instrumental não encontrado.")
+
+
+def generate_compact_cover(raw_thumb: Optional[Path], dest_cover: Path) -> bool:
+    if not raw_thumb or not raw_thumb.exists():
+        return False
+    try:
+        subprocess.run(
+            [
+                "ffmpeg", "-y", "-i", str(raw_thumb),
+                "-vf", "scale=300:300:force_original_aspect_ratio=increase,crop=300:300",
+                "-q:v", "4",
+                str(dest_cover),
+            ],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        return dest_cover.exists()
+    except Exception:
+        return False
+
+
+def prune_phantom_melody_notes(song_dir: Path) -> None:
+    lyrics_file = song_dir / "lyrics.json"
+    melody_file = song_dir / "melody.json"
+    if not lyrics_file.exists() or not melody_file.exists():
+        return
+    try:
+        lyrics_raw = json.loads(lyrics_file.read_text(encoding="utf-8"))
+        lines = lyrics_raw.get("lines", []) if isinstance(lyrics_raw, dict) else lyrics_raw
+        melody = json.loads(melody_file.read_text(encoding="utf-8"))
+        if not isinstance(lines, list) or not isinstance(melody, list):
+            return
+
+        windows: list[tuple[float, float]] = []
+        for line in lines:
+            words = line.get("words") or []
+            if words:
+                for w in words:
+                    if w.get("word", "").strip():
+                        windows.append((float(w["start"]) - 0.15, float(w["end"]) + 0.15))
+            elif line.get("text", "").strip():
+                windows.append((float(line["start"]) - 0.15, float(line["end"]) + 0.15))
+
+        if not windows:
+            return
+
+        cleaned = []
+        for n in melody:
+            t0 = float(n.get("time", 0))
+            dur = float(n.get("duration", 0))
+            if dur <= 0.04 or int(n.get("midi", 0)) <= 0:
+                continue
+            t1 = t0 + dur
+            if any(t1 >= w0 and t0 <= w1 for (w0, w1) in windows):
+                cleaned.append(n)
+
+        melody_file.write_text(json.dumps(cleaned, ensure_ascii=False, indent=2), encoding="utf-8")
+    except Exception as exc:
+        print(f"[PRUNE WARN] Falha ao limpar notas fantasmas: {exc}", flush=True)
+
+
+def build_song_zip(song_dir: Path, slug: str) -> Path:
+    audio_path = ensure_compressed_audio(song_dir)
+    zip_path = CACHE_DIR / f"{slug}.zip"
+    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
+        zf.write(song_dir / "lyrics.json", arcname="lyrics.json")
+        zf.write(song_dir / "melody.json", arcname="melody.json")
+        zf.write(song_dir / "meta.json", arcname="meta.json")
+        zf.write(audio_path, arcname="instrumental.ogg")
+        if (song_dir / "cover.jpg").exists():
+            zf.write(song_dir / "cover.jpg", arcname="cover.jpg")
+    return zip_path
+
+
+def read_or_build_meta(
+    song_dir: Path,
+    default_title: Optional[str] = None,
+    requested_by: Optional[str] = None,
+    source: str = "temp",
+) -> dict:
+    meta_file = song_dir / "meta.json"
+    meta = {}
+    if meta_file.exists():
+        try:
+            meta = json.loads(meta_file.read_text(encoding="utf-8"))
+        except Exception:
+            meta = {}
+
+    if default_title and default_title.strip():
+        meta["title"] = default_title.strip()
+    elif not meta.get("title"):
+        meta["title"] = song_dir.name.replace("_", " ").title()
+
+    meta["slug"] = song_dir.name
+    meta["source"] = source
+    meta["has_cover"] = (song_dir / "cover.jpg").exists()
+
+    if requested_by and requested_by.strip():
+        meta["requested_by"] = requested_by.strip()
+    elif not meta.get("requested_by"):
+        meta["requested_by"] = "Sistema" if source == "initial" else "KaraoGO!"
+
+    if not meta.get("language") and (song_dir / "lyrics.json").exists():
+        try:
+            ldata = json.loads((song_dir / "lyrics.json").read_text(encoding="utf-8"))
+            if isinstance(ldata, dict):
+                meta["language"] = ldata.get("language", "")
+        except Exception:
+            pass
+
+    if not meta.get("duration_sec") and (song_dir / "melody.json").exists():
+        try:
+            mdata = json.loads((song_dir / "melody.json").read_text(encoding="utf-8"))
+            if isinstance(mdata, list) and mdata:
+                last = mdata[-1]
+                meta["duration_sec"] = round(float(last.get("time", 0)) + float(last.get("duration", 0)), 1)
+        except Exception:
+            pass
+
+    if not meta.get("created_at"):
+        meta["created_at"] = datetime.now(timezone.utc).isoformat()
+
+    meta_file.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+    return meta
+
+
+def finalize_and_publish_song(
+    job_id: str,
+    slug: str,
+    title: str,
+    duration: float,
+    requested_by: str,
+    raw_jpg: Optional[Path] = None,
+) -> None:
+    update_job(job_id, status="compressing", progress=82, message="Limpando melodia, comprimindo áudio e gerando pacote...")
+
+    produced_dir = LEGACY_OUTPUT_DIR / slug
+    temp_song_dir = TEMP_SONGS_DIR / slug
+    if temp_song_dir.exists():
+        shutil.rmtree(temp_song_dir, ignore_errors=True)
+    if produced_dir.exists():
+        shutil.move(str(produced_dir), str(temp_song_dir))
+    else:
+        temp_song_dir.mkdir(parents=True, exist_ok=True)
+
+    prune_phantom_melody_notes(temp_song_dir)
+    ogg_path = ensure_compressed_audio(temp_song_dir)
+    generate_compact_cover(raw_jpg, temp_song_dir / "cover.jpg")
+
+    meta = read_or_build_meta(temp_song_dir, default_title=title, requested_by=requested_by, source="temp")
+    if duration > 0:
+        meta["duration_sec"] = round(duration, 1)
+        (temp_song_dir / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    for tmp_in in INPUT_DIR.glob(f"{slug}.*"):
+        tmp_in.unlink(missing_ok=True)
+    for heavy_file in ["vocals.wav", "instrumental.wav"]:
+        hf = temp_song_dir / heavy_file
+        if hf.exists() and ogg_path.exists():
+            hf.unlink()
+
+    zip_path = build_song_zip(temp_song_dir, slug)
+    size_mb = round(ogg_path.stat().st_size / (1024 * 1024), 2)
+
+    bundle_url = None
+    audio_url = None
+    cover_url = None
+
+    if supabase_enabled():
+        update_job(job_id, status="uploading_cloud", progress=92, message="Enviando nova música para Supabase Storage...")
+        prefix = f"{SUPABASE_TEMP_PREFIX}/{slug}"
+        bundle_url = sb_upload_file(zip_path, f"{prefix}/bundle.zip", "application/zip")
+        audio_url = sb_upload_file(ogg_path, f"{prefix}/instrumental.ogg", "audio/ogg")
+        sb_upload_file(temp_song_dir / "lyrics.json", f"{prefix}/lyrics.json", "application/json")
+        sb_upload_file(temp_song_dir / "melody.json", f"{prefix}/melody.json", "application/json")
+        sb_upload_file(temp_song_dir / "meta.json", f"{prefix}/meta.json", "application/json")
+        if (temp_song_dir / "cover.jpg").exists():
+            cover_url = sb_upload_file(temp_song_dir / "cover.jpg", f"{prefix}/cover.jpg", "image/jpeg")
+
+        sb_upsert_song({
+            "slug": slug,
+            "title": meta["title"],
+            "requested_by": meta["requested_by"],
+            "language": meta.get("language", ""),
+            "duration_sec": meta.get("duration_sec", 0),
+            "size_mb": size_mb,
+            "source": "temp",
+            "has_cover": (temp_song_dir / "cover.jpg").exists(),
+            "bundle_url": bundle_url,
+            "audio_url": audio_url,
+            "cover_url": cover_url,
+        })
+
+    enforce_temp_storage_limit(protected_slug=slug)
+
+    update_job(
+        job_id,
+        status="completed",
+        progress=100,
+        slug=slug,
+        title=meta["title"],
+        message="Pronta! Já aparece na TV Box para baixar e cantar.",
+    )
+
+
+def _get_cookies_args() -> list[str]:
+    if not YOUTUBE_COOKIES_B64:
+        return []
+    try:
+        cookie_file = Path("/tmp/yt_cookies.txt") if os.name != "nt" else (BASE_DIR / ".yt_cookies.txt")
+        cookie_file.write_bytes(base64.b64decode(YOUTUBE_COOKIES_B64))
+        return ["--cookies", str(cookie_file)]
+    except Exception:
+        return []
+
+
+def run_youtube_pipeline(
+    job_id: str,
+    url: str,
+    custom_slug: Optional[str],
+    custom_title: Optional[str],
+    language: str,
+    requested_by: str,
+) -> None:
+    try:
+        update_job(job_id, status="downloading", progress=10, message="Obtendo metadados, capa e áudio do YouTube...")
+        cookie_args = _get_cookies_args()
+
+        info_proc = subprocess.run(
+            [sys.executable, "-m", "yt_dlp", *cookie_args, "--dump-json", "--no-playlist", url],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        video_info = json.loads(info_proc.stdout.splitlines()[0])
+        title = (custom_title or "").strip() or video_info.get("title", "Musica YouTube")
+        duration = float(video_info.get("duration") or 0)
+        slug = slugify(custom_slug) if custom_slug else slugify(title)
+        update_job(job_id, slug=slug, title=title, progress=22)
+
+        for old_f in INPUT_DIR.glob(f"{slug}.*"):
+            old_f.unlink(missing_ok=True)
+
+        subprocess.run(
+            [
+                sys.executable, "-m", "yt_dlp",
+                *cookie_args,
+                "--no-playlist",
+                "--write-thumbnail",
+                "--convert-thumbnails", "jpg",
+                "-x", "--audio-format", "wav",
+                "--postprocessor-args", "ffmpeg:-ar 44100 -ac 2",
+                "-o", str(INPUT_DIR / f"{slug}.%(ext)s"),
+                url,
+            ],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+
+        raw_wav = INPUT_DIR / f"{slug}.wav"
+        raw_jpg = INPUT_DIR / f"{slug}.jpg"
+        if not raw_wav.exists():
+            raise RuntimeError("yt-dlp não gerou o arquivo WAV esperado.")
+
+        update_job(job_id, status="processing_ai", progress=45, message="Separando vocais, extraindo melodia e alinhando letra...")
+
+        process_script = BASE_DIR / "process_song.py"
+        cmd = [
+            sys.executable,
+            str(process_script),
+            str(raw_wav),
+            language or "auto",
+            "--title",
+            title,
+            "--no-sync-assets",
+        ]
+
+        proc = subprocess.run(cmd, cwd=str(BASE_DIR), capture_output=True, text=True)
+        if proc.returncode != 0:
+            raise RuntimeError(f"Erro no process_song.py: {proc.stderr[-500:]}")
+
+        finalize_and_publish_song(
+            job_id=job_id,
+            slug=slug,
+            title=title,
+            duration=duration,
+            requested_by=requested_by,
+            raw_jpg=raw_jpg,
+        )
+
+    except subprocess.CalledProcessError as exc:
+        err = exc.stderr[-400:] if exc.stderr else str(exc)
+        update_job(job_id, status="failed", error=f"Falha no download/conversão: {err}")
+    except Exception as exc:
+        traceback.print_exc()
+        update_job(job_id, status="failed", error=str(exc))
+
+
+def run_upload_pipeline(
+    job_id: str,
+    uploaded_path: Path,
+    title: str,
+    slug: str,
+    language: str,
+    requested_by: str,
+) -> None:
+    try:
+        update_job(job_id, status="converting", progress=20, message="Convertendo arquivo enviado para WAV 44.1kHz...")
+        raw_wav = INPUT_DIR / f"{slug}.wav"
+        subprocess.run(
+            ["ffmpeg", "-y", "-i", str(uploaded_path), "-ar", "44100", "-ac", "2", str(raw_wav)],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        uploaded_path.unlink(missing_ok=True)
+
+        update_job(job_id, status="processing_ai", progress=45, message="Separando vocais, extraindo melodia e alinhando letra...")
+        process_script = BASE_DIR / "process_song.py"
+        cmd = [
+            sys.executable,
+            str(process_script),
+            str(raw_wav),
+            language or "auto",
+            "--title",
+            title,
+            "--no-sync-assets",
+        ]
+        proc = subprocess.run(cmd, cwd=str(BASE_DIR), capture_output=True, text=True)
+        if proc.returncode != 0:
+            raise RuntimeError(f"Erro no process_song.py: {proc.stderr[-500:]}")
+
+        finalize_and_publish_song(
+            job_id=job_id,
+            slug=slug,
+            title=title,
+            duration=0.0,
+            requested_by=requested_by,
+            raw_jpg=None,
+        )
+    except Exception as exc:
+        traceback.print_exc()
+        update_job(job_id, status="failed", error=str(exc))
+
+
+def _scan_repo_dir(root: Path, source_label: str) -> list[dict]:
+    if not root.exists():
+        return []
+    items = []
+    for item in sorted(root.iterdir(), key=lambda p: p.stat().st_mtime if p.exists() else 0, reverse=True):
+        if not item.is_dir():
+            continue
+        has_lyrics = (item / "lyrics.json").exists()
+        has_melody = (item / "melody.json").exists()
+        has_audio = (item / "instrumental.ogg").exists() or (item / "instrumental.wav").exists()
+        if has_lyrics and has_melody and has_audio:
+            meta = read_or_build_meta(item, source=source_label)
+            audio_file = (item / "instrumental.ogg") if (item / "instrumental.ogg").exists() else (item / "instrumental.wav")
+            size_mb = round(audio_file.stat().st_size / (1024 * 1024), 2)
+            items.append({
+                "slug": item.name,
+                "title": meta.get("title", item.name),
+                "requested_by": meta.get("requested_by", "KaraoGO!"),
+                "language": meta.get("language", ""),
+                "duration_sec": meta.get("duration_sec", 0),
+                "size_mb": size_mb,
+                "source": source_label,
+                "has_cover": (item / "cover.jpg").exists(),
+            })
+    return items
+
+
+# ==============================================================================
+# PORTAL WEB EMBUTIDO (CELULAR / NAVEGADOR)
+# ==============================================================================
+
+PORTAL_HTML = """<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KaraoGO! • Adicionar Músicas Online</title>
+  <style>
+    :root {
+      --bg: #090a18;
+      --card: rgba(20, 17, 50, 0.86);
+      --purple: #9333ea;
+      --pink: #ec4899;
+      --cyan: #38bdf8;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top right, #2e1065, var(--bg) 55%);
+      color: #fff;
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+    }
+    .wrap { width: 100%; max-width: 680px; }
+    .header { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+    .logo {
+      width: 46px; height: 46px; border-radius: 14px;
+      background: linear-gradient(135deg, var(--purple), var(--pink));
+      display: grid; place-items: center; font-size: 22px; font-weight: 900;
+    }
+    h1 { margin: 0; font-size: 24px; }
+    h1 span { color: var(--pink); }
+    .sub { color: #cbd5e1; font-size: 13.5px; margin-top: 2px; }
+    .card {
+      background: var(--card);
+      border: 1px solid rgba(168, 85, 247, 0.35);
+      border-radius: 20px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.4);
+    }
+    label { display: block; font-size: 12.5px; color: #cbd5e1; margin-bottom: 6px; font-weight: 600; }
+    input, select {
+      width: 100%; padding: 12px 14px; border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(9, 10, 24, 0.75); color: #fff; font-size: 14px;
+      margin-bottom: 12px; outline: none;
+    }
+    input:focus, select:focus { border-color: var(--cyan); }
+    .row { display: grid; grid-template-columns: 1fr 140px; gap: 10px; }
+    button {
+      width: 100%; padding: 14px; border: none; border-radius: 14px;
+      background: linear-gradient(90deg, var(--purple), var(--pink));
+      color: #fff; font-size: 15px; font-weight: 800; cursor: pointer;
+    }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-sec {
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid var(--cyan);
+      margin-top: 8px;
+    }
+    .status-box {
+      display: none; margin-top: 14px; padding: 14px; border-radius: 14px;
+      background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.4);
+    }
+    .bar-bg { height: 8px; background: rgba(255,255,255,0.12); border-radius: 99px; overflow: hidden; margin: 8px 0; }
+    .bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--cyan), var(--pink)); transition: width .3s; }
+    .song-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,0.05);
+      margin-bottom: 8px; gap: 10px;
+    }
+    .song-title { font-weight: 700; font-size: 14px; }
+    .song-meta { font-size: 12px; color: #94a3b8; }
+    .badge {
+      padding: 4px 10px; border-radius: 99px; font-size: 11px; font-weight: 700;
+      background: rgba(236, 72, 153, 0.2); color: #f9a8d4; white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div class="logo">🎤</div>
+      <div>
+        <h1>Karao<span>GO!</span> Online</h1>
+        <div class="sub">Envie uma música pelo YouTube ou arquivo para aparecer na TV Box</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <label>Link do YouTube</label>
+      <input id="ytUrl" type="url" placeholder="https://www.youtube.com/watch?v=..." />
+      <div class="row">
+        <div>
+          <label>Título personalizado (opcional)</label>
+          <input id="customTitle" type="text" placeholder="Ex: Evidências - Chitãozinho & Xororó" />
+        </div>
+        <div>
+          <label>Idioma da letra</label>
+          <select id="lang">
+            <option value="auto">Automático</option>
+            <option value="pt">Português</option>
+            <option value="en">Inglês</option>
+            <option value="es">Espanhol</option>
+            <option value="ja">Japonês</option>
+          </select>
+        </div>
+      </div>
+      <button id="btnYt" onclick="sendYoutube()">Processar do YouTube</button>
+
+      <div style="text-align:center;margin:12px 0;color:#94a3b8;font-size:12px;">— ou envie um arquivo MP3 / WAV / OGG —</div>
+      <input id="audioFile" type="file" accept="audio/*" />
+      <button id="btnFile" class="btn-sec" onclick="sendFile()">Enviar Arquivo de Áudio</button>
+
+      <div id="statusBox" class="status-box">
+        <div id="statusTitle" style="font-weight:700;font-size:14px;">Iniciando...</div>
+        <div class="bar-bg"><div id="barFill" class="bar-fill"></div></div>
+        <div id="statusMsg" style="font-size:12.5px;color:#cbd5e1;"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <strong>Músicas Prontas no Servidor</strong>
+        <button class="btn-sec" style="width:auto;padding:6px 12px;margin:0;font-size:12px;" onclick="loadSongs()">Atualizar</button>
+      </div>
+      <div id="songList">Carregando catálogo...</div>
+    </div>
+  </div>
+
+  <script>
+    let pollTimer = null;
+
+    function startPolling(jobId) {
+      const box = document.getElementById('statusBox');
+      const fill = document.getElementById('barFill');
+      const title = document.getElementById('statusTitle');
+      const msg = document.getElementById('statusMsg');
+      box.style.display = 'block';
+
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(async () => {
+        try {
+          const r = await fetch(`/api/jobs/${jobId}`);
+          const j = await r.json();
+          fill.style.width = `${j.progress || 0}%`;
+          title.textContent = `${j.title || 'Processando'} (${j.progress || 0}%)`;
+          msg.textContent = j.error ? `Erro: ${j.error}` : (j.message || j.status);
+
+          if (j.status === 'completed' || j.status === 'failed') {
+            clearInterval(pollTimer);
+            document.getElementById('btnYt').disabled = false;
+            document.getElementById('btnFile').disabled = false;
+            if (j.status === 'completed') loadSongs();
+          }
+        } catch (e) {}
+      }, 2500);
+    }
+
+    async function sendYoutube() {
+      const url = document.getElementById('ytUrl').value.trim();
+      if (!url) return alert('Cole o link do YouTube primeiro.');
+      document.getElementById('btnYt').disabled = true;
+      try {
+        const res = await fetch('/api/process-youtube', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            url,
+            custom_title: document.getElementById('customTitle').value.trim() || null,
+            language: document.getElementById('lang').value
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Falha ao enviar');
+        document.getElementById('ytUrl').value = '';
+        startPolling(data.job_id);
+      } catch (err) {
+        alert(err.message);
+        document.getElementById('btnYt').disabled = false;
+      }
+    }
+
+    async function sendFile() {
+      const fileInput = document.getElementById('audioFile');
+      if (!fileInput.files.length) return alert('Selecione um arquivo de áudio.');
+      document.getElementById('btnFile').disabled = true;
+      try {
+        const fd = new FormData();
+        fd.append('file', fileInput.files[0]);
+        fd.append('custom_title', document.getElementById('customTitle').value.trim());
+        fd.append('language', document.getElementById('lang').value);
+        const res = await fetch('/api/process-upload', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Falha no upload');
+        fileInput.value = '';
+        startPolling(data.job_id);
+      } catch (err) {
+        alert(err.message);
+        document.getElementById('btnFile').disabled = false;
+      }
+    }
+
+    async function loadSongs() {
+      const el = document.getElementById('songList');
+      try {
+        const res = await fetch('/api/songs');
+        const data = await res.json();
+        const songs = data.songs || [];
+        if (!songs.length) {
+          el.innerHTML = '<div class="song-meta">Nenhuma música disponível ainda.</div>';
+          return;
+        }
+        el.innerHTML = songs.map(s => `
+          <div class="song-item">
+            <div>
+              <div class="song-title">${s.title}</div>
+              <div class="song-meta">${s.source === 'initial' ? 'Acervo Inicial' : 'Adicionada'} • ${s.size_mb || 0} MB</div>
+            </div>
+            <span class="badge">Disponível na TV</span>
+          </div>
+        `).join('');
+      } catch (e) {
+        el.innerHTML = '<div class="song-meta">Erro ao carregar catálogo.</div>';
+      }
+    }
+
+    loadSongs();
+  </script>
+</body>
+</html>
+"""
+
+
+# ==============================================================================
+# ROTAS HTTP
+# ==============================================================================
+
+@app.get("/", response_class=HTMLResponse)
+@app.get("/portal", response_class=HTMLResponse)
+def web_portal():
+    return HTMLResponse(content=PORTAL_HTML)
+
+
+@app.get("/health")
+@app.get("/api/health")
+def health_check():
+    return {
+        "status": "ok",
+        "service": "karaogo-bridge-api",
+        "supabase_connected": supabase_enabled(),
+        "initial_prefix": SUPABASE_INITIAL_PREFIX,
+        "temp_prefix": SUPABASE_TEMP_PREFIX,
+    }
+
+
+@app.post("/jobs/youtube", status_code=202)
+@app.post("/api/process-youtube", status_code=200)
+def create_youtube_job(payload: YouTubeJobRequest):
+    signer = (payload.requested_by or "KaraoGO!").strip() or "KaraoGO!"
+    custom_title = (payload.custom_title or "").strip() or None
+    slug_hint = payload.slug or custom_title
+    guessed_slug = slugify(slug_hint) if slug_hint else None
+
+    if guessed_slug:
+        existing_sb = sb_get_temp_song(guessed_slug)
+        existing_initial = find_static_initial_song(guessed_slug)
+        local_exists = any((r / guessed_slug).exists() for r in (TEMP_SONGS_DIR, LEGACY_OUTPUT_DIR))
+        if existing_sb or existing_initial or local_exists:
+            job_id = uuid.uuid4().hex[:12]
+            done_job = {
+                "job_id": job_id,
+                "url": str(payload.url),
+                "slug": guessed_slug,
+                "title": (existing_sb or existing_initial or {}).get("title") or custom_title or guessed_slug,
+                "requested_by": signer,
+                "status": "completed",
+                "progress": 100,
+                "message": "Música já estava pronta no catálogo!",
+                "error": None,
+                "created_at": datetime.now(timezone.utc).isoformat(),
+                "updated_at": datetime.now(timezone.utc).isoformat(),
+            }
+            jobs = load_jobs()
+            jobs[job_id] = done_job
+            save_jobs(jobs)
+            sb_upsert_job(done_job)
+            return done_job
+
+    job_id = uuid.uuid4().hex[:12]
+    jobs = load_jobs()
+    jobs[job_id] = {
+        "job_id": job_id,
+        "url": str(payload.url),
+        "slug": guessed_slug,
+        "title": custom_title,
+        "requested_by": signer,
+        "status": "queued",
+        "progress": 0,
+        "message": "Na fila de processamento...",
+        "error": None,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "updated_at": datetime.now(timezone.utc).isoformat(),
+    }
+    save_jobs(jobs)
+    sb_upsert_job(jobs[job_id])
+
+    executor.submit(
+        run_youtube_pipeline,
+        job_id,
+        str(payload.url),
+        slug_hint,
+        custom_title,
+        payload.language or "auto",
+        signer,
+    )
+    return jobs[job_id]
+
+
+@app.post("/api/process-upload", status_code=200)
+async def create_upload_job(
+    file: UploadFile = File(...),
+    custom_title: str = Form(""),
+    language: str = Form("auto"),
+):
+    raw_name = Path(file.filename or "audio_upload.mp3").stem
+    title = custom_title.strip() or raw_name.replace("_", " ").strip() or "Musica Enviada"
+    slug = slugify(title)
+    job_id = uuid.uuid4().hex[:12]
+
+    ext = Path(file.filename or ".mp3").suffix or ".mp3"
+    saved_upload = INPUT_DIR / f"upload_{job_id}{ext}"
+    with open(saved_upload, "wb") as out:
+        shutil.copyfileobj(file.file, out)
+
+    jobs = load_jobs()
+    jobs[job_id] = {
+        "job_id": job_id,
+        "url": None,
+        "slug": slug,
+        "title": title,
+        "requested_by": "KaraoGO!",
+        "status": "queued",
+        "progress": 5,
+        "message": "Arquivo recebido, aguardando processamento...",
+        "error": None,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "updated_at": datetime.now(timezone.utc).isoformat(),
+    }
+    save_jobs(jobs)
+    sb_upsert_job(jobs[job_id])
+
+    executor.submit(
+        run_upload_pipeline,
+        job_id,
+        saved_upload,
+        title,
+        slug,
+        language or "auto",
+        "KaraoGO!",
+    )
+    return jobs[job_id]
+
+
+@app.get("/jobs/{job_id}")
+@app.get("/api/jobs/{job_id}")
+def get_job_status(job_id: str):
+    jobs = load_jobs()
+    if job_id in jobs:
+        return jobs[job_id]
+    sb_job = sb_get_job(job_id)
+    if sb_job:
+        return sb_job
+    raise HTTPException(status_code=404, detail="Job não encontrado.")
+
+
+@app.get("/api/catalog/initial")
+def list_initial_cloud_songs():
+    return {"songs": load_static_initial_catalog()}
+
+
+@app.get("/api/catalog/temp")
+def list_temp_songs():
+    seen = set()
+    items = []
+    for s in sb_list_temp_songs():
+        slug = s.get("slug")
+        if slug and slug not in seen:
+            items.append({
+                "slug": slug,
+                "title": s.get("title", slug),
+                "requested_by": s.get("requested_by", "KaraoGO!"),
+                "language": s.get("language", ""),
+                "duration_sec": s.get("duration_sec", 0),
+                "size_mb": s.get("size_mb", 0),
+                "source": "temp",
+                "has_cover": bool(s.get("has_cover", False)),
+            })
+            seen.add(slug)
+    for s in _scan_repo_dir(TEMP_SONGS_DIR, "temp"):
+        if s["slug"] not in seen:
+            items.append(s)
+            seen.add(s["slug"])
+    return {"songs": items}
+
+
+@app.get("/songs")
+@app.get("/api/songs")
+def list_all_songs():
+    seen = set()
+    combined = []
+
+    # 1. Novas músicas processadas via URL/upload (Supabase Postgres temp)
+    for s in sb_list_temp_songs():
+        slug = s.get("slug")
+        if slug and slug not in seen:
+            combined.append({
+                "slug": slug,
+                "title": s.get("title", slug),
+                "requested_by": s.get("requested_by", "KaraoGO!"),
+                "language": s.get("language", ""),
+                "duration_sec": s.get("duration_sec", 0),
+                "size_mb": s.get("size_mb", 0),
+                "source": "temp",
+                "has_cover": bool(s.get("has_cover", False)),
+            })
+            seen.add(slug)
+
+    # 2. Catálogo estático inicial (initial/catalog.json)
+    for s in load_static_initial_catalog():
+        if s["slug"] not in seen:
+            combined.append(s)
+            seen.add(s["slug"])
+
+    # 3. Fallback local
+    for root, label in [
+        (TEMP_SONGS_DIR, "temp"),
+        (LEGACY_OUTPUT_DIR, "initial"),
+    ]:
+        for s in _scan_repo_dir(root, label):
+            if s["slug"] not in seen:
+                combined.append(s)
+                seen.add(s["slug"])
+
+    return {"songs": combined}
+
+
+def _find_local_song_dir(slug: str) -> Optional[tuple[Path, str]]:
+    for root, src in [
+        (TEMP_SONGS_DIR, "temp"),
+        (LEGACY_OUTPUT_DIR, "initial"),
+    ]:
+        candidate = root / slug
+        if candidate.exists() and candidate.is_dir():
+            return candidate, src
+    return None
+
+
+@app.get("/songs/{slug}/meta")
+@app.get("/api/songs/{slug}/meta")
+def get_song_meta(slug: str):
+    local = _find_local_song_dir(slug)
+    if local:
+        return read_or_build_meta(local[0], source=local[1])
+    sb_temp = sb_get_temp_song(slug)
+    if sb_temp:
+        return sb_temp
+    initial_item = find_static_initial_song(slug)
+    if initial_item:
+        return initial_item
+    raise HTTPException(status_code=404, detail="Música não encontrada.")
+
+
+@app.get("/songs/{slug}/cover")
+@app.get("/api/songs/{slug}/cover")
+def get_song_cover(slug: str):
+    local = _find_local_song_dir(slug)
+    if local and (local[0] / "cover.jpg").exists():
+        return FileResponse(path=local[0] / "cover.jpg", media_type="image/jpeg")
+    sb_temp = sb_get_temp_song(slug)
+    if sb_temp and sb_temp.get("cover_url"):
+        return RedirectResponse(url=sb_temp["cover_url"])
+    initial_item = find_static_initial_song(slug)
+    if initial_item and initial_item.get("cover_url"):
+        return RedirectResponse(url=initial_item["cover_url"])
+    raise HTTPException(status_code=404, detail="cover.jpg não encontrado.")
+
+
+@app.get("/songs/{slug}/lyrics")
+@app.get("/api/songs/{slug}/lyrics")
+def get_song_lyrics(slug: str):
+    local = _find_local_song_dir(slug)
+    if local and (local[0] / "lyrics.json").exists():
+        return FileResponse(path=local[0] / "lyrics.json", media_type="application/json")
+    if sb_get_temp_song(slug):
+        return RedirectResponse(url=sb_public_url(f"{SUPABASE_TEMP_PREFIX}/{slug}/lyrics.json"))
+    if find_static_initial_song(slug):
+        return RedirectResponse(url=sb_public_url(f"{SUPABASE_INITIAL_PREFIX}/{slug}/lyrics.json"))
+    raise HTTPException(status_code=404, detail="lyrics.json não encontrado.")
+
+
+@app.get("/songs/{slug}/melody")
+@app.get("/api/songs/{slug}/melody")
+def get_song_melody(slug: str):
+    local = _find_local_song_dir(slug)
+    if local and (local[0] / "melody.json").exists():
+        return FileResponse(path=local[0] / "melody.json", media_type="application/json")
+    if sb_get_temp_song(slug):
+        return RedirectResponse(url=sb_public_url(f"{SUPABASE_TEMP_PREFIX}/{slug}/melody.json"))
+    if find_static_initial_song(slug):
+        return RedirectResponse(url=sb_public_url(f"{SUPABASE_INITIAL_PREFIX}/{slug}/melody.json"))
+    raise HTTPException(status_code=404, detail="melody.json não encontrado.")
+
+
+@app.get("/songs/{slug}/audio")
+@app.get("/api/songs/{slug}/audio")
+def get_song_audio(slug: str):
+    local = _find_local_song_dir(slug)
+    if local:
+        try:
+            audio_path = ensure_compressed_audio(local[0])
+            return FileResponse(path=audio_path, media_type="audio/ogg", filename="instrumental.ogg")
+        except FileNotFoundError:
+            pass
+    sb_temp = sb_get_temp_song(slug)
+    if sb_temp and sb_temp.get("audio_url"):
+        return RedirectResponse(url=sb_temp["audio_url"])
+    if find_static_initial_song(slug):
+        return RedirectResponse(url=sb_public_url(f"{SUPABASE_INITIAL_PREFIX}/{slug}/instrumental.ogg"))
+    raise HTTPException(status_code=404, detail="Áudio não encontrado.")
+
+
+@app.get("/songs/{slug}/download")
+@app.get("/api/songs/{slug}/download")
+def download_song_bundle(slug: str):
+    # 1. Cache ou arquivo local
+    cached_zip = CACHE_DIR / f"{slug}.zip"
+    if cached_zip.exists():
+        return FileResponse(path=cached_zip, media_type="application/zip", filename=f"{slug}.zip")
+
+    local = _find_local_song_dir(slug)
+    if local:
+        song_dir, src = local
+        read_or_build_meta(song_dir, source=src)
+        zip_path = build_song_zip(song_dir, slug)
+        return FileResponse(path=zip_path, media_type="application/zip", filename=f"{slug}.zip")
+
+    # 2. Música adicionada via URL/upload (temp no Supabase)
+    sb_temp = sb_get_temp_song(slug)
+    if sb_temp and sb_temp.get("bundle_url"):
+        return RedirectResponse(url=sb_temp["bundle_url"])
+
+    # 3. Música estática do acervo inicial (redireciona direto para o .zip pré-gerado)
+    initial_item = find_static_initial_song(slug)
+    if initial_item and initial_item.get("bundle_url"):
+        return RedirectResponse(url=initial_item["bundle_url"])
+
+    raise HTTPException(status_code=404, detail="Pacote da música não encontrado.")
+
+
+@app.delete("/songs/{slug}")
+@app.delete("/api/songs/{slug}")
+def delete_remote_song(slug: str):
+    for root in (TEMP_SONGS_DIR, LEGACY_OUTPUT_DIR):
+        song_dir = root / slug
+        if song_dir.exists() and song_dir.is_dir():
+            shutil.rmtree(song_dir, ignore_errors=True)
+    zip_path = CACHE_DIR / f"{slug}.zip"
+    if zip_path.exists():
+        zip_path.unlink()
+    sb_delete_temp_song(slug)
+    return {"deleted": slug}
+
+
+if __name__ == "__main__":
+    import uvicorn
+    port = int(os.getenv("PORT", "3000"))
+    uvicorn.run(app, host="0.0.0.0", port=port)
+
+
