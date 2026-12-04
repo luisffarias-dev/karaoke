@@ -1,5 +1,6 @@
-﻿fastapi
+﻿fastapi==0.115.12
 uvicorn
+opentelemetry-api>=1.30.0
 python-multipart
 yt-dlp
 pydantic
