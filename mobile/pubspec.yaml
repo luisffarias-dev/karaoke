@@ -76,6 +76,12 @@ flutter:
     - assets/images/bg_stage.jpeg
     - assets/images/bg_catalog.jpeg
     - assets/songs/07_sidoka/
+    - assets/images/logo-karaogo.png
+    - assets/images/logo-karaogo2.png
+    - assets/images/logo-karaogo.jpeg
+    - assets/images/feedback_high.png
+    - assets/images/feedback_mid.png
+    - assets/images/feedback_low.png
 # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
 

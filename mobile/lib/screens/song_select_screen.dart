@@ -59,20 +59,41 @@ class _SongSelectScreenState extends State<SongSelectScreen>
   final ScrollController _listScrollController = ScrollController();
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _keyboardFocusNode = FocusNode();
+  final FocusNode _searchTextFocusNode = FocusNode();
   final AudioPlayer _lobbyPlayer = AudioPlayer();
 
   late final AnimationController _waveController;
 
   int _navIndex = 0; // 0 = Biblioteca, 1 = Fila
-  int _focusZone = 1; // 0 = Sidebar esquerda, 1 = Lista central, 2 = Acoes direita
+  // 0 = Sidebar esquerda (Menu + Filtros), 1 = Lista central, 2 = Acoes direita, 3 = Busca topo
+  int _focusZone = 1;
+  // Indices da Sidebar:
+  // 0 = Biblioteca, 1 = Fila, 2 = Baixar, 3 = Configuracoes,
+  // 4 = Filtro Genero, 5 = Filtro Pedido por, 6 = Somente Favoritas, 7 = Limpar Filtros
   int _sidebarFocusIndex = 0;
-  int _actionFocusIndex = 0;
-  String _selectedFilter = 'TODOS';
+  // Indices da Coluna Direita (de cima para baixo):
+  // Quando pode excluir: 0 = Favoritar (Estrela), 1 = Lixeira, 2 = Cantar Agora, 3 = Adicionar a Fila
+  // Quando nao pode excluir (demo_track): 0 = Favoritar (Estrela), 1 = Cantar Agora, 2 = Adicionar a Fila
+  int _actionFocusIndex = 2;
+  bool _isEditingSearch = false;
+  bool _isModalOpen = false;
+
+  String _selectedGenre = 'TODOS';
+  String _selectedRequester = 'TODOS';
+  bool _onlyFavorites = false;
   int _selectedIndex = 0;
   final Set<String> _favorites = {};
 
   double _lobbyVolume = 0.45;
   bool _lobbyAudioReady = false;
+
+  /// Altura dinamica de cada linha da lista acompanhando a escala de fonte da tela (celular -> TV 52")
+  double _computeSongRowExtent(KaraogoScale scale) {
+    final titleSize = scale.sp(15.5);
+    final subSize = scale.sp(12.5);
+    final contentHeight = (titleSize * 1.35) + (subSize * 1.35) + 28.0;
+    return math.max(76.0, contentHeight.ceilToDouble());
+  }
 
   @override
   void initState() {
@@ -141,33 +162,71 @@ class _SongSelectScreenState extends State<SongSelectScreen>
     _listScrollController.dispose();
     _searchController.dispose();
     _keyboardFocusNode.dispose();
+    _searchTextFocusNode.dispose();
     super.dispose();
   }
 
-  List<String> get _filterPills {
-    final set = <String>{'TODOS', 'FAVORITAS'};
+  String get _activeStorageLabel {
+    final custom = widget.sdCardPath.trim();
+    if (custom.isEmpty) {
+      return 'Padrão interno do aplicativo';
+    }
+    return custom;
+  }
+
+  bool get _hasActiveFilters =>
+      _selectedGenre != 'TODOS' ||
+      _selectedRequester != 'TODOS' ||
+      _onlyFavorites ||
+      _searchController.text.isNotEmpty;
+
+  int get _maxSidebarIndex => _hasActiveFilters ? 7 : 6;
+
+  List<String> get _availableGenres {
+    final map = <String, String>{};
     for (final s in widget.catalog) {
-      if (s.genre.trim().isNotEmpty && s.genre.trim().toUpperCase() != 'OUTROS') {
-        set.add(s.genre.trim().toUpperCase());
-      }
-      if (s.requestedBy.trim().isNotEmpty) {
-        set.add(s.requestedBy.trim().toUpperCase());
+      final raw = s.genre.trim();
+      if (raw.isNotEmpty) {
+        map.putIfAbsent(raw.toUpperCase(), () => raw);
       }
     }
-    return set.toList();
+    final list = map.values.toList()
+      ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    return ['TODOS', ...list];
+  }
+
+  List<String> get _availableRequesters {
+    final map = <String, String>{};
+    for (final s in widget.catalog) {
+      final raw = s.requestedBy.trim();
+      if (raw.isNotEmpty) {
+        map.putIfAbsent(raw.toUpperCase(), () => raw);
+      }
+    }
+    final list = map.values.toList()
+      ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    return ['TODOS', ...list];
   }
 
   List<SongMetadata> get _filteredSongs {
     final q = _searchController.text.trim().toLowerCase();
+    final genres = _availableGenres;
+    final requesters = _availableRequesters;
+    final safeGenre = genres.contains(_selectedGenre) ? _selectedGenre : 'TODOS';
+    final safeRequester =
+        requesters.contains(_selectedRequester) ? _selectedRequester : 'TODOS';
+
     return widget.catalog.where((song) {
-      if (_selectedFilter == 'FAVORITAS') {
-        if (!_favorites.contains(song.slug)) return false;
-      } else if (_selectedFilter != 'TODOS') {
-        final matchGenre = song.genre.trim().toUpperCase() == _selectedFilter;
-        final matchUser = song.requestedBy.trim().toUpperCase() == _selectedFilter;
-        if (!matchGenre && !matchUser) {
-          return false;
-        }
+      if (_onlyFavorites && !_favorites.contains(song.slug)) {
+        return false;
+      }
+      if (safeGenre != 'TODOS' &&
+          song.genre.trim().toUpperCase() != safeGenre.toUpperCase()) {
+        return false;
+      }
+      if (safeRequester != 'TODOS' &&
+          song.requestedBy.trim().toUpperCase() != safeRequester.toUpperCase()) {
+        return false;
       }
       if (q.isNotEmpty) {
         final matchTitle = song.title.toLowerCase().contains(q);
@@ -177,6 +236,319 @@ class _SongSelectScreenState extends State<SongSelectScreen>
       }
       return true;
     }).toList();
+  }
+
+  void _toggleFavorite(SongMetadata song) {
+    final wasFav = _favorites.contains(song.slug);
+    setState(() {
+      if (wasFav) {
+        _favorites.remove(song.slug);
+      } else {
+        _favorites.add(song.slug);
+      }
+    });
+    _showSnack(
+      wasFav
+          ? '"${song.title}" removida das favoritas.'
+          : '"${song.title}" adicionada às favoritas!',
+    );
+  }
+
+  void _clearAllFilters() {
+    setState(() {
+      _selectedGenre = 'TODOS';
+      _selectedRequester = 'TODOS';
+      _onlyFavorites = false;
+      _searchController.clear();
+      _selectedIndex = 0;
+      if (_sidebarFocusIndex > _maxSidebarIndex) {
+        _sidebarFocusIndex = _maxSidebarIndex;
+      }
+    });
+    _scrollToSelectedCenter(immediate: true);
+  }
+
+  void _enterSearchEditMode() {
+    setState(() {
+      _focusZone = 3;
+      _isEditingSearch = true;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _searchTextFocusNode.requestFocus();
+      }
+    });
+  }
+
+  void _exitSearchEditMode({int nextZone = 3}) {
+    _searchTextFocusNode.unfocus();
+    _keyboardFocusNode.requestFocus();
+    setState(() {
+      _isEditingSearch = false;
+      _focusZone = nextZone;
+    });
+  }
+
+  Future<void> _openFilterPickerDialog({required bool isGenre}) async {
+    if (_isModalOpen) return;
+
+    final items = isGenre ? _availableGenres : _availableRequesters;
+    final current = isGenre ? _selectedGenre : _selectedRequester;
+    final title = isGenre ? 'Selecionar Gênero' : 'Selecionar Quem Pediu';
+    int focusedIdx =
+        items.indexOf(current).clamp(0, math.max(0, items.length - 1));
+    final pickerScroll = ScrollController();
+    final modalScopeNode = FocusScopeNode();
+    final modalKeyNode = FocusNode();
+
+    _keyboardFocusNode.unfocus();
+    setState(() => _isModalOpen = true);
+
+    try {
+      await showDialog<void>(
+        context: context,
+        useRootNavigator: true,
+        barrierDismissible: true,
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setModalState) {
+            final screenSize = MediaQuery.sizeOf(ctx);
+            final dialogWidth =
+                (screenSize.width * 0.85).clamp(280.0, 420.0);
+            final dialogHeight =
+                (screenSize.height * 0.52).clamp(200.0, 340.0);
+
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (ctx.mounted && !modalKeyNode.hasFocus) {
+                modalScopeNode.requestFocus(modalKeyNode);
+              }
+            });
+
+            return FocusScope(
+              node: modalScopeNode,
+              autofocus: true,
+              child: Focus(
+                focusNode: modalKeyNode,
+                autofocus: true,
+                onKeyEvent: (node, event) {
+                  if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+                    return KeyEventResult.handled;
+                  }
+                  final key = event.logicalKey;
+
+                  if (key == LogicalKeyboardKey.escape ||
+                      key == LogicalKeyboardKey.goBack ||
+                      key == LogicalKeyboardKey.browserBack ||
+                      key == LogicalKeyboardKey.backspace) {
+                    if (event is KeyDownEvent) {
+                      Navigator.of(ctx).pop();
+                    }
+                    return KeyEventResult.handled;
+                  }
+
+                  if (key == LogicalKeyboardKey.arrowDown) {
+                    final next = (focusedIdx + 1).clamp(0, items.length);
+                    setModalState(() => focusedIdx = next);
+                    if (next < items.length && pickerScroll.hasClients) {
+                      pickerScroll.jumpTo(
+                        (next * 50.0 - 100.0)
+                            .clamp(0.0, pickerScroll.position.maxScrollExtent),
+                      );
+                    }
+                    return KeyEventResult.handled;
+                  }
+
+                  if (key == LogicalKeyboardKey.arrowUp) {
+                    final prev = (focusedIdx - 1).clamp(0, items.length);
+                    setModalState(() => focusedIdx = prev);
+                    if (prev < items.length && pickerScroll.hasClients) {
+                      pickerScroll.jumpTo(
+                        (prev * 50.0 - 100.0)
+                            .clamp(0.0, pickerScroll.position.maxScrollExtent),
+                      );
+                    }
+                    return KeyEventResult.handled;
+                  }
+
+                  if (key == LogicalKeyboardKey.arrowLeft ||
+                      key == LogicalKeyboardKey.arrowRight) {
+                    return KeyEventResult.handled;
+                  }
+
+                  if (event is KeyDownEvent &&
+                      (key == LogicalKeyboardKey.enter ||
+                          key == LogicalKeyboardKey.select ||
+                          key == LogicalKeyboardKey.numpadEnter ||
+                          key == LogicalKeyboardKey.gameButtonA ||
+                          key == LogicalKeyboardKey.space)) {
+                    if (focusedIdx >= items.length) {
+                      Navigator.of(ctx).pop();
+                      return KeyEventResult.handled;
+                    }
+                    final chosen = items[focusedIdx];
+                    setState(() {
+                      if (isGenre) {
+                        _selectedGenre = chosen;
+                      } else {
+                        _selectedRequester = chosen;
+                      }
+                      _selectedIndex = 0;
+                    });
+                    Navigator.of(ctx).pop();
+                    _scrollToSelectedCenter(immediate: true);
+                    return KeyEventResult.handled;
+                  }
+
+                  return KeyEventResult.handled;
+                },
+                child: AlertDialog(
+                  backgroundColor: const Color(0xFF151034),
+                  insetPadding: const EdgeInsets.symmetric(
+                      horizontal: 20, vertical: 16),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                    side:
+                        const BorderSide(color: Color(0xFFA855F7), width: 1.6),
+                  ),
+                  title: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              color: Colors.white, fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                      ExcludeFocus(
+                        child: IconButton(
+                          onPressed: () => Navigator.of(ctx).pop(),
+                          icon: const Icon(Icons.close_rounded,
+                              color: Colors.white70),
+                        ),
+                      ),
+                    ],
+                  ),
+                  content: SizedBox(
+                    width: dialogWidth,
+                    height: dialogHeight,
+                    child: ListView.separated(
+                      controller: pickerScroll,
+                      itemCount: items.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 6),
+                      itemBuilder: (_, i) {
+                        final opt = items[i];
+                        final isFocused = i == focusedIdx;
+                        final isCurrent = opt == current;
+                        return ExcludeFocus(
+                          child: InkWell(
+                            onTap: () {
+                              setState(() {
+                                if (isGenre) {
+                                  _selectedGenre = opt;
+                                } else {
+                                  _selectedRequester = opt;
+                                }
+                                _selectedIndex = 0;
+                              });
+                              Navigator.of(ctx).pop();
+                              _scrollToSelectedCenter(immediate: true);
+                            },
+                            borderRadius: BorderRadius.circular(12),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 14, vertical: 11),
+                              decoration: BoxDecoration(
+                                color: isFocused
+                                    ? const Color(0xFF9333EA)
+                                        .withValues(alpha: 0.45)
+                                    : Colors.white.withValues(alpha: 0.05),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: isFocused
+                                      ? const Color(0xFF38BDF8)
+                                      : Colors.transparent,
+                                  width: 1.6,
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      opt == 'TODOS' ? 'Todos' : opt,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: isCurrent
+                                            ? const Color(0xFFEC4899)
+                                            : Colors.white,
+                                        fontWeight: isCurrent || isFocused
+                                            ? FontWeight.w700
+                                            : FontWeight.w500,
+                                      ),
+                                    ),
+                                  ),
+                                  if (isCurrent)
+                                    const Icon(Icons.check_rounded,
+                                        color: Color(0xFFEC4899), size: 18),
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  actions: [
+                    ExcludeFocus(
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: () => Navigator.of(ctx).pop(),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.white,
+                            backgroundColor: focusedIdx == items.length
+                                ? const Color(0xFF38BDF8)
+                                    .withValues(alpha: 0.25)
+                                : Colors.white.withValues(alpha: 0.05),
+                            side: BorderSide(
+                              color: focusedIdx == items.length
+                                  ? const Color(0xFF38BDF8)
+                                  : Colors.white.withValues(alpha: 0.25),
+                              width: focusedIdx == items.length ? 2.0 : 1.0,
+                            ),
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14)),
+                          ),
+                          icon: const Icon(Icons.close_rounded, size: 18),
+                          label: const Text('Fechar',
+                              style: TextStyle(fontWeight: FontWeight.w700)),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      );
+    } finally {
+      pickerScroll.dispose();
+      modalKeyNode.dispose();
+      modalScopeNode.dispose();
+      if (mounted) {
+        setState(() {
+          _isModalOpen = false;
+          _focusZone = 0;
+          _sidebarFocusIndex = isGenre ? 4 : 5;
+        });
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _keyboardFocusNode.requestFocus();
+        });
+      }
+    }
   }
 
   void _activateSidebarItem(int index) {
@@ -202,20 +574,91 @@ class _SongSelectScreenState extends State<SongSelectScreen>
       case 3:
         _openSettingsDialog();
         break;
+      case 4:
+        setState(() => _navIndex = 0);
+        _openFilterPickerDialog(isGenre: true);
+        break;
+      case 5:
+        setState(() => _navIndex = 0);
+        _openFilterPickerDialog(isGenre: false);
+        break;
+      case 6:
+        setState(() {
+          _navIndex = 0;
+          _onlyFavorites = !_onlyFavorites;
+          _selectedIndex = 0;
+          if (_sidebarFocusIndex > _maxSidebarIndex) {
+            _sidebarFocusIndex = _maxSidebarIndex;
+          }
+        });
+        _scrollToSelectedCenter(immediate: true);
+        break;
+      case 7:
+        _clearAllFilters();
+        break;
     }
   }
 
   void _activateRightAction(SongMetadata song) {
-    if (_actionFocusIndex == 0) {
-      _pauseLobbyForSinging(song);
-    } else if (_actionFocusIndex == 1) {
-      widget.onEnqueue(song, widget.currentUser);
-      _showSnack('"${song.title}" adicionada à fila!');
-    } else if (_actionFocusIndex == 2 && song.slug != 'demo_track') {
+    final canDelete = song.slug != 'demo_track';
+    final favIdx = 0;
+    final deleteIdx = canDelete ? 1 : -1;
+    final singIdx = canDelete ? 2 : 1;
+    final queueIdx = canDelete ? 3 : 2;
+
+    if (_actionFocusIndex == favIdx) {
+      _toggleFavorite(song);
+    } else if (_actionFocusIndex == deleteIdx) {
       widget.onDeleteSong(song.slug).then((_) {
         _showSnack('Música removida do armazenamento.');
       });
+    } else if (_actionFocusIndex == singIdx) {
+      _pauseLobbyForSinging(song);
+    } else if (_actionFocusIndex == queueIdx) {
+      widget.onEnqueue(song, widget.currentUser);
+      _showSnack('"${song.title}" adicionada à fila!');
     }
+  }
+
+  void _scrollToSelectedCenter({bool immediate = false}) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_listScrollController.hasClients) return;
+
+      final scale = KaraogoScale.of(context);
+      final rowExtent = _computeSongRowExtent(scale);
+      final position = _listScrollController.position;
+      final viewport = position.viewportDimension;
+      final maxScroll = position.maxScrollExtent;
+      if (maxScroll <= 0) return;
+
+      final itemTop = _selectedIndex * rowExtent;
+      final itemCenter = itemTop + (rowExtent * 0.5);
+      final visibleTop = position.pixels;
+
+      final comfortTop = visibleTop + (viewport * 0.25);
+      final comfortBottom = visibleTop + (viewport * 0.75);
+
+      if (!immediate &&
+          itemCenter >= comfortTop &&
+          itemCenter <= comfortBottom) {
+        return;
+      }
+
+      final targetOffset =
+          (itemCenter - (viewport * 0.5)).clamp(0.0, maxScroll);
+
+      if ((targetOffset - position.pixels).abs() < 2.0) return;
+
+      if (immediate) {
+        _listScrollController.jumpTo(targetOffset);
+      } else {
+        _listScrollController.animateTo(
+          targetOffset,
+          duration: const Duration(milliseconds: 240),
+          curve: Curves.easeOutCubic,
+        );
+      }
+    });
   }
 
   void _moveSelection(int delta, int total) {
@@ -223,17 +666,7 @@ class _SongSelectScreenState extends State<SongSelectScreen>
     final next = (_selectedIndex + delta).clamp(0, total - 1);
     if (next == _selectedIndex) return;
     setState(() => _selectedIndex = next);
-    if (_listScrollController.hasClients) {
-      final targetOffset = (next * 66.0 - 120.0).clamp(
-        0.0,
-        _listScrollController.position.maxScrollExtent,
-      );
-      _listScrollController.animateTo(
-        targetOffset,
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOutCubic,
-      );
-    }
+    _scrollToSelectedCenter();
   }
 
   String _formatDuration(double sec) {
@@ -260,13 +693,74 @@ class _SongSelectScreenState extends State<SongSelectScreen>
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(msg, style: const TextStyle(color: Colors.white)),
-        backgroundColor: isError ? const Color(0xFFBE123C) : const Color(0xFF7E22CE),
+        backgroundColor:
+            isError ? const Color(0xFFBE123C) : const Color(0xFF7E22CE),
         behavior: SnackBarBehavior.floating,
       ),
     );
   }
 
-  Widget _defaultCoverThumb(String slug, {double width = 56, double height = 44, double radius = 10}) {
+  /// Logo oficial dos cachorrinhos + nome karaoGo com escala ampla e nitida
+  Widget _buildBrandLogo({
+    required double height,
+    double zoom = 1.15,
+    Alignment alignment = Alignment.center,
+  }) {
+    final scale = KaraogoScale.of(context);
+    return SizedBox(
+      height: height,
+      child: Align(
+        alignment: alignment,
+        child: ClipRect(
+          child: Transform.scale(
+            scale: zoom,
+            child: Image.asset(
+              'assets/images/logo-karaogo2.png',
+              height: height,
+              fit: BoxFit.contain,
+              filterQuality: FilterQuality.high,
+              errorBuilder: (_, __, ___) => Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFF9333EA), Color(0xFFEC4899)],
+                      ),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(Icons.mic_external_on_rounded,
+                        color: Colors.white, size: 18),
+                  ),
+                  const SizedBox(width: 8),
+                  RichText(
+                    text: TextSpan(
+                      style: TextStyle(
+                        fontSize: scale.sp(20),
+                        fontWeight: FontWeight.w800,
+                      ),
+                      children: const [
+                        TextSpan(
+                            text: 'karao',
+                            style: TextStyle(color: Colors.white)),
+                        TextSpan(
+                            text: 'Go',
+                            style: TextStyle(color: Color(0xFFEC4899))),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _defaultCoverThumb(String slug,
+      {double width = 56, double height = 44, double radius = 10}) {
     final accent = _accentForSlug(slug);
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
@@ -286,15 +780,19 @@ class _SongSelectScreenState extends State<SongSelectScreen>
               colors: [accent, const Color(0xFF1E1B4B)],
             ),
           ),
-          child: const Icon(Icons.music_note_rounded, color: Colors.white, size: 22),
+          child: const Icon(Icons.music_note_rounded,
+              color: Colors.white, size: 22),
         ),
       ),
     );
   }
 
   Future<void> _openServerCatalogModal() async {
+    if (_isModalOpen || !mounted) return;
+
     List<RemoteSongInfo> remoteSongs = [];
-    final Set<String> installedSlugs = widget.catalog.map((c) => c.slug).toSet();
+    final Set<String> installedSlugs =
+        widget.catalog.map((c) => c.slug).toSet();
     bool loading = true;
     String? errorMsg;
     String? statusBanner;
@@ -303,15 +801,16 @@ class _SongSelectScreenState extends State<SongSelectScreen>
     int focusArea = 1;
     int focusedRow = 0;
     final modalScrollCtrl = ScrollController();
-
-    if (!mounted) return;
+    final modalScopeNode = FocusScopeNode();
+    final modalFocus = FocusNode();
 
     void scrollToRow(int rowIdx) {
       if (!modalScrollCtrl.hasClients) return;
       const double rowExtent = 72.0;
       final viewport = modalScrollCtrl.position.viewportDimension;
       final maxScroll = modalScrollCtrl.position.maxScrollExtent;
-      final target = ((rowIdx * rowExtent) - (viewport * 0.35)).clamp(0.0, maxScroll);
+      final target =
+          ((rowIdx * rowExtent) - (viewport * 0.35)).clamp(0.0, maxScroll);
       modalScrollCtrl.animateTo(
         target,
         duration: const Duration(milliseconds: 160),
@@ -320,534 +819,800 @@ class _SongSelectScreenState extends State<SongSelectScreen>
     }
 
     bool didInitialFetch = false;
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (ctx, setModalState) {
-            Future<void> loadList() async {
-              setModalState(() {
-                loading = true;
-                errorMsg = null;
-              });
-              try {
-                final list = await widget.repository.fetchRemoteCatalog(widget.serverUrl);
-                if (ctx.mounted) {
-                  setModalState(() {
-                    remoteSongs = list;
-                    loading = false;
-                    focusedRow = 0;
-                    focusArea = list.isNotEmpty ? 1 : 0;
-                  });
+    _keyboardFocusNode.unfocus();
+    setState(() => _isModalOpen = true);
+
+    try {
+      await showDialog<void>(
+        context: context,
+        useRootNavigator: true,
+        builder: (ctx) {
+          return StatefulBuilder(
+            builder: (ctx, setModalState) {
+              final screenSize = MediaQuery.sizeOf(ctx);
+              final isNarrowModal = screenSize.width < 680;
+              final modalWidth =
+                  (screenSize.width * 0.92).clamp(300.0, 880.0);
+              final modalHeight =
+                  (screenSize.height * 0.86).clamp(320.0, 620.0);
+
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (ctx.mounted && !modalFocus.hasFocus) {
+                  modalScopeNode.requestFocus(modalFocus);
                 }
-              } catch (e) {
-                if (ctx.mounted) {
-                  setModalState(() {
-                    loading = false;
-                    focusArea = 0;
-                    final usedUrl = widget.serverUrl.trim().isNotEmpty
-                        ? widget.serverUrl.trim()
-                        : 'http://localhost:3000';
-                    errorMsg = 'Erro em $usedUrl: $e';
-                  });
+              });
+
+              Future<void> loadList() async {
+                setModalState(() {
+                  loading = true;
+                  errorMsg = null;
+                });
+                try {
+                  final list = await widget.repository
+                      .fetchRemoteCatalog(widget.serverUrl);
+                  if (ctx.mounted) {
+                    setModalState(() {
+                      remoteSongs = list;
+                      loading = false;
+                      focusedRow = 0;
+                      focusArea = list.isNotEmpty ? 1 : 0;
+                    });
+                  }
+                } catch (e) {
+                  if (ctx.mounted) {
+                    setModalState(() {
+                      loading = false;
+                      focusArea = 0;
+                      final usedUrl = widget.serverUrl.trim().isNotEmpty
+                          ? widget.serverUrl.trim()
+                          : SongRepository.defaultServerUrl;
+                      errorMsg = 'Erro em $usedUrl: $e';
+                    });
+                  }
                 }
               }
-            }
 
-            if (!didInitialFetch) {
-              didInitialFetch = true;
-              Future.microtask(loadList);
-            }
+              if (!didInitialFetch) {
+                didInitialFetch = true;
+                Future.microtask(loadList);
+              }
 
-            Future<void> triggerDownload(RemoteSongInfo r) async {
-              if (downloadingSlug != null) return;
-              setModalState(() {
-                downloadingSlug = r.slug;
-                statusBanner = 'Baixando "${r.title}"... aguarde.';
-                statusIsError = false;
-              });
-              try {
-                await widget.repository.downloadAndInstallSong(widget.serverUrl, r.slug);
-                await widget.onCatalogRefresh(selectSlug: r.slug);
-                if (ctx.mounted) {
-                  setModalState(() {
-                    downloadingSlug = null;
-                    installedSlugs.add(r.slug);
-                    statusBanner = '"${r.title}" salva no acervo offline!';
-                    statusIsError = false;
-                  });
-                }
-              } catch (e) {
-                if (ctx.mounted) {
-                  setModalState(() {
-                    downloadingSlug = null;
-                    statusBanner = 'Falha ao baixar "${r.title}": $e';
-                    statusIsError = true;
-                  });
+              Future<void> triggerDownload(RemoteSongInfo r) async {
+                if (downloadingSlug != null) return;
+                setModalState(() {
+                  downloadingSlug = r.slug;
+                  statusBanner = 'Baixando "${r.title}"... aguarde.';
+                  statusIsError = false;
+                });
+                try {
+                  await widget.repository
+                      .downloadAndInstallSong(widget.serverUrl, r.slug);
+                  await widget.onCatalogRefresh(selectSlug: r.slug);
+                  if (ctx.mounted) {
+                    setModalState(() {
+                      downloadingSlug = null;
+                      installedSlugs.add(r.slug);
+                      statusBanner =
+                          '"${r.title}" salva em: $_activeStorageLabel';
+                      statusIsError = false;
+                    });
+                  }
+                } catch (e) {
+                  if (ctx.mounted) {
+                    setModalState(() {
+                      downloadingSlug = null;
+                      statusBanner = 'Falha ao baixar "${r.title}": $e';
+                      statusIsError = true;
+                    });
+                  }
                 }
               }
-            }
 
-            final rawBaseClean = widget.serverUrl.trim().isNotEmpty
-                ? widget.serverUrl.trim()
-                : 'http://localhost:3000';
-            final baseClean = rawBaseClean.replaceAll(RegExp(r'/+$'), '');
+              final rawBaseClean = widget.serverUrl.trim().isNotEmpty
+                  ? widget.serverUrl.trim()
+                  : SongRepository.defaultServerUrl;
+              final baseClean = rawBaseClean.replaceAll(RegExp(r'/+$'), '');
 
-            return Focus(
-              autofocus: true,
-              onKeyEvent: (node, event) {
-                if (event is! KeyDownEvent) return KeyEventResult.ignored;
-                final key = event.logicalKey;
-                if (key == LogicalKeyboardKey.escape || key == LogicalKeyboardKey.goBack) {
-                  Navigator.of(ctx).pop();
-                  return KeyEventResult.handled;
-                }
-
-                if (key == LogicalKeyboardKey.arrowDown) {
-                  if (focusArea == 0) {
-                    setModalState(() {
-                      if (remoteSongs.isNotEmpty) {
-                        focusArea = 1;
-                        focusedRow = 0;
-                      } else {
-                        focusArea = 2;
+              return FocusScope(
+                node: modalScopeNode,
+                autofocus: true,
+                child: Focus(
+                  focusNode: modalFocus,
+                  autofocus: true,
+                  onKeyEvent: (node, event) {
+                    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+                      return KeyEventResult.handled;
+                    }
+                    final key = event.logicalKey;
+                    if (key == LogicalKeyboardKey.escape ||
+                        key == LogicalKeyboardKey.goBack ||
+                        key == LogicalKeyboardKey.browserBack ||
+                        key == LogicalKeyboardKey.backspace) {
+                      if (event is KeyDownEvent) {
+                        Navigator.of(ctx).pop();
                       }
-                    });
-                    if (remoteSongs.isNotEmpty) scrollToRow(0);
-                  } else if (focusArea == 1) {
-                    if (focusedRow < remoteSongs.length - 1) {
-                      final next = focusedRow + 1;
-                      setModalState(() => focusedRow = next);
-                      scrollToRow(next);
-                    } else {
-                      setModalState(() => focusArea = 2);
+                      return KeyEventResult.handled;
                     }
-                  }
-                  return KeyEventResult.handled;
-                }
 
-                if (key == LogicalKeyboardKey.arrowUp) {
-                  if (focusArea == 2) {
-                    setModalState(() {
-                      if (remoteSongs.isNotEmpty) {
-                        focusArea = 1;
-                        focusedRow = remoteSongs.length - 1;
-                      } else {
-                        focusArea = 0;
+                    if (key == LogicalKeyboardKey.arrowDown) {
+                      if (focusArea == 0) {
+                        setModalState(() {
+                          if (remoteSongs.isNotEmpty) {
+                            focusArea = 1;
+                            focusedRow = 0;
+                          } else {
+                            focusArea = 2;
+                          }
+                        });
+                        if (remoteSongs.isNotEmpty) scrollToRow(0);
+                      } else if (focusArea == 1) {
+                        if (focusedRow < remoteSongs.length - 1) {
+                          final next = focusedRow + 1;
+                          setModalState(() => focusedRow = next);
+                          scrollToRow(next);
+                        } else {
+                          setModalState(() => focusArea = 2);
+                        }
                       }
-                    });
-                    if (remoteSongs.isNotEmpty) scrollToRow(remoteSongs.length - 1);
-                  } else if (focusArea == 1) {
-                    if (focusedRow > 0) {
-                      final prev = focusedRow - 1;
-                      setModalState(() => focusedRow = prev);
-                      scrollToRow(prev);
-                    } else {
-                      setModalState(() => focusArea = 0);
+                      return KeyEventResult.handled;
                     }
-                  }
-                  return KeyEventResult.handled;
-                }
 
-                if (key == LogicalKeyboardKey.enter ||
-                    key == LogicalKeyboardKey.select ||
-                    key == LogicalKeyboardKey.numpadEnter ||
-                    key == LogicalKeyboardKey.gameButtonA) {
-                  if (focusArea == 0) {
-                    if (!loading) loadList();
-                  } else if (focusArea == 1 && remoteSongs.isNotEmpty) {
-                    final r = remoteSongs[focusedRow];
-                    if (!installedSlugs.contains(r.slug)) {
-                      triggerDownload(r);
+                    if (key == LogicalKeyboardKey.arrowUp) {
+                      if (focusArea == 2) {
+                        setModalState(() {
+                          if (remoteSongs.isNotEmpty) {
+                            focusArea = 1;
+                            focusedRow = remoteSongs.length - 1;
+                          } else {
+                            focusArea = 0;
+                          }
+                        });
+                        if (remoteSongs.isNotEmpty) {
+                          scrollToRow(remoteSongs.length - 1);
+                        }
+                      } else if (focusArea == 1) {
+                        if (focusedRow > 0) {
+                          final prev = focusedRow - 1;
+                          setModalState(() => focusedRow = prev);
+                          scrollToRow(prev);
+                        } else {
+                          setModalState(() => focusArea = 0);
+                        }
+                      }
+                      return KeyEventResult.handled;
                     }
-                  } else if (focusArea == 2) {
-                    Navigator.of(ctx).pop();
-                  }
-                  return KeyEventResult.handled;
-                }
 
-                return KeyEventResult.ignored;
-              },
-              child: Dialog(
-                backgroundColor: Colors.transparent,
-                insetPadding: const EdgeInsets.symmetric(horizontal: 28, vertical: 22),
-                child: Container(
-                  width: 820,
-                  height: 540,
-                  padding: const EdgeInsets.all(22),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [Color(0xFF151034), Color(0xFF0E0B24)],
+                    if (event is KeyDownEvent &&
+                        (key == LogicalKeyboardKey.enter ||
+                            key == LogicalKeyboardKey.select ||
+                            key == LogicalKeyboardKey.numpadEnter ||
+                            key == LogicalKeyboardKey.gameButtonA ||
+                            key == LogicalKeyboardKey.space)) {
+                      if (focusArea == 0) {
+                        if (!loading) loadList();
+                      } else if (focusArea == 1 && remoteSongs.isNotEmpty) {
+                        final r = remoteSongs[focusedRow];
+                        if (!installedSlugs.contains(r.slug)) {
+                          triggerDownload(r);
+                        }
+                      } else if (focusArea == 2) {
+                        Navigator.of(ctx).pop();
+                      }
+                      return KeyEventResult.handled;
+                    }
+
+                    return KeyEventResult.handled;
+                  },
+                  child: Dialog(
+                    backgroundColor: Colors.transparent,
+                    insetPadding: EdgeInsets.symmetric(
+                      horizontal: isNarrowModal ? 12 : 28,
+                      vertical: isNarrowModal ? 12 : 22,
                     ),
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: const Color(0xFFA855F7), width: 1.8),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFF9333EA).withValues(alpha: 0.38),
-                        blurRadius: 28,
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            width: 48,
-                            height: 48,
-                            decoration: const BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: LinearGradient(
-                                colors: [Color(0xFF9333EA), Color(0xFFEC4899)],
-                              ),
-                            ),
-                            child: const Icon(Icons.cloud_download_rounded, color: Colors.white, size: 26),
+                    child: Container(
+                      width: modalWidth,
+                      height: modalHeight,
+                      padding: EdgeInsets.all(isNarrowModal ? 14 : 22),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [Color(0xFF151034), Color(0xFF0E0B24)],
+                        ),
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(
+                            color: const Color(0xFFA855F7), width: 1.8),
+                        boxShadow: [
+                          BoxShadow(
+                            color:
+                                const Color(0xFF9333EA).withValues(alpha: 0.38),
+                            blurRadius: 28,
                           ),
-                          const SizedBox(width: 14),
-                          const Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Baixar do YouTube / Servidor',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 22,
-                                    fontWeight: FontWeight.w800,
+                        ],
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                width: isNarrowModal ? 40 : 48,
+                                height: isNarrowModal ? 40 : 48,
+                                decoration: const BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  gradient: LinearGradient(
+                                    colors: [
+                                      Color(0xFF9333EA),
+                                      Color(0xFFEC4899)
+                                    ],
                                   ),
                                 ),
-                                SizedBox(height: 2),
-                                Text(
-                                  'Selecione uma música para baixar e adicionar ao seu acervo offline.',
-                                  style: TextStyle(color: Colors.white70, fontSize: 13),
-                                ),
-                              ],
-                            ),
-                          ),
-                          IconButton(
-                            onPressed: () => Navigator.of(ctx).pop(),
-                            icon: const Icon(Icons.close_rounded, color: Colors.white70, size: 26),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
-                      Row(
-                        children: [
-                          const Icon(Icons.storage_rounded, color: Color(0xFFA855F7), size: 20),
-                          const SizedBox(width: 8),
-                          const Expanded(
-                            child: Text(
-                              'Disponíveis no Servidor',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w700,
+                                child: Icon(Icons.cloud_download_rounded,
+                                    color: Colors.white,
+                                    size: isNarrowModal ? 22 : 26),
                               ),
-                            ),
-                          ),
-                          OutlinedButton.icon(
-                            onPressed: loading
-                                ? null
-                                : () {
-                                    setModalState(() => focusArea = 0);
-                                    loadList();
-                                  },
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: Colors.white,
-                              backgroundColor: focusArea == 0
-                                  ? const Color(0xFF38BDF8).withValues(alpha: 0.25)
-                                  : null,
-                              side: BorderSide(
-                                color: focusArea == 0
-                                    ? const Color(0xFF38BDF8)
-                                    : Colors.white.withValues(alpha: 0.25),
-                                width: focusArea == 0 ? 2.0 : 1.0,
-                              ),
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                            ),
-                            icon: const Icon(Icons.refresh_rounded, size: 18),
-                            label: const Text('Atualizar', style: TextStyle(fontWeight: FontWeight.w700)),
-                          ),
-                        ],
-                      ),
-                      if (statusBanner != null) ...[
-                        const SizedBox(height: 10),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                          decoration: BoxDecoration(
-                            color: statusIsError
-                                ? const Color(0xFFBE123C).withValues(alpha: 0.28)
-                                : const Color(0xFF10B981).withValues(alpha: 0.22),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: statusIsError
-                                  ? const Color(0xFFF43F5E)
-                                  : const Color(0xFF34D399),
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                statusIsError
-                                    ? Icons.error_outline_rounded
-                                    : Icons.check_circle_outline_rounded,
-                                color: statusIsError
-                                    ? const Color(0xFFFDA4AF)
-                                    : const Color(0xFF6EE7B7),
-                                size: 18,
-                              ),
-                              const SizedBox(width: 8),
+                              const SizedBox(width: 12),
                               Expanded(
-                                child: Text(
-                                  statusBanner!,
-                                  style: const TextStyle(color: Colors.white, fontSize: 12.5),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Baixar do YouTube / Servidor',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: isNarrowModal ? 17 : 22,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      'Destino ativo: $_activeStorageLabel',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                          color: Color(0xFF38BDF8),
+                                          fontSize: 12),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              ExcludeFocus(
+                                child: IconButton(
+                                  onPressed: () => Navigator.of(ctx).pop(),
+                                  icon: const Icon(Icons.close_rounded,
+                                      color: Colors.white70, size: 24),
                                 ),
                               ),
                             ],
                           ),
-                        ),
-                      ],
-                      const SizedBox(height: 12),
-                      Expanded(
-                        child: loading
-                            ? const Center(
-                                child: CircularProgressIndicator(color: Color(0xFFEC4899)),
-                              )
-                            : errorMsg != null
-                                ? Center(
-                                    child: Text(
-                                      errorMsg!,
-                                      textAlign: TextAlign.center,
-                                      style: const TextStyle(color: Colors.white70, fontSize: 14),
+                          const SizedBox(height: 12),
+                          Row(
+                            children: [
+                              const Icon(Icons.storage_rounded,
+                                  color: Color(0xFFA855F7), size: 19),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Disponíveis no Servidor',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: isNarrowModal ? 14 : 16,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              ExcludeFocus(
+                                child: OutlinedButton.icon(
+                                  onPressed: loading
+                                      ? null
+                                      : () {
+                                          setModalState(() => focusArea = 0);
+                                          loadList();
+                                        },
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: Colors.white,
+                                    backgroundColor: focusArea == 0
+                                        ? const Color(0xFF38BDF8)
+                                            .withValues(alpha: 0.25)
+                                        : null,
+                                    side: BorderSide(
+                                      color: focusArea == 0
+                                          ? const Color(0xFF38BDF8)
+                                          : Colors.white
+                                              .withValues(alpha: 0.25),
+                                      width: focusArea == 0 ? 2.0 : 1.0,
                                     ),
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 12, vertical: 8),
+                                    shape: RoundedRectangleBorder(
+                                        borderRadius:
+                                            BorderRadius.circular(20)),
+                                  ),
+                                  icon: const Icon(Icons.refresh_rounded,
+                                      size: 17),
+                                  label: const Text('Atualizar',
+                                      style: TextStyle(
+                                          fontWeight: FontWeight.w700)),
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (statusBanner != null) ...[
+                            const SizedBox(height: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 7),
+                              decoration: BoxDecoration(
+                                color: statusIsError
+                                    ? const Color(0xFFBE123C)
+                                        .withValues(alpha: 0.28)
+                                    : const Color(0xFF10B981)
+                                        .withValues(alpha: 0.22),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: statusIsError
+                                      ? const Color(0xFFF43F5E)
+                                      : const Color(0xFF34D399),
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    statusIsError
+                                        ? Icons.error_outline_rounded
+                                        : Icons.check_circle_outline_rounded,
+                                    color: statusIsError
+                                        ? const Color(0xFFFDA4AF)
+                                        : const Color(0xFF6EE7B7),
+                                    size: 18,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      statusBanner!,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                          color: Colors.white, fontSize: 12),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 10),
+                          Expanded(
+                            child: loading
+                                ? const Center(
+                                    child: CircularProgressIndicator(
+                                        color: Color(0xFFEC4899)),
                                   )
-                                : remoteSongs.isEmpty
-                                    ? const Center(
+                                : errorMsg != null
+                                    ? Center(
                                         child: Text(
-                                          'Nenhuma música disponível no servidor no momento.',
-                                          style: TextStyle(color: Colors.white54, fontSize: 14),
+                                          errorMsg!,
+                                          textAlign: TextAlign.center,
+                                          style: const TextStyle(
+                                              color: Colors.white70,
+                                              fontSize: 14),
                                         ),
                                       )
-                                    : ListView.separated(
-                                        controller: modalScrollCtrl,
-                                        itemCount: remoteSongs.length,
-                                        separatorBuilder: (_, __) => const SizedBox(height: 8),
-                                        itemBuilder: (_, i) {
-                                          final r = remoteSongs[i];
-                                          final installed = installedSlugs.contains(r.slug);
-                                          final isRowFocused = focusArea == 1 && i == focusedRow;
-                                          final isDownloading = downloadingSlug == r.slug;
+                                    : remoteSongs.isEmpty
+                                        ? const Center(
+                                            child: Text(
+                                              'Nenhuma música disponível no servidor no momento.',
+                                              style: TextStyle(
+                                                  color: Colors.white54,
+                                                  fontSize: 14),
+                                            ),
+                                          )
+                                        : ListView.separated(
+                                            controller: modalScrollCtrl,
+                                            itemCount: remoteSongs.length,
+                                            separatorBuilder: (_, __) =>
+                                                const SizedBox(height: 8),
+                                            itemBuilder: (_, i) {
+                                              final r = remoteSongs[i];
+                                              final installed = installedSlugs
+                                                  .contains(r.slug);
+                                              final isRowFocused =
+                                                  focusArea == 1 &&
+                                                      i == focusedRow;
+                                              final isDownloading =
+                                                  downloadingSlug == r.slug;
 
-                                          return InkWell(
-                                            onTap: () => setModalState(() {
-                                              focusArea = 1;
-                                              focusedRow = i;
-                                            }),
-                                            borderRadius: BorderRadius.circular(14),
-                                            child: AnimatedContainer(
-                                              duration: const Duration(milliseconds: 140),
-                                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-                                              decoration: BoxDecoration(
-                                                gradient: isRowFocused
-                                                    ? LinearGradient(
-                                                        colors: [
-                                                          const Color(0xFF9333EA).withValues(alpha: 0.36),
-                                                          const Color(0xFFEC4899).withValues(alpha: 0.16),
-                                                        ],
-                                                      )
-                                                    : null,
-                                                color: isRowFocused
-                                                    ? null
-                                                    : Colors.white.withValues(alpha: 0.04),
-                                                borderRadius: BorderRadius.circular(14),
-                                                border: Border.all(
-                                                  color: isRowFocused
-                                                      ? const Color(0xFF38BDF8)
-                                                      : Colors.white.withValues(alpha: 0.08),
-                                                  width: isRowFocused ? 1.8 : 1.0,
-                                                ),
-                                              ),
-                                              child: Row(
-                                                children: [
-                                                  ClipRRect(
-                                                    borderRadius: BorderRadius.circular(10),
-                                                    child: r.hasCover
-                                                        ? Image.network(
-                                                            '$baseClean/api/songs/${r.slug}/cover',
-                                                            width: 64,
-                                                            height: 46,
-                                                            fit: BoxFit.cover,
-                                                            errorBuilder: (_, __, ___) =>
-                                                                _defaultCoverThumb(r.slug, width: 64, height: 46),
-                                                          )
-                                                        : _defaultCoverThumb(r.slug, width: 64, height: 46),
-                                                  ),
-                                                  const SizedBox(width: 14),
-                                                  Expanded(
-                                                    child: Column(
-                                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                                      children: [
-                                                        Text(
-                                                          r.title,
-                                                          maxLines: 1,
-                                                          overflow: TextOverflow.ellipsis,
-                                                          style: const TextStyle(
-                                                            color: Colors.white,
-                                                            fontSize: 15.5,
-                                                            fontWeight: FontWeight.w700,
-                                                          ),
-                                                        ),
-                                                        const SizedBox(height: 2),
-                                                        Text(
-                                                          '${r.requestedBy} • ${r.genre}',
-                                                          maxLines: 1,
-                                                          overflow: TextOverflow.ellipsis,
-                                                          style: const TextStyle(
-                                                            color: Colors.white60,
-                                                            fontSize: 12.5,
-                                                          ),
-                                                        ),
-                                                      ],
+                                              return ExcludeFocus(
+                                                child: InkWell(
+                                                  onTap: () =>
+                                                      setModalState(() {
+                                                    focusArea = 1;
+                                                    focusedRow = i;
+                                                  }),
+                                                  borderRadius:
+                                                      BorderRadius.circular(14),
+                                                  child: AnimatedContainer(
+                                                    duration: const Duration(
+                                                        milliseconds: 140),
+                                                    padding: const EdgeInsets
+                                                        .symmetric(
+                                                        horizontal: 10,
+                                                        vertical: 8),
+                                                    decoration: BoxDecoration(
+                                                      gradient: isRowFocused
+                                                          ? LinearGradient(
+                                                              colors: [
+                                                                const Color(
+                                                                        0xFF9333EA)
+                                                                    .withValues(
+                                                                        alpha:
+                                                                            0.36),
+                                                                const Color(
+                                                                        0xFFEC4899)
+                                                                    .withValues(
+                                                                        alpha:
+                                                                            0.16),
+                                                              ],
+                                                            )
+                                                          : null,
+                                                      color: isRowFocused
+                                                          ? null
+                                                          : Colors.white
+                                                              .withValues(
+                                                                  alpha: 0.04),
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                              14),
+                                                      border: Border.all(
+                                                        color: isRowFocused
+                                                            ? const Color(
+                                                                0xFF38BDF8)
+                                                            : Colors.white
+                                                                .withValues(
+                                                                    alpha:
+                                                                        0.08),
+                                                        width: isRowFocused
+                                                            ? 1.8
+                                                            : 1.0,
+                                                      ),
                                                     ),
-                                                  ),
-                                                  const SizedBox(width: 12),
-                                                  Row(
-                                                    children: [
-                                                      const Icon(Icons.access_time_rounded,
-                                                          color: Colors.white54, size: 15),
-                                                      const SizedBox(width: 4),
-                                                      Text(
-                                                        _formatDuration(r.durationSec),
-                                                        style: const TextStyle(
-                                                            color: Colors.white70, fontSize: 12.5),
-                                                      ),
-                                                      const SizedBox(width: 12),
-                                                      Text(
-                                                        '${r.sizeMb.toStringAsFixed(2)} MB',
-                                                        style: const TextStyle(
-                                                            color: Colors.white70, fontSize: 12.5),
-                                                      ),
-                                                    ],
-                                                  ),
-                                                  const SizedBox(width: 16),
-                                                  installed
-                                                      ? Container(
-                                                          padding: const EdgeInsets.symmetric(
-                                                              horizontal: 14, vertical: 8),
-                                                          decoration: BoxDecoration(
-                                                            color: Colors.white.withValues(alpha: 0.1),
-                                                            borderRadius: BorderRadius.circular(20),
-                                                          ),
-                                                          child: const Row(
-                                                            mainAxisSize: MainAxisSize.min,
+                                                    child: Row(
+                                                      children: [
+                                                        ClipRRect(
+                                                          borderRadius:
+                                                              BorderRadius
+                                                                  .circular(10),
+                                                          child: r.hasCover
+                                                              ? Image.network(
+                                                                  '$baseClean/api/songs/${r.slug}/cover',
+                                                                  width:
+                                                                      isNarrowModal
+                                                                          ? 48
+                                                                          : 64,
+                                                                  height:
+                                                                      isNarrowModal
+                                                                          ? 40
+                                                                          : 46,
+                                                                  fit: BoxFit
+                                                                      .cover,
+                                                                  errorBuilder: (_,
+                                                                          __,
+                                                                          ___) =>
+                                                                      _defaultCoverThumb(
+                                                                          r.slug,
+                                                                          width: isNarrowModal
+                                                                              ? 48
+                                                                              : 64,
+                                                                          height: isNarrowModal
+                                                                              ? 40
+                                                                              : 46),
+                                                                )
+                                                              : _defaultCoverThumb(
+                                                                  r.slug,
+                                                                  width:
+                                                                      isNarrowModal
+                                                                          ? 48
+                                                                          : 64,
+                                                                  height:
+                                                                      isNarrowModal
+                                                                          ? 40
+                                                                          : 46),
+                                                        ),
+                                                        const SizedBox(
+                                                            width: 10),
+                                                        Expanded(
+                                                          child: Column(
+                                                            crossAxisAlignment:
+                                                                CrossAxisAlignment
+                                                                    .start,
                                                             children: [
-                                                              Icon(Icons.check_rounded,
-                                                                  color: Color(0xFF38BDF8), size: 16),
-                                                              SizedBox(width: 5),
                                                               Text(
-                                                                'Salva',
-                                                                style: TextStyle(
-                                                                    color: Colors.white,
-                                                                    fontSize: 12.5,
-                                                                    fontWeight: FontWeight.w600),
+                                                                r.title,
+                                                                maxLines: 1,
+                                                                overflow:
+                                                                    TextOverflow
+                                                                        .ellipsis,
+                                                                style:
+                                                                    TextStyle(
+                                                                  color: Colors
+                                                                      .white,
+                                                                  fontSize:
+                                                                      isNarrowModal
+                                                                          ? 14
+                                                                          : 15.5,
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .w700,
+                                                                ),
+                                                              ),
+                                                              const SizedBox(
+                                                                  height: 2),
+                                                              Text(
+                                                                isNarrowModal
+                                                                    ? '${r.genre} • ${_formatDuration(r.durationSec)}'
+                                                                    : '${r.requestedBy} • ${r.genre}',
+                                                                maxLines: 1,
+                                                                overflow:
+                                                                    TextOverflow
+                                                                        .ellipsis,
+                                                                style:
+                                                                    const TextStyle(
+                                                                  color: Colors
+                                                                      .white60,
+                                                                  fontSize: 12,
+                                                                ),
                                                               ),
                                                             ],
                                                           ),
-                                                        )
-                                                      : Container(
-                                                          decoration: BoxDecoration(
-                                                            gradient: const LinearGradient(
-                                                              colors: [Color(0xFF9333EA), Color(0xFFEC4899)],
-                                                            ),
-                                                            borderRadius: BorderRadius.circular(20),
-                                                          ),
-                                                          child: ElevatedButton.icon(
-                                                            onPressed: isDownloading
-                                                                ? null
-                                                                : () => triggerDownload(r),
-                                                            style: ElevatedButton.styleFrom(
-                                                              backgroundColor: Colors.transparent,
-                                                              shadowColor: Colors.transparent,
-                                                              foregroundColor: Colors.white,
-                                                              padding: const EdgeInsets.symmetric(
-                                                                  horizontal: 16, vertical: 9),
-                                                              shape: RoundedRectangleBorder(
-                                                                  borderRadius: BorderRadius.circular(20)),
-                                                            ),
-                                                            icon: isDownloading
-                                                                ? const SizedBox(
-                                                                    width: 14,
-                                                                    height: 14,
-                                                                    child: CircularProgressIndicator(
-                                                                        strokeWidth: 2, color: Colors.white),
-                                                                  )
-                                                                : const Icon(Icons.download_rounded, size: 17),
-                                                            label: Text(
-                                                              isDownloading ? 'Baixando...' : 'Baixar',
-                                                              style: const TextStyle(
-                                                                  fontWeight: FontWeight.w700, fontSize: 13),
-                                                            ),
-                                                          ),
                                                         ),
-                                                ],
-                                              ),
-                                            ),
-                                          );
-                                        },
-                                      ),
-                      ),
-                      const SizedBox(height: 14),
-                      Row(
-                        children: [
-                          const Icon(Icons.info_outline_rounded, color: Color(0xFFA855F7), size: 22),
-                          const SizedBox(width: 10),
-                          const Expanded(
-                            child: Text(
-                              'As músicas baixadas ficarão disponíveis offline\npara você cantar a qualquer momento.',
-                              style: TextStyle(color: Colors.white70, fontSize: 12.5, height: 1.3),
-                            ),
+                                                        if (!isNarrowModal) ...[
+                                                          const SizedBox(
+                                                              width: 10),
+                                                          Row(
+                                                            children: [
+                                                              const Icon(
+                                                                  Icons
+                                                                      .access_time_rounded,
+                                                                  color: Colors
+                                                                      .white54,
+                                                                  size: 15),
+                                                              const SizedBox(
+                                                                  width: 4),
+                                                              Text(
+                                                                _formatDuration(
+                                                                    r.durationSec),
+                                                                style: const TextStyle(
+                                                                    color: Colors
+                                                                        .white70,
+                                                                    fontSize:
+                                                                        12.5),
+                                                              ),
+                                                              const SizedBox(
+                                                                  width: 12),
+                                                              Text(
+                                                                '${r.sizeMb.toStringAsFixed(2)} MB',
+                                                                style: const TextStyle(
+                                                                    color: Colors
+                                                                        .white70,
+                                                                    fontSize:
+                                                                        12.5),
+                                                              ),
+                                                            ],
+                                                          ),
+                                                        ],
+                                                        const SizedBox(
+                                                            width: 10),
+                                                        installed
+                                                            ? Container(
+                                                                padding: const EdgeInsets
+                                                                    .symmetric(
+                                                                    horizontal:
+                                                                        12,
+                                                                    vertical:
+                                                                        7),
+                                                                decoration:
+                                                                    BoxDecoration(
+                                                                  color: Colors
+                                                                      .white
+                                                                      .withValues(
+                                                                          alpha:
+                                                                              0.1),
+                                                                  borderRadius:
+                                                                      BorderRadius.circular(
+                                                                          20),
+                                                                ),
+                                                                child:
+                                                                    const Row(
+                                                                  mainAxisSize:
+                                                                      MainAxisSize
+                                                                          .min,
+                                                                  children: [
+                                                                    Icon(
+                                                                        Icons
+                                                                            .check_rounded,
+                                                                        color: Color(
+                                                                            0xFF38BDF8),
+                                                                        size:
+                                                                            16),
+                                                                    SizedBox(
+                                                                        width:
+                                                                            4),
+                                                                    Text(
+                                                                      'Salva',
+                                                                      style: TextStyle(
+                                                                          color: Colors
+                                                                              .white,
+                                                                          fontSize:
+                                                                              12,
+                                                                          fontWeight:
+                                                                              FontWeight.w600),
+                                                                    ),
+                                                                  ],
+                                                                ),
+                                                              )
+                                                            : Container(
+                                                                decoration:
+                                                                    BoxDecoration(
+                                                                  gradient:
+                                                                      const LinearGradient(
+                                                                    colors: [
+                                                                      Color(
+                                                                          0xFF9333EA),
+                                                                      Color(
+                                                                          0xFFEC4899)
+                                                                    ],
+                                                                  ),
+                                                                  borderRadius:
+                                                                      BorderRadius.circular(
+                                                                          20),
+                                                                ),
+                                                                child:
+                                                                    ElevatedButton
+                                                                        .icon(
+                                                                  onPressed: isDownloading
+                                                                      ? null
+                                                                      : () =>
+                                                                          triggerDownload(
+                                                                              r),
+                                                                  style: ElevatedButton
+                                                                      .styleFrom(
+                                                                    backgroundColor:
+                                                                        Colors
+                                                                            .transparent,
+                                                                    shadowColor:
+                                                                        Colors
+                                                                            .transparent,
+                                                                    foregroundColor:
+                                                                        Colors
+                                                                            .white,
+                                                                    padding: EdgeInsets.symmetric(
+                                                                        horizontal: isNarrowModal
+                                                                            ? 12
+                                                                            : 16,
+                                                                        vertical:
+                                                                            8),
+                                                                    shape: RoundedRectangleBorder(
+                                                                        borderRadius:
+                                                                            BorderRadius.circular(20)),
+                                                                  ),
+                                                                  icon: isDownloading
+                                                                      ? const SizedBox(
+                                                                          width:
+                                                                              14,
+                                                                          height:
+                                                                              14,
+                                                                          child: CircularProgressIndicator(
+                                                                              strokeWidth: 2,
+                                                                              color: Colors.white),
+                                                                        )
+                                                                      : const Icon(
+                                                                          Icons
+                                                                              .download_rounded,
+                                                                          size:
+                                                                              16),
+                                                                  label: Text(
+                                                                    isDownloading
+                                                                        ? '...'
+                                                                        : 'Baixar',
+                                                                    style: const TextStyle(
+                                                                        fontWeight: FontWeight
+                                                                            .w700,
+                                                                        fontSize:
+                                                                            12.5),
+                                                                  ),
+                                                                ),
+                                                              ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                ),
+                                              );
+                                            },
+                                          ),
                           ),
-                          OutlinedButton.icon(
-                            onPressed: () => Navigator.of(ctx).pop(),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: Colors.white,
-                              backgroundColor: focusArea == 2
-                                  ? const Color(0xFF38BDF8).withValues(alpha: 0.25)
-                                  : null,
-                              side: BorderSide(
-                                color: focusArea == 2
-                                    ? const Color(0xFF38BDF8)
-                                    : Colors.white.withValues(alpha: 0.3),
-                                width: focusArea == 2 ? 2.0 : 1.0,
+                          const SizedBox(height: 12),
+                          Row(
+                            children: [
+                              const Icon(Icons.folder_open_rounded,
+                                  color: Color(0xFFA855F7), size: 20),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Destino: $_activeStorageLabel',
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                      color: Colors.white70,
+                                      fontSize: 12,
+                                      height: 1.3),
+                                ),
                               ),
-                              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-                            ),
-                            icon: const Icon(Icons.close_rounded, size: 18),
-                            label: const Text('Fechar (Esc)', style: TextStyle(fontWeight: FontWeight.w600)),
+                              const SizedBox(width: 10),
+                              ExcludeFocus(
+                                child: OutlinedButton.icon(
+                                  onPressed: () => Navigator.of(ctx).pop(),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: Colors.white,
+                                    backgroundColor: focusArea == 2
+                                        ? const Color(0xFF38BDF8)
+                                            .withValues(alpha: 0.25)
+                                        : null,
+                                    side: BorderSide(
+                                      color: focusArea == 2
+                                          ? const Color(0xFF38BDF8)
+                                          : Colors.white
+                                              .withValues(alpha: 0.3),
+                                      width: focusArea == 2 ? 2.0 : 1.0,
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 16, vertical: 10),
+                                    shape: RoundedRectangleBorder(
+                                        borderRadius:
+                                            BorderRadius.circular(22)),
+                                  ),
+                                  icon:
+                                      const Icon(Icons.close_rounded, size: 18),
+                                  label: const Text('Fechar',
+                                      style: TextStyle(
+                                          fontWeight: FontWeight.w600)),
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
-            );
-          },
-        );
-      },
-    );
-    modalScrollCtrl.dispose();
+              );
+            },
+          );
+        },
+      );
+    } finally {
+      modalScrollCtrl.dispose();
+      modalFocus.dispose();
+      modalScopeNode.dispose();
+      if (mounted) {
+        setState(() => _isModalOpen = false);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _keyboardFocusNode.requestFocus();
+        });
+      }
+    }
   }
 
   Future<void> _openSettingsDialog() async {
+    if (_isModalOpen) return;
+
     String selectedFolder = widget.sdCardPath;
     double tempLobbyVol = _lobbyVolume;
     int cfgFocus = 0;
+    final modalScopeNode = FocusScopeNode();
+    final modalFocus = FocusNode();
 
     Future<void> pickFolder(StateSetter setModalState) async {
       if (kIsWeb) return;
@@ -856,7 +1621,8 @@ class _SongSelectScreenState extends State<SongSelectScreen>
         dialogTitle: 'Selecione a pasta no MicroSD ou Pendrive',
       );
       if (picked != null && picked.trim().isNotEmpty) {
-        setModalState(() => selectedFolder = picked.trim());
+        final normalized = widget.repository.normalizeStoragePath(picked);
+        setModalState(() => selectedFolder = normalized);
       }
     }
 
@@ -864,7 +1630,7 @@ class _SongSelectScreenState extends State<SongSelectScreen>
       try {
         final effectiveUrl = widget.serverUrl.trim().isNotEmpty
             ? widget.serverUrl.trim()
-            : 'http://localhost:3000';
+            : SongRepository.defaultServerUrl;
         await widget.repository.saveAppConfig(
           serverUrl: effectiveUrl,
           sdPath: selectedFolder,
@@ -879,292 +1645,468 @@ class _SongSelectScreenState extends State<SongSelectScreen>
       }
     }
 
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => Focus(
-          autofocus: true,
-          onKeyEvent: (node, event) {
-            if (event is! KeyDownEvent) return KeyEventResult.ignored;
-            final key = event.logicalKey;
+    _keyboardFocusNode.unfocus();
+    setState(() => _isModalOpen = true);
 
-            if (key == LogicalKeyboardKey.escape || key == LogicalKeyboardKey.goBack) {
-              Navigator.of(ctx).pop();
-              return KeyEventResult.handled;
-            }
-            if (key == LogicalKeyboardKey.arrowDown) {
-              setModalState(() => cfgFocus = (cfgFocus + 1).clamp(0, 3));
-              return KeyEventResult.handled;
-            }
-            if (key == LogicalKeyboardKey.arrowUp) {
-              setModalState(() => cfgFocus = (cfgFocus - 1).clamp(0, 3));
-              return KeyEventResult.handled;
-            }
-            if (key == LogicalKeyboardKey.arrowLeft) {
-              if (cfgFocus == 1) {
-                final next = (tempLobbyVol - 0.05).clamp(0.0, 1.0);
-                setModalState(() => tempLobbyVol = next);
-                _setLobbyVolume(next);
-              } else if (cfgFocus == 3) {
-                setModalState(() => cfgFocus = 2);
+    try {
+      await showDialog<void>(
+        context: context,
+        useRootNavigator: true,
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setModalState) {
+            final dialogW =
+                (MediaQuery.sizeOf(ctx).width * 0.88).clamp(280.0, 520.0);
+
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (ctx.mounted && !modalFocus.hasFocus) {
+                modalScopeNode.requestFocus(modalFocus);
               }
-              return KeyEventResult.handled;
-            }
-            if (key == LogicalKeyboardKey.arrowRight) {
-              if (cfgFocus == 1) {
-                final next = (tempLobbyVol + 0.05).clamp(0.0, 1.0);
-                setModalState(() => tempLobbyVol = next);
-                _setLobbyVolume(next);
-              } else if (cfgFocus == 2) {
-                setModalState(() => cfgFocus = 3);
-              }
-              return KeyEventResult.handled;
-            }
-            if (key == LogicalKeyboardKey.enter ||
-                key == LogicalKeyboardKey.select ||
-                key == LogicalKeyboardKey.numpadEnter ||
-                key == LogicalKeyboardKey.gameButtonA) {
-              if (cfgFocus == 0) {
-                pickFolder(setModalState);
-              } else if (cfgFocus == 1) {
-                final next = tempLobbyVol > 0 ? 0.0 : 0.45;
-                setModalState(() => tempLobbyVol = next);
-                _setLobbyVolume(next);
-              } else if (cfgFocus == 2) {
-                Navigator.of(ctx).pop();
-              } else if (cfgFocus == 3) {
-                saveAndClose(ctx);
-              }
-              return KeyEventResult.handled;
-            }
-            return KeyEventResult.ignored;
-          },
-          child: AlertDialog(
-            backgroundColor: const Color(0xFF141132),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-              side: const BorderSide(color: Color(0xFF9333EA), width: 1.5),
-            ),
-            title: const Row(
-              children: [
-                Icon(Icons.settings_rounded, color: Color(0xFFA855F7)),
-                SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'Configurações KaraoGO!',
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: Colors.white),
+            });
+
+            return FocusScope(
+              node: modalScopeNode,
+              autofocus: true,
+              child: Focus(
+                focusNode: modalFocus,
+                autofocus: true,
+                onKeyEvent: (node, event) {
+                  if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+                    return KeyEventResult.handled;
+                  }
+                  final key = event.logicalKey;
+
+                  if (key == LogicalKeyboardKey.escape ||
+                      key == LogicalKeyboardKey.goBack ||
+                      key == LogicalKeyboardKey.browserBack ||
+                      key == LogicalKeyboardKey.backspace) {
+                    if (event is KeyDownEvent) {
+                      Navigator.of(ctx).pop();
+                    }
+                    return KeyEventResult.handled;
+                  }
+                  if (key == LogicalKeyboardKey.arrowDown) {
+                    setModalState(() => cfgFocus = (cfgFocus + 1).clamp(0, 3));
+                    return KeyEventResult.handled;
+                  }
+                  if (key == LogicalKeyboardKey.arrowUp) {
+                    setModalState(() => cfgFocus = (cfgFocus - 1).clamp(0, 3));
+                    return KeyEventResult.handled;
+                  }
+                  if (key == LogicalKeyboardKey.arrowLeft) {
+                    if (cfgFocus == 1) {
+                      final next = (tempLobbyVol - 0.05).clamp(0.0, 1.0);
+                      setModalState(() => tempLobbyVol = next);
+                      _setLobbyVolume(next);
+                    } else if (cfgFocus == 3) {
+                      setModalState(() => cfgFocus = 2);
+                    }
+                    return KeyEventResult.handled;
+                  }
+                  if (key == LogicalKeyboardKey.arrowRight) {
+                    if (cfgFocus == 1) {
+                      final next = (tempLobbyVol + 0.05).clamp(0.0, 1.0);
+                      setModalState(() => tempLobbyVol = next);
+                      _setLobbyVolume(next);
+                    } else if (cfgFocus == 2) {
+                      setModalState(() => cfgFocus = 3);
+                    }
+                    return KeyEventResult.handled;
+                  }
+                  if (event is KeyDownEvent &&
+                      (key == LogicalKeyboardKey.enter ||
+                          key == LogicalKeyboardKey.select ||
+                          key == LogicalKeyboardKey.numpadEnter ||
+                          key == LogicalKeyboardKey.gameButtonA ||
+                          key == LogicalKeyboardKey.space)) {
+                    if (cfgFocus == 0) {
+                      pickFolder(setModalState);
+                    } else if (cfgFocus == 1) {
+                      final next = tempLobbyVol > 0 ? 0.0 : 0.45;
+                      setModalState(() => tempLobbyVol = next);
+                      _setLobbyVolume(next);
+                    } else if (cfgFocus == 2) {
+                      Navigator.of(ctx).pop();
+                    } else if (cfgFocus == 3) {
+                      saveAndClose(ctx);
+                    }
+                    return KeyEventResult.handled;
+                  }
+                  return KeyEventResult.handled;
+                },
+                child: AlertDialog(
+                  backgroundColor: const Color(0xFF141132),
+                  insetPadding: const EdgeInsets.symmetric(
+                      horizontal: 16, vertical: 16),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                    side:
+                        const BorderSide(color: Color(0xFF9333EA), width: 1.5),
                   ),
-                ),
-              ],
-            ),
-            content: SizedBox(
-              width: 500,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Text(
-                    'Pasta de Músicas (MicroSD / Pendrive / Armazenamento):',
-                    style: TextStyle(color: Colors.white70, fontSize: 12.5, fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: cfgFocus == 0
-                          ? const Color(0xFF38BDF8).withValues(alpha: 0.14)
-                          : Colors.white.withValues(alpha: 0.06),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: cfgFocus == 0
-                            ? const Color(0xFF38BDF8)
-                            : const Color(0xFF38BDF8).withValues(alpha: 0.35),
-                        width: cfgFocus == 0 ? 1.8 : 1.0,
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          selectedFolder.isEmpty
-                              ? 'Padrão interno do aplicativo (nenhum MicroSD selecionado)'
-                              : selectedFolder,
-                          style: const TextStyle(color: Colors.white, fontSize: 12.5),
+                  title: const Row(
+                    children: [
+                      Icon(Icons.settings_rounded, color: Color(0xFFA855F7)),
+                      SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Configurações KaraoGO!',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: Colors.white),
                         ),
-                        const SizedBox(height: 10),
-                        Row(
+                      ),
+                    ],
+                  ),
+                  content: SizedBox(
+                    width: dialogW,
+                    child: SingleChildScrollView(
+                      child: ExcludeFocus(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Expanded(
-                              child: ElevatedButton.icon(
-                                onPressed: kIsWeb
-                                    ? null
-                                    : () {
-                                        setModalState(() => cfgFocus = 0);
-                                        pickFolder(setModalState);
-                                      },
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFF38BDF8),
-                                  foregroundColor: const Color(0xFF090A18),
+                            const Text(
+                              'Repositório de Músicas (MicroSD / Pendrive):',
+                              style: TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600),
+                            ),
+                            const SizedBox(height: 8),
+                            Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: cfgFocus == 0
+                                    ? const Color(0xFF38BDF8)
+                                        .withValues(alpha: 0.14)
+                                    : Colors.white.withValues(alpha: 0.06),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: cfgFocus == 0
+                                      ? const Color(0xFF38BDF8)
+                                      : const Color(0xFF38BDF8)
+                                          .withValues(alpha: 0.35),
+                                  width: cfgFocus == 0 ? 1.8 : 1.0,
                                 ),
-                                icon: const Icon(Icons.folder_open_rounded, size: 18),
-                                label: const Text('Selecionar Pasta', style: TextStyle(fontWeight: FontWeight.bold)),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Text(
+                                    selectedFolder.isEmpty
+                                        ? 'Padrão interno do aplicativo (nenhum MicroSD selecionado)'
+                                        : selectedFolder,
+                                    style: const TextStyle(
+                                        color: Colors.white, fontSize: 12.5),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: ElevatedButton.icon(
+                                          onPressed: kIsWeb
+                                              ? null
+                                              : () {
+                                                  setModalState(
+                                                      () => cfgFocus = 0);
+                                                  pickFolder(setModalState);
+                                                },
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor:
+                                                const Color(0xFF38BDF8),
+                                            foregroundColor:
+                                                const Color(0xFF090A18),
+                                          ),
+                                          icon: const Icon(
+                                              Icons.folder_open_rounded,
+                                              size: 18),
+                                          label: const Text('Selecionar Pasta',
+                                              style: TextStyle(
+                                                  fontWeight: FontWeight.bold)),
+                                        ),
+                                      ),
+                                      if (selectedFolder.isNotEmpty) ...[
+                                        const SizedBox(width: 8),
+                                        IconButton(
+                                          tooltip: 'Limpar seleção',
+                                          icon: const Icon(Icons.clear_rounded,
+                                              color: Colors.white60),
+                                          onPressed: () => setModalState(
+                                              () => selectedFolder = ''),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ],
                               ),
                             ),
-                            if (selectedFolder.isNotEmpty) ...[
-                              const SizedBox(width: 8),
-                              IconButton(
-                                tooltip: 'Limpar seleção',
-                                icon: const Icon(Icons.clear_rounded, color: Colors.white60),
-                                onPressed: () => setModalState(() => selectedFolder = ''),
+                            const SizedBox(height: 16),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 8),
+                              decoration: BoxDecoration(
+                                color: cfgFocus == 1
+                                    ? const Color(0xFF38BDF8)
+                                        .withValues(alpha: 0.14)
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: cfgFocus == 1
+                                      ? const Color(0xFF38BDF8)
+                                      : Colors.transparent,
+                                  width: 1.6,
+                                ),
                               ),
-                            ],
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Row(
+                                    children: [
+                                      IconButton(
+                                        padding: EdgeInsets.zero,
+                                        constraints: const BoxConstraints(),
+                                        icon: Icon(
+                                          tempLobbyVol == 0
+                                              ? Icons.volume_off_rounded
+                                              : Icons.volume_up_rounded,
+                                          color: const Color(0xFFEC4899),
+                                          size: 22,
+                                        ),
+                                        onPressed: () {
+                                          final next =
+                                              tempLobbyVol > 0 ? 0.0 : 0.45;
+                                          setModalState(() {
+                                            cfgFocus = 1;
+                                            tempLobbyVol = next;
+                                          });
+                                          _setLobbyVolume(next);
+                                        },
+                                      ),
+                                      const SizedBox(width: 10),
+                                      const Expanded(
+                                        child: Text(
+                                          'Volume da Música da Tela',
+                                          style: TextStyle(
+                                              color: Colors.white70,
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w600),
+                                        ),
+                                      ),
+                                      Text(
+                                        '${(tempLobbyVol * 100).round()}%',
+                                        style: const TextStyle(
+                                            color: Color(0xFF38BDF8),
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 13),
+                                      ),
+                                    ],
+                                  ),
+                                  Slider(
+                                    value: tempLobbyVol,
+                                    min: 0.0,
+                                    max: 1.0,
+                                    activeColor: const Color(0xFFEC4899),
+                                    inactiveColor: Colors.white12,
+                                    onChanged: (val) {
+                                      setModalState(() {
+                                        cfgFocus = 1;
+                                        tempLobbyVol = val;
+                                      });
+                                      _setLobbyVolume(val);
+                                    },
+                                  ),
+                                ],
+                              ),
+                            ),
                           ],
                         ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: cfgFocus == 1
-                          ? const Color(0xFF38BDF8).withValues(alpha: 0.14)
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: cfgFocus == 1 ? const Color(0xFF38BDF8) : Colors.transparent,
-                        width: 1.6,
                       ),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
-                          children: [
-                            const Icon(Icons.volume_up_rounded, color: Color(0xFFEC4899), size: 20),
-                            const SizedBox(width: 8),
-                            const Expanded(
-                              child: Text(
-                                'Volume da Música (Tela de Seleção)',
-                                style: TextStyle(color: Colors.white70, fontSize: 12.5, fontWeight: FontWeight.w600),
-                              ),
-                            ),
-                            Text(
-                              '${(tempLobbyVol * 100).round()}%',
-                              style: const TextStyle(color: Color(0xFF38BDF8), fontWeight: FontWeight.bold, fontSize: 13),
-                            ),
-                          ],
+                  ),
+                  actions: [
+                    ExcludeFocus(
+                      child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white70,
+                          backgroundColor: cfgFocus == 2
+                              ? const Color(0xFF38BDF8).withValues(alpha: 0.22)
+                              : null,
+                          side: BorderSide(
+                            color: cfgFocus == 2
+                                ? const Color(0xFF38BDF8)
+                                : Colors.transparent,
+                            width: 1.8,
+                          ),
                         ),
-                        Slider(
-                          value: tempLobbyVol,
-                          min: 0.0,
-                          max: 1.0,
-                          activeColor: const Color(0xFFEC4899),
-                          inactiveColor: Colors.white12,
-                          onChanged: (val) {
-                            setModalState(() {
-                              cfgFocus = 1;
-                              tempLobbyVol = val;
-                            });
-                            _setLobbyVolume(val);
-                          },
-                        ),
-                      ],
+                        onPressed: () => Navigator.of(ctx).pop(),
+                        child: const Text('Cancelar'),
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            ),
-            actions: [
-              OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.white70,
-                  backgroundColor: cfgFocus == 2
-                      ? const Color(0xFF38BDF8).withValues(alpha: 0.22)
-                      : null,
-                  side: BorderSide(
-                    color: cfgFocus == 2 ? const Color(0xFF38BDF8) : Colors.transparent,
-                    width: 1.8,
-                  ),
+                    ExcludeFocus(
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          side: BorderSide(
+                            color: cfgFocus == 3
+                                ? const Color(0xFF38BDF8)
+                                : Colors.transparent,
+                            width: 2.2,
+                          ),
+                          backgroundColor: const Color(0xFF9333EA),
+                          foregroundColor: Colors.white,
+                        ),
+                        onPressed: () => saveAndClose(ctx),
+                        child: const Text('Salvar',
+                            style: TextStyle(fontWeight: FontWeight.bold)),
+                      ),
+                    ),
+                  ],
                 ),
-                onPressed: () => Navigator.of(ctx).pop(),
-                child: const Text('Cancelar'),
               ),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  side: BorderSide(
-                    color: cfgFocus == 3 ? const Color(0xFF38BDF8) : Colors.transparent,
-                    width: 2.2,
-                  ),
-                  backgroundColor: const Color(0xFF9333EA),
-                  foregroundColor: Colors.white,
-                ),
-                onPressed: () => saveAndClose(ctx),
-                child: const Text('Salvar', style: TextStyle(fontWeight: FontWeight.bold)),
-              ),
-            ],
-          ),
+            );
+          },
         ),
-      ),
-    );
+      );
+    } finally {
+      modalFocus.dispose();
+      modalScopeNode.dispose();
+      if (mounted) {
+        setState(() => _isModalOpen = false);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _keyboardFocusNode.requestFocus();
+        });
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final songs = _filteredSongs;
-    final safeIdx = songs.isEmpty ? 0 : _selectedIndex.clamp(0, songs.length - 1);
+    final safeIdx =
+        songs.isEmpty ? 0 : _selectedIndex.clamp(0, songs.length - 1);
     final SongMetadata? selectedSong = songs.isNotEmpty ? songs[safeIdx] : null;
 
     return KeyboardListener(
       focusNode: _keyboardFocusNode,
       autofocus: true,
       onKeyEvent: (event) {
-        if (event is! KeyDownEvent) return;
+        if (event is! KeyDownEvent && event is! KeyRepeatEvent) return;
+        if (_isModalOpen || !(ModalRoute.of(context)?.isCurrent ?? true)) {
+          return;
+        }
         final key = event.logicalKey;
 
-        final primaryFocus = FocusManager.instance.primaryFocus;
-        final isTypingInSearch = primaryFocus != null && primaryFocus != _keyboardFocusNode;
-        if (isTypingInSearch) {
-          if (key == LogicalKeyboardKey.arrowDown || key == LogicalKeyboardKey.escape) {
-            _keyboardFocusNode.requestFocus();
+        if (_isEditingSearch || _searchTextFocusNode.hasFocus) {
+          if (key == LogicalKeyboardKey.arrowDown) {
+            _exitSearchEditMode(nextZone: 1);
+            _scrollToSelectedCenter(immediate: true);
+          } else if (key == LogicalKeyboardKey.arrowLeft) {
+            _exitSearchEditMode(nextZone: 0);
+          } else if (key == LogicalKeyboardKey.escape ||
+              key == LogicalKeyboardKey.goBack) {
+            _exitSearchEditMode(nextZone: 1);
+          }
+          return;
+        }
+
+        if (_focusZone == 3) {
+          if (key == LogicalKeyboardKey.arrowDown) {
             setState(() => _focusZone = 1);
+            _scrollToSelectedCenter(immediate: true);
+          } else if (key == LogicalKeyboardKey.arrowLeft ||
+              key == LogicalKeyboardKey.escape ||
+              key == LogicalKeyboardKey.goBack) {
+            setState(() => _focusZone = 0);
+          } else if (key == LogicalKeyboardKey.arrowRight &&
+              selectedSong != null) {
+            setState(() {
+              _focusZone = 2;
+              _actionFocusIndex = selectedSong.slug != 'demo_track' ? 2 : 1;
+            });
+          } else if (event is KeyDownEvent &&
+              (key == LogicalKeyboardKey.enter ||
+                  key == LogicalKeyboardKey.select ||
+                  key == LogicalKeyboardKey.numpadEnter ||
+                  key == LogicalKeyboardKey.gameButtonA)) {
+            _enterSearchEditMode();
           }
           return;
         }
 
         if (key == LogicalKeyboardKey.arrowLeft) {
-          setState(() {
-            if (_focusZone > 0) _focusZone--;
-          });
+          if (_focusZone == 2 &&
+              selectedSong != null &&
+              selectedSong.slug != 'demo_track' &&
+              _actionFocusIndex == 1) {
+            // Na Lixeira (1), Esquerda volta para a Estrela de Favoritos (0)
+            setState(() => _actionFocusIndex = 0);
+          } else {
+            setState(() {
+              if (_focusZone > 0) _focusZone--;
+            });
+          }
         } else if (key == LogicalKeyboardKey.arrowRight) {
-          setState(() {
-            if (_focusZone == 0) {
-              _focusZone = 1;
-            } else if (_focusZone == 1 && selectedSong != null) {
+          if (_focusZone == 0) {
+            setState(() => _focusZone = 1);
+          } else if (_focusZone == 1 && selectedSong != null) {
+            setState(() {
               _focusZone = 2;
-              _actionFocusIndex = 0;
-            }
-          });
+              // Entra focado diretamente em "Cantar Agora"
+              _actionFocusIndex = selectedSong.slug != 'demo_track' ? 2 : 1;
+            });
+          } else if (_focusZone == 2 &&
+              selectedSong != null &&
+              selectedSong.slug != 'demo_track' &&
+              _actionFocusIndex == 0) {
+            // Na Estrela de Favoritos (0), Direita vai para a Lixeira (1)
+            setState(() => _actionFocusIndex = 1);
+          }
         } else if (key == LogicalKeyboardKey.arrowDown) {
           if (_focusZone == 0) {
-            setState(() => _sidebarFocusIndex = (_sidebarFocusIndex + 1).clamp(0, 3));
+            setState(() => _sidebarFocusIndex =
+                (_sidebarFocusIndex + 1).clamp(0, _maxSidebarIndex));
           } else if (_focusZone == 1) {
             if (_navIndex == 0) _moveSelection(1, songs.length);
           } else if (_focusZone == 2 && selectedSong != null) {
-            final maxAct = selectedSong.slug != 'demo_track' ? 2 : 1;
-            setState(() => _actionFocusIndex = (_actionFocusIndex + 1).clamp(0, maxAct));
+            final canDelete = selectedSong.slug != 'demo_track';
+            final maxAct = canDelete ? 3 : 2;
+            setState(() {
+              // Se estiver na Estrela (0) ou na Lixeira (1), desce direto para Cantar Agora
+              if (canDelete &&
+                  (_actionFocusIndex == 0 || _actionFocusIndex == 1)) {
+                _actionFocusIndex = 2;
+              } else {
+                _actionFocusIndex = (_actionFocusIndex + 1).clamp(0, maxAct);
+              }
+            });
           }
         } else if (key == LogicalKeyboardKey.arrowUp) {
           if (_focusZone == 0) {
-            setState(() => _sidebarFocusIndex = (_sidebarFocusIndex - 1).clamp(0, 3));
+            setState(() => _sidebarFocusIndex =
+                (_sidebarFocusIndex - 1).clamp(0, _maxSidebarIndex));
           } else if (_focusZone == 1) {
-            if (_navIndex == 0) _moveSelection(-1, songs.length);
-          } else if (_focusZone == 2) {
-            setState(() => _actionFocusIndex = (_actionFocusIndex - 1).clamp(0, 2));
+            if (_navIndex == 0) {
+              if (safeIdx > 0) {
+                _moveSelection(-1, songs.length);
+              } else {
+                setState(() => _focusZone = 3);
+              }
+            }
+          } else if (_focusZone == 2 && selectedSong != null) {
+            final canDelete = selectedSong.slug != 'demo_track';
+            setState(() {
+              if (canDelete && _actionFocusIndex == 2) {
+                // De Cantar Agora (2), sobe para a Estrela de Favoritos (0)
+                _actionFocusIndex = 0;
+              } else if (canDelete && _actionFocusIndex == 1) {
+                // Da Lixeira (1), sobe fica na Estrela (0)
+                _actionFocusIndex = 0;
+              } else {
+                _actionFocusIndex = (_actionFocusIndex - 1).clamp(0, 3);
+              }
+            });
           }
-        } else if (key == LogicalKeyboardKey.escape ||
-            key == LogicalKeyboardKey.goBack) {
+        } else if (event is KeyDownEvent &&
+            (key == LogicalKeyboardKey.escape ||
+                key == LogicalKeyboardKey.goBack)) {
           if (_navIndex == 1) {
             setState(() {
               _navIndex = 0;
@@ -1175,9 +2117,11 @@ class _SongSelectScreenState extends State<SongSelectScreen>
           } else if (_focusZone == 1) {
             setState(() => _focusZone = 0);
           }
-        } else if (key == LogicalKeyboardKey.enter ||
-            key == LogicalKeyboardKey.select ||
-            key == LogicalKeyboardKey.numpadEnter) {
+        } else if (event is KeyDownEvent &&
+            (key == LogicalKeyboardKey.enter ||
+                key == LogicalKeyboardKey.select ||
+                key == LogicalKeyboardKey.numpadEnter ||
+                key == LogicalKeyboardKey.gameButtonA)) {
           if (_focusZone == 0) {
             _activateSidebarItem(_sidebarFocusIndex);
           } else if (_focusZone == 1 && selectedSong != null && _navIndex == 0) {
@@ -1195,39 +2139,86 @@ class _SongSelectScreenState extends State<SongSelectScreen>
           child: SafeArea(
             child: LayoutBuilder(
               builder: (context, constraints) {
-                final isCompact = constraints.maxWidth < 760;
+                final w = constraints.maxWidth;
+                final h = constraints.maxHeight;
+                // 3 faixas de tela:
+                // 1) Phone portrait (< 640px): 1 coluna + barra compacta
+                // 2) Phone landscape / Tablet (640..1023px): Sidebar + Lista + barra compacta
+                // 3) Desktop / TV 52" (>= 1024px): Sidebar + Lista + Preview direito
+                final isPhonePortrait = w < 640;
+                final showRightCard = w >= 1024 && h >= 440;
+                final outerPad =
+                    isPhonePortrait ? 8.0 : (w >= 1400 ? 22.0 : 14.0);
+                final sidebarWidth = (w * 0.19).clamp(196.0, 310.0);
+
                 return Padding(
-                  padding: EdgeInsets.all(isCompact ? 10 : 18),
-                  child: isCompact
+                  padding: EdgeInsets.all(outerPad),
+                  child: isPhonePortrait
                       ? Column(
                           children: [
+                            _buildMobileTopHeader(),
+                            const SizedBox(height: 8),
                             Expanded(
-                              flex: 6,
                               child: _navIndex == 1
                                   ? _buildQueueCenterView()
-                                  : _buildCenterCatalogView(songs, safeIdx),
+                                  : _buildCenterCatalogView(songs, safeIdx,
+                                      showCompactFilters: true,
+                                      isNarrowList: true),
                             ),
-                            const SizedBox(height: 10),
+                            const SizedBox(height: 8),
                             _buildMobileCompactActionBar(selectedSong),
                           ],
                         )
-                      : Row(
-                          children: [
-                            _buildLeftSidebar(),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              flex: 6,
-                              child: _navIndex == 1
-                                  ? _buildQueueCenterView()
-                                  : _buildCenterCatalogView(songs, safeIdx),
+                      : showRightCard
+                          ? Row(
+                              children: [
+                                SizedBox(
+                                  width: sidebarWidth,
+                                  child: _buildLeftSidebar(
+                                      isShortHeight: h < 560),
+                                ),
+                                const SizedBox(width: 14),
+                                Expanded(
+                                  flex: 6,
+                                  child: _navIndex == 1
+                                      ? _buildQueueCenterView()
+                                      : _buildCenterCatalogView(songs, safeIdx,
+                                          showCompactFilters: false,
+                                          isNarrowList: false),
+                                ),
+                                const SizedBox(width: 16),
+                                Expanded(
+                                  flex: 4,
+                                  child: _buildRightPreviewCard(selectedSong),
+                                ),
+                              ],
+                            )
+                          : Column(
+                              children: [
+                                Expanded(
+                                  child: Row(
+                                    children: [
+                                      SizedBox(
+                                        width: (w * 0.27).clamp(185.0, 240.0),
+                                        child: _buildLeftSidebar(
+                                            isShortHeight: h < 540),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: _navIndex == 1
+                                            ? _buildQueueCenterView()
+                                            : _buildCenterCatalogView(
+                                                songs, safeIdx,
+                                                showCompactFilters: false,
+                                                isNarrowList: w < 820),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                _buildMobileCompactActionBar(selectedSong),
+                              ],
                             ),
-                            const SizedBox(width: 18),
-                            Expanded(
-                              flex: 4,
-                              child: _buildRightPreviewCard(selectedSong),
-                            ),
-                          ],
-                        ),
                 );
               },
             ),
@@ -1237,13 +2228,64 @@ class _SongSelectScreenState extends State<SongSelectScreen>
     );
   }
 
-  Widget _buildLeftSidebar() {
-    final scale = KaraogoScale.of(context);
+  Widget _buildMobileTopHeader() {
     return Container(
-      width: scale.isTv ? 260 : 220,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: const Color(0xFF0C0922).withValues(alpha: 0.62),
+        color: const Color(0xFF0C0922).withValues(alpha: 0.72),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _buildBrandLogo(
+              height: 46,
+              zoom: 1.25,
+              alignment: Alignment.centerLeft,
+            ),
+          ),
+          const SizedBox(width: 8),
+          TextButton.icon(
+            onPressed: () =>
+                setState(() => _navIndex = _navIndex == 0 ? 1 : 0),
+            style: TextButton.styleFrom(
+              foregroundColor: Colors.white,
+              backgroundColor: _navIndex == 1
+                  ? const Color(0xFF9333EA)
+                  : Colors.white.withValues(alpha: 0.08),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            icon: Icon(
+              _navIndex == 1
+                  ? Icons.library_music_rounded
+                  : Icons.queue_music_rounded,
+              size: 16,
+              color: const Color(0xFFEC4899),
+            ),
+            label: Text(
+              _navIndex == 1 ? 'Lista' : 'Fila (${widget.queue.length})',
+              style:
+                  const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLeftSidebar({bool isShortHeight = false}) {
+    final scale = KaraogoScale.of(context);
+    final hasActiveFilters = _hasActiveFilters;
+    final logoHeight = isShortHeight ? 72.0 : (scale.isTv ? 132.0 : 112.0);
+
+    return Container(
+      padding: EdgeInsets.symmetric(
+          horizontal: 12, vertical: isShortHeight ? 8 : 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0C0922).withValues(alpha: 0.66),
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
           color: _focusZone == 0
@@ -1253,151 +2295,178 @@ class _SongSelectScreenState extends State<SongSelectScreen>
         ),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF9333EA), Color(0xFFEC4899)],
+          _buildBrandLogo(
+            height: logoHeight,
+            zoom: 1.24,
+            alignment: Alignment.center,
+          ),
+          SizedBox(height: isShortHeight ? 6 : 10),
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _sidebarButton(
+                    icon: Icons.library_music_rounded,
+                    label: 'Biblioteca',
+                    active: _navIndex == 0,
+                    dpadFocused: _focusZone == 0 && _sidebarFocusIndex == 0,
+                    compact: isShortHeight,
+                    onTap: () => _activateSidebarItem(0),
                   ),
-                  borderRadius: BorderRadius.circular(12),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFFEC4899).withValues(alpha: 0.45),
-                      blurRadius: 12,
-                    ),
-                  ],
-                ),
-                child: const Icon(Icons.mic_external_on_rounded, color: Colors.white, size: 22),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: RichText(
-                    text: TextSpan(
-                      style: TextStyle(fontSize: scale.sp(22), fontWeight: FontWeight.w800, letterSpacing: 0.4),
-                      children: const [
-                        TextSpan(text: 'Karao', style: TextStyle(color: Colors.white)),
-                        TextSpan(text: 'GO!', style: TextStyle(color: Color(0xFFEC4899))),
-                      ],
-                    ),
+                  const SizedBox(height: 5),
+                  _sidebarButton(
+                    icon: Icons.queue_music_rounded,
+                    label: 'Fila (${widget.queue.length})',
+                    active: _navIndex == 1,
+                    dpadFocused: _focusZone == 0 && _sidebarFocusIndex == 1,
+                    compact: isShortHeight,
+                    onTap: () => _activateSidebarItem(1),
                   ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 22),
-          _sidebarButton(
-            icon: Icons.library_music_rounded,
-            label: 'Biblioteca',
-            active: _navIndex == 0,
-            dpadFocused: _focusZone == 0 && _sidebarFocusIndex == 0,
-            onTap: () => _activateSidebarItem(0),
-          ),
-          const SizedBox(height: 8),
-          _sidebarButton(
-            icon: Icons.queue_music_rounded,
-            label: 'Fila (${widget.queue.length})',
-            active: _navIndex == 1,
-            dpadFocused: _focusZone == 0 && _sidebarFocusIndex == 1,
-            onTap: () => _activateSidebarItem(1),
-          ),
-          const SizedBox(height: 8),
-          _sidebarButton(
-            icon: Icons.cloud_download_rounded,
-            label: 'Baixar Músicas',
-            active: false,
-            dpadFocused: _focusZone == 0 && _sidebarFocusIndex == 2,
-            onTap: () => _activateSidebarItem(2),
-          ),
-          const SizedBox(height: 8),
-          _sidebarButton(
-            icon: Icons.folder_special_rounded,
-            label: 'Pasta / Config',
-            active: false,
-            dpadFocused: _focusZone == 0 && _sidebarFocusIndex == 3,
-            onTap: () => _activateSidebarItem(3),
-          ),
-          const Spacer(),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.05),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
-            ),
-            child: Row(
-              children: [
-                InkWell(
-                  onTap: () => _setLobbyVolume(_lobbyVolume > 0 ? 0.0 : 0.45),
-                  child: Icon(
-                    _lobbyVolume == 0 ? Icons.volume_off_rounded : Icons.volume_up_rounded,
-                    color: const Color(0xFF38BDF8),
-                    size: 18,
+                  const SizedBox(height: 5),
+                  _sidebarButton(
+                    icon: Icons.cloud_download_rounded,
+                    label: 'Baixar Músicas',
+                    active: false,
+                    dpadFocused: _focusZone == 0 && _sidebarFocusIndex == 2,
+                    compact: isShortHeight,
+                    onTap: () => _activateSidebarItem(2),
                   ),
-                ),
-                Expanded(
-                  child: SliderTheme(
-                    data: SliderTheme.of(context).copyWith(
-                      trackHeight: 3,
-                      thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
-                      overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
-                    ),
-                    child: Slider(
-                      value: _lobbyVolume,
-                      min: 0.0,
-                      max: 1.0,
-                      activeColor: const Color(0xFFEC4899),
-                      inactiveColor: Colors.white12,
-                      onChanged: _setLobbyVolume,
-                    ),
+                  const SizedBox(height: 5),
+                  _sidebarButton(
+                    icon: Icons.settings_rounded,
+                    label: 'Configurações',
+                    active: false,
+                    dpadFocused: _focusZone == 0 && _sidebarFocusIndex == 3,
+                    compact: isShortHeight,
+                    onTap: () => _activateSidebarItem(3),
                   ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 10),
-          AnimatedBuilder(
-            animation: _waveController,
-            builder: (_, __) {
-              return SizedBox(
-                height: 36,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: List.generate(18, (i) {
-                    final phase = (_waveController.value * 2 * math.pi) + (i * 0.45);
-                    final h = 6.0 + (math.sin(phase).abs() * 26.0);
-                    return Expanded(
-                      child: Container(
-                        margin: const EdgeInsets.symmetric(horizontal: 1.2),
-                        height: h,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(3),
-                          gradient: const LinearGradient(
-                            begin: Alignment.bottomCenter,
-                            end: Alignment.topCenter,
-                            colors: [Color(0xFF7E22CE), Color(0xFF38BDF8)],
-                          ),
+                  SizedBox(height: isShortHeight ? 8 : 12),
+                  Row(
+                    children: [
+                      const Icon(Icons.filter_list_rounded,
+                          size: 13, color: Color(0xFF38BDF8)),
+                      const SizedBox(width: 5),
+                      Text(
+                        'FILTROS',
+                        style: TextStyle(
+                          color: Colors.white54,
+                          fontSize: scale.sp(10.5),
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.0,
                         ),
                       ),
-                    );
-                  }),
-                ),
-              );
-            },
-          ),
-          const SizedBox(height: 6),
-          Center(
-            child: Text(
-              'Cante. Divirta-se.',
-              style: TextStyle(color: Colors.white70, fontSize: scale.sp(12.5), fontWeight: FontWeight.w500),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Container(
+                          height: 1,
+                          color: Colors.white.withValues(alpha: 0.12),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  _sidebarFilterItem(
+                    icon: Icons.category_rounded,
+                    label: 'Gênero',
+                    value: _selectedGenre == 'TODOS' ? 'Todos' : _selectedGenre,
+                    isFilterActive: _selectedGenre != 'TODOS',
+                    dpadFocused: _focusZone == 0 && _sidebarFocusIndex == 4,
+                    showChevron: true,
+                    compact: isShortHeight,
+                    onTap: () => _activateSidebarItem(4),
+                  ),
+                  const SizedBox(height: 5),
+                  _sidebarFilterItem(
+                    icon: Icons.person_rounded,
+                    label: 'Pedido por',
+                    value: _selectedRequester == 'TODOS'
+                        ? 'Todos'
+                        : _selectedRequester,
+                    isFilterActive: _selectedRequester != 'TODOS',
+                    dpadFocused: _focusZone == 0 && _sidebarFocusIndex == 5,
+                    showChevron: true,
+                    compact: isShortHeight,
+                    onTap: () => _activateSidebarItem(5),
+                  ),
+                  const SizedBox(height: 5),
+                  _sidebarFilterItem(
+                    icon: _onlyFavorites
+                        ? Icons.star_rounded
+                        : Icons.star_border_rounded,
+                    label: 'Favoritas',
+                    value: _onlyFavorites ? 'Ativo' : 'Todas',
+                    isFilterActive: _onlyFavorites,
+                    dpadFocused: _focusZone == 0 && _sidebarFocusIndex == 6,
+                    showChevron: false,
+                    compact: isShortHeight,
+                    onTap: () => _activateSidebarItem(6),
+                  ),
+                  if (hasActiveFilters) ...[
+                    const SizedBox(height: 5),
+                    _sidebarFilterItem(
+                      icon: Icons.filter_alt_off_rounded,
+                      label: 'Limpar Filtros',
+                      value: '',
+                      isFilterActive: true,
+                      isClearButton: true,
+                      dpadFocused: _focusZone == 0 && _sidebarFocusIndex == 7,
+                      showChevron: false,
+                      compact: isShortHeight,
+                      onTap: () => _activateSidebarItem(7),
+                    ),
+                  ],
+                ],
+              ),
             ),
           ),
+          if (!isShortHeight) ...[
+            const SizedBox(height: 6),
+            AnimatedBuilder(
+              animation: _waveController,
+              builder: (_, __) {
+                return SizedBox(
+                  height: 22,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: List.generate(18, (i) {
+                      final phase =
+                          (_waveController.value * 2 * math.pi) + (i * 0.45);
+                      final h = 4.0 + (math.sin(phase).abs() * 16.0);
+                      return Expanded(
+                        child: Container(
+                          margin: const EdgeInsets.symmetric(horizontal: 1.2),
+                          height: h,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(3),
+                            gradient: const LinearGradient(
+                              begin: Alignment.bottomCenter,
+                              end: Alignment.topCenter,
+                              colors: [Color(0xFF7E22CE), Color(0xFF38BDF8)],
+                            ),
+                          ),
+                        ),
+                      );
+                    }),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 4),
+            Center(
+              child: Text(
+                '← na lista para filtrar',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    color: Colors.white54,
+                    fontSize: scale.sp(11),
+                    fontWeight: FontWeight.w500),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -1408,301 +2477,631 @@ class _SongSelectScreenState extends State<SongSelectScreen>
     required String label,
     required bool active,
     bool dpadFocused = false,
+    bool compact = false,
     required VoidCallback onTap,
   }) {
     final scale = KaraogoScale.of(context);
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          gradient: active
-              ? const LinearGradient(
-                  colors: [Color(0xFF9333EA), Color(0xFFC026D3)],
-                )
-              : null,
-          color: active
-              ? null
-              : (dpadFocused ? const Color(0xFF38BDF8).withValues(alpha: 0.18) : Colors.transparent),
-          borderRadius: BorderRadius.circular(14),
-          border: dpadFocused
-              ? Border.all(color: const Color(0xFF38BDF8), width: 1.8)
-              : null,
-          boxShadow: active
-              ? [
-                  BoxShadow(
-                    color: const Color(0xFFA855F7).withValues(alpha: 0.45),
-                    blurRadius: 14,
-                    offset: const Offset(0, 4),
+    return ExcludeFocus(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(13),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding:
+              EdgeInsets.symmetric(horizontal: 11, vertical: compact ? 7 : 9),
+          decoration: BoxDecoration(
+            gradient: active
+                ? const LinearGradient(
+                    colors: [Color(0xFF9333EA), Color(0xFFC026D3)],
+                  )
+                : null,
+            color: active
+                ? null
+                : (dpadFocused
+                    ? const Color(0xFF38BDF8).withValues(alpha: 0.18)
+                    : Colors.transparent),
+            borderRadius: BorderRadius.circular(13),
+            border: dpadFocused
+                ? Border.all(color: const Color(0xFF38BDF8), width: 1.8)
+                : null,
+            boxShadow: active
+                ? [
+                    BoxShadow(
+                      color: const Color(0xFFA855F7).withValues(alpha: 0.45),
+                      blurRadius: 14,
+                      offset: const Offset(0, 4),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Row(
+            children: [
+              Icon(icon,
+                  color: active ? Colors.white : Colors.white70, size: 18),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: active ? Colors.white : Colors.white70,
+                    fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                    fontSize: scale.sp(14),
                   ),
-                ]
-              : null,
-        ),
-        child: Row(
-          children: [
-            Icon(icon, color: active ? Colors.white : Colors.white70, size: 20),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: active ? Colors.white : Colors.white70,
-                  fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                  fontSize: scale.sp(15),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildCenterCatalogView(List<SongMetadata> songs, int safeIdx) {
+  Widget _sidebarFilterItem({
+    required IconData icon,
+    required String label,
+    required String value,
+    required bool isFilterActive,
+    required bool dpadFocused,
+    required bool showChevron,
+    bool isClearButton = false,
+    bool compact = false,
+    required VoidCallback onTap,
+  }) {
     final scale = KaraogoScale.of(context);
-    final pills = _filterPills;
+    final borderColor = dpadFocused
+        ? const Color(0xFF38BDF8)
+        : (isClearButton
+            ? const Color(0xFF38BDF8).withValues(alpha: 0.45)
+            : (isFilterActive
+                ? const Color(0xFFEC4899)
+                : Colors.white.withValues(alpha: 0.12)));
+
+    return ExcludeFocus(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 140),
+          padding:
+              EdgeInsets.symmetric(horizontal: 10, vertical: compact ? 6 : 8),
+          decoration: BoxDecoration(
+            color: dpadFocused
+                ? const Color(0xFF38BDF8).withValues(alpha: 0.22)
+                : (isClearButton
+                    ? const Color(0xFF38BDF8).withValues(alpha: 0.10)
+                    : (isFilterActive
+                        ? const Color(0xFF9333EA).withValues(alpha: 0.28)
+                        : Colors.white.withValues(alpha: 0.04))),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: borderColor,
+              width: dpadFocused ? 1.8 : 1.0,
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                icon,
+                size: 16,
+                color: isClearButton
+                    ? const Color(0xFF38BDF8)
+                    : (isFilterActive
+                        ? const Color(0xFFEC4899)
+                        : const Color(0xFFA855F7)),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: isClearButton
+                            ? const Color(0xFF38BDF8)
+                            : Colors.white,
+                        fontSize: scale.sp(12.5),
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    if (value.isNotEmpty)
+                      Text(
+                        value,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: isFilterActive
+                              ? const Color(0xFFF9A8D4)
+                              : Colors.white60,
+                          fontSize: scale.sp(11),
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              if (showChevron)
+                const Icon(Icons.chevron_right_rounded,
+                    color: Color(0xFF38BDF8), size: 17),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFilterChipMobile({
+    required String label,
+    required IconData icon,
+    required bool isActive,
+    required VoidCallback onTap,
+  }) {
+    return ExcludeFocus(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          height: 36,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: BoxDecoration(
+            color: isActive
+                ? const Color(0xFF9333EA).withValues(alpha: 0.45)
+                : const Color(0xFF0C0922).withValues(alpha: 0.72),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: isActive
+                  ? const Color(0xFFEC4899)
+                  : Colors.white.withValues(alpha: 0.16),
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon,
+                  size: 15,
+                  color: isActive
+                      ? const Color(0xFFEC4899)
+                      : const Color(0xFFA855F7)),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCenterCatalogView(
+    List<SongMetadata> songs,
+    int safeIdx, {
+    required bool showCompactFilters,
+    required bool isNarrowList,
+  }) {
+    final scale = KaraogoScale.of(context);
+    final isSearchButtonFocused = _focusZone == 3;
+    final rowExtent = _computeSongRowExtent(scale);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(
-          controller: _searchController,
-          onChanged: (_) => setState(() => _selectedIndex = 0),
-          style: TextStyle(color: Colors.white, fontSize: scale.sp(15)),
-          decoration: InputDecoration(
-            prefixIcon: const Icon(Icons.search_rounded, color: Colors.white60),
-            suffixIcon: _searchController.text.isNotEmpty
-                ? IconButton(
-                    icon: const Icon(Icons.close_rounded, color: Colors.white54, size: 18),
-                    onPressed: () {
-                      _searchController.clear();
-                      setState(() => _selectedIndex = 0);
-                    },
-                  )
-                : null,
-            hintText: 'Pesquisar músicas ou tag...',
-            hintStyle: const TextStyle(color: Colors.white54),
-            filled: true,
-            fillColor: const Color(0xFF0C0922).withValues(alpha: 0.58),
-            contentPadding: const EdgeInsets.symmetric(vertical: 12),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
-              borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.14)),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
-              borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.14)),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: Color(0xFFA855F7), width: 1.5),
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        SizedBox(
-          height: 38,
-          child: ListView.separated(
+        if (showCompactFilters) ...[
+          SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            itemCount: pills.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 8),
-            itemBuilder: (_, i) {
-              final pill = pills[i];
-              final selected = _selectedFilter == pill;
-              return ChoiceChip(
-                label: Text(
-                  pill == 'TODOS' ? 'Todos' : pill,
-                  style: TextStyle(
-                    color: selected ? Colors.white : Colors.white70,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                    fontSize: scale.sp(13),
-                  ),
+            child: Row(
+              children: [
+                _buildFilterChipMobile(
+                  label: _selectedGenre == 'TODOS'
+                      ? 'Gênero: Todos'
+                      : 'Gênero: $_selectedGenre',
+                  icon: Icons.category_rounded,
+                  isActive: _selectedGenre != 'TODOS',
+                  onTap: () => _openFilterPickerDialog(isGenre: true),
                 ),
-                selected: selected,
-                selectedColor: const Color(0xFF9333EA),
-                backgroundColor: const Color(0xFF0C0922).withValues(alpha: 0.6),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20),
-                  side: BorderSide(
-                    color: selected ? const Color(0xFFEC4899) : Colors.white12,
-                  ),
+                const SizedBox(width: 6),
+                _buildFilterChipMobile(
+                  label: _selectedRequester == 'TODOS'
+                      ? 'Pedido: Todos'
+                      : 'Pedido: $_selectedRequester',
+                  icon: Icons.person_rounded,
+                  isActive: _selectedRequester != 'TODOS',
+                  onTap: () => _openFilterPickerDialog(isGenre: false),
                 ),
-                onSelected: (_) => setState(() {
-                  _selectedFilter = pill;
-                  _selectedIndex = 0;
-                }),
-              );
-            },
+                const SizedBox(width: 6),
+                _buildFilterChipMobile(
+                  label: 'Favoritas',
+                  icon: _onlyFavorites
+                      ? Icons.star_rounded
+                      : Icons.star_border_rounded,
+                  isActive: _onlyFavorites,
+                  onTap: () => setState(() {
+                    _onlyFavorites = !_onlyFavorites;
+                    _selectedIndex = 0;
+                  }),
+                ),
+                if (_hasActiveFilters) ...[
+                  const SizedBox(width: 6),
+                  _buildFilterChipMobile(
+                    label: 'Limpar',
+                    icon: Icons.filter_alt_off_rounded,
+                    isActive: true,
+                    onTap: _clearAllFilters,
+                  ),
+                ],
+              ],
+            ),
           ),
+          const SizedBox(height: 8),
+        ],
+        _isEditingSearch
+            ? TextField(
+                controller: _searchController,
+                focusNode: _searchTextFocusNode,
+                onChanged: (_) => setState(() => _selectedIndex = 0),
+                onSubmitted: (_) => _exitSearchEditMode(nextZone: 1),
+                style: TextStyle(color: Colors.white, fontSize: scale.sp(14.5)),
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.search_rounded,
+                      color: Color(0xFF38BDF8), size: 20),
+                  suffixIcon: IconButton(
+                    icon: const Icon(Icons.check_rounded,
+                        color: Color(0xFF38BDF8), size: 20),
+                    onPressed: () => _exitSearchEditMode(nextZone: 1),
+                  ),
+                  hintText: 'Digite o nome da música...',
+                  hintStyle: const TextStyle(color: Colors.white54),
+                  filled: true,
+                  fillColor: const Color(0xFF0C0922).withValues(alpha: 0.78),
+                  contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide:
+                        const BorderSide(color: Color(0xFF38BDF8), width: 1.8),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide:
+                        const BorderSide(color: Color(0xFF38BDF8), width: 1.8),
+                  ),
+                ),
+              )
+            : ExcludeFocus(
+                child: InkWell(
+                  onTap: _enterSearchEditMode,
+                  borderRadius: BorderRadius.circular(14),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 140),
+                    height: 42,
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    decoration: BoxDecoration(
+                      color: isSearchButtonFocused
+                          ? const Color(0xFF38BDF8).withValues(alpha: 0.18)
+                          : const Color(0xFF0C0922).withValues(alpha: 0.58),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: isSearchButtonFocused
+                            ? const Color(0xFF38BDF8)
+                            : Colors.white.withValues(alpha: 0.14),
+                        width: isSearchButtonFocused ? 2.0 : 1.0,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.search_rounded,
+                          color: isSearchButtonFocused
+                              ? const Color(0xFF38BDF8)
+                              : Colors.white60,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            _searchController.text.isEmpty
+                                ? 'Pesquisar por nome (OK para digitar)...'
+                                : _searchController.text,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: _searchController.text.isEmpty
+                                  ? Colors.white54
+                                  : Colors.white,
+                              fontSize: scale.sp(14),
+                            ),
+                          ),
+                        ),
+                        if (_searchController.text.isNotEmpty)
+                          IconButton(
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(),
+                            icon: const Icon(Icons.close_rounded,
+                                color: Colors.white54, size: 18),
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() => _selectedIndex = 0);
+                            },
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            const Icon(Icons.folder_rounded,
+                color: Color(0xFF38BDF8), size: 14),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                'Pasta ativa: $_activeStorageLabel',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: Colors.white60,
+                  fontSize: scale.sp(11.5),
+                ),
+              ),
+            ),
+            if (_hasActiveFilters)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEC4899).withValues(alpha: 0.22),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                      color: const Color(0xFFEC4899).withValues(alpha: 0.5)),
+                ),
+                child: Text(
+                  '${songs.length} encontrada(s)',
+                  style: TextStyle(
+                    color: const Color(0xFFF9A8D4),
+                    fontSize: scale.sp(11),
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+          ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         Expanded(
           child: songs.isEmpty
               ? Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.music_off_rounded, color: Colors.white38, size: 48),
-                      const SizedBox(height: 10),
-                      const Text(
-                        'Nenhuma música encontrada nesta pasta.',
-                        style: TextStyle(color: Colors.white70),
-                      ),
-                      const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 10,
-                        children: [
-                          ElevatedButton.icon(
-                            onPressed: _openServerCatalogModal,
-                            style: ElevatedButton.styleFrom(
-                              side: const BorderSide(color: Color(0xFF38BDF8), width: 1.2),
-                              backgroundColor: const Color(0xFF9333EA),
-                              foregroundColor: Colors.white,
-                            ),
-                            icon: const Icon(Icons.cloud_download_rounded),
-                            label: const Text('Baixar Músicas'),
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.music_off_rounded,
+                            color: Colors.white38, size: 44),
+                        const SizedBox(height: 8),
+                        const Text(
+                          'Nenhuma música encontrada para este filtro ou pasta.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: Colors.white70),
+                        ),
+                        const SizedBox(height: 12),
+                        ExcludeFocus(
+                          child: Wrap(
+                            alignment: WrapAlignment.center,
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              if (_hasActiveFilters)
+                                ElevatedButton.icon(
+                                  onPressed: _clearAllFilters,
+                                  style: ElevatedButton.styleFrom(
+                                    side: const BorderSide(
+                                        color: Color(0xFF38BDF8), width: 1.2),
+                                    backgroundColor: const Color(0xFF9333EA),
+                                    foregroundColor: Colors.white,
+                                  ),
+                                  icon:
+                                      const Icon(Icons.filter_alt_off_rounded),
+                                  label: const Text('Limpar Filtros'),
+                                ),
+                              ElevatedButton.icon(
+                                onPressed: _openServerCatalogModal,
+                                style: ElevatedButton.styleFrom(
+                                  side: const BorderSide(
+                                      color: Color(0xFF38BDF8), width: 1.2),
+                                  backgroundColor: const Color(0xFF9333EA),
+                                  foregroundColor: Colors.white,
+                                ),
+                                icon: const Icon(Icons.cloud_download_rounded),
+                                label: const Text('Baixar Músicas'),
+                              ),
+                              OutlinedButton.icon(
+                                onPressed: _openSettingsDialog,
+                                icon: const Icon(Icons.folder_open_rounded),
+                                label: const Text('Escolher Pasta SD',
+                                    style: TextStyle(color: Colors.white)),
+                              ),
+                            ],
                           ),
-                          OutlinedButton.icon(
-                            onPressed: _openSettingsDialog,
-                            icon: const Icon(Icons.folder_open_rounded),
-                            label: const Text('Escolher Pasta SD', style: TextStyle(color: Colors.white)),
-                          ),
-                        ],
-                      ),
-                    ],
+                        ),
+                      ],
+                    ),
                   ),
                 )
-              : ListView.separated(
+              : ListView.builder(
                   controller: _listScrollController,
                   itemCount: songs.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  itemExtent: rowExtent,
                   itemBuilder: (_, idx) {
                     final song = songs[idx];
                     final isSelected = idx == safeIdx;
                     final isFav = _favorites.contains(song.slug);
                     final bars = 3 + (song.slug.hashCode.abs() % 6);
 
-                    return InkWell(
-                      onTap: () => setState(() => _selectedIndex = idx),
-                      onDoubleTap: () => _pauseLobbyForSinging(song),
-                      borderRadius: BorderRadius.circular(14),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 140),
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                        decoration: BoxDecoration(
-                          gradient: isSelected
-                              ? LinearGradient(
-                                  colors: [
-                                    const Color(0xFF9333EA).withValues(alpha: 0.52),
-                                    const Color(0xFFEC4899).withValues(alpha: 0.28),
-                                  ],
-                                )
-                              : null,
-                          color: isSelected ? null : const Color(0xFF0E0B26).withValues(alpha: 0.62),
+                    return ExcludeFocus(
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 7),
+                        child: InkWell(
+                          key: ValueKey(song.slug),
+                          onTap: () {
+                            setState(() {
+                              _focusZone = 1;
+                              _selectedIndex = idx;
+                            });
+                            _scrollToSelectedCenter();
+                          },
+                          onDoubleTap: () => _pauseLobbyForSinging(song),
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: isSelected
-                                ? const Color(0xFFEC4899)
-                                : Colors.white.withValues(alpha: 0.08),
-                            width: isSelected ? 1.6 : 1.0,
-                          ),
-                          boxShadow: isSelected
-                              ? [
-                                  BoxShadow(
-                                    color: const Color(0xFFEC4899).withValues(alpha: 0.32),
-                                    blurRadius: 14,
-                                  ),
-                                ]
-                              : null,
-                        ),
-                        child: Row(
-                          children: [
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(10),
-                              child: (!kIsWeb && song.coverPath != null)
-                                  ? Image.file(
-                                      File(song.coverPath!),
-                                      width: 44,
-                                      height: 44,
-                                      cacheWidth: 150,
-                                      fit: BoxFit.cover,
-                                      errorBuilder: (_, __, ___) =>
-                                          _defaultCoverThumb(song.slug, width: 44, height: 44),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 140),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 5),
+                            decoration: BoxDecoration(
+                              gradient: isSelected
+                                  ? LinearGradient(
+                                      colors: [
+                                        const Color(0xFF9333EA)
+                                            .withValues(alpha: 0.52),
+                                        const Color(0xFFEC4899)
+                                            .withValues(alpha: 0.28),
+                                      ],
                                     )
-                                  : _defaultCoverThumb(song.slug, width: 44, height: 44),
+                                  : null,
+                              color: isSelected
+                                  ? null
+                                  : const Color(0xFF0E0B26)
+                                      .withValues(alpha: 0.62),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: isSelected
+                                    ? (_focusZone == 1
+                                        ? const Color(0xFF38BDF8)
+                                        : const Color(0xFFEC4899))
+                                    : Colors.white.withValues(alpha: 0.08),
+                                width: isSelected ? 1.8 : 1.0,
+                              ),
+                              boxShadow: isSelected
+                                  ? [
+                                      BoxShadow(
+                                        color: const Color(0xFFEC4899)
+                                            .withValues(alpha: 0.32),
+                                        blurRadius: 14,
+                                      ),
+                                    ]
+                                  : null,
                             ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    song.title,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                                      fontSize: scale.sp(16),
-                                    ),
+                            child: Row(
+                              children: [
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(10),
+                                  child: (!kIsWeb && song.coverPath != null)
+                                      ? Image.file(
+                                          File(song.coverPath!),
+                                          width: isNarrowList ? 38 : 44,
+                                          height: isNarrowList ? 38 : 44,
+                                          cacheWidth: 150,
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (_, __, ___) =>
+                                              _defaultCoverThumb(song.slug,
+                                                  width: isNarrowList ? 38 : 44,
+                                                  height:
+                                                      isNarrowList ? 38 : 44),
+                                        )
+                                      : _defaultCoverThumb(song.slug,
+                                          width: isNarrowList ? 38 : 44,
+                                          height: isNarrowList ? 38 : 44),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        song.title,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: isSelected
+                                              ? FontWeight.w700
+                                              : FontWeight.w600,
+                                          fontSize: scale.sp(15.5),
+                                          height: 1.18,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        song.requestedBy == 'Sistema'
+                                            ? 'Catálogo Sistema'
+                                            : 'Pedido por ${song.requestedBy} • ${song.genre}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          color: Colors.white70,
+                                          fontSize: scale.sp(12.5),
+                                          height: 1.15,
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    song.requestedBy == 'Sistema'
-                                        ? 'Catálogo Sistema'
-                                        : 'Pedido por ${song.requestedBy} • ${song.genre}',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(color: Colors.white70, fontSize: scale.sp(13)),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  _formatDuration(song.durationSec),
+                                  style: TextStyle(
+                                      color: Colors.white70,
+                                      fontSize: scale.sp(13)),
+                                ),
+                                if (!isNarrowList) ...[
+                                  const SizedBox(width: 10),
+                                  Row(
+                                    children: List.generate(8, (b) {
+                                      final activeBar = b < bars;
+                                      return Container(
+                                        width: 3,
+                                        height: 12,
+                                        margin: const EdgeInsets.only(right: 2),
+                                        decoration: BoxDecoration(
+                                          color: activeBar
+                                              ? const Color(0xFFA855F7)
+                                              : Colors.white
+                                                  .withValues(alpha: 0.12),
+                                          borderRadius:
+                                              BorderRadius.circular(2),
+                                        ),
+                                      );
+                                    }),
                                   ),
                                 ],
-                              ),
+                                const SizedBox(width: 4),
+                                IconButton(
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(
+                                      minWidth: 32, minHeight: 32),
+                                  visualDensity: VisualDensity.compact,
+                                  icon: Icon(
+                                    isFav
+                                        ? Icons.star_rounded
+                                        : Icons.star_border_rounded,
+                                    color: isFav
+                                        ? const Color(0xFFEC4899)
+                                        : Colors.white38,
+                                    size: 20,
+                                  ),
+                                  onPressed: () => _toggleFavorite(song),
+                                ),
+                              ],
                             ),
-                            const SizedBox(width: 8),
-                            Text(
-                              _formatDuration(song.durationSec),
-                              style: TextStyle(color: Colors.white70, fontSize: scale.sp(13)),
-                            ),
-                            const SizedBox(width: 10),
-                            if (!scale.isMobile)
-                              Row(
-                                children: List.generate(8, (b) {
-                                  final activeBar = b < bars;
-                                  return Container(
-                                    width: 3,
-                                    height: 12,
-                                    margin: const EdgeInsets.only(right: 2),
-                                    decoration: BoxDecoration(
-                                      color: activeBar
-                                          ? const Color(0xFFA855F7)
-                                          : Colors.white.withValues(alpha: 0.12),
-                                      borderRadius: BorderRadius.circular(2),
-                                    ),
-                                  );
-                                }),
-                              ),
-                            const SizedBox(width: 6),
-                            IconButton(
-                              visualDensity: VisualDensity.compact,
-                              icon: Icon(
-                                isFav ? Icons.star_rounded : Icons.star_border_rounded,
-                                color: isFav ? const Color(0xFFEC4899) : Colors.white38,
-                                size: 20,
-                              ),
-                              onPressed: () {
-                                setState(() {
-                                  if (isFav) {
-                                    _favorites.remove(song.slug);
-                                  } else {
-                                    _favorites.add(song.slug);
-                                  }
-                                });
-                              },
-                            ),
-                          ],
+                          ),
                         ),
                       ),
                     );
@@ -1715,99 +3114,114 @@ class _SongSelectScreenState extends State<SongSelectScreen>
 
   Widget _buildQueueCenterView() {
     final scale = KaraogoScale.of(context);
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: const Color(0xFF0C0922).withValues(alpha: 0.62),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(Icons.queue_music_rounded, color: Color(0xFFEC4899)),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Fila de Músicas (${widget.queue.length})',
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: Colors.white, fontSize: scale.sp(19), fontWeight: FontWeight.w700),
-                ),
-              ),
-              TextButton.icon(
-                onPressed: () => setState(() => _navIndex = 0),
-                icon: const Icon(Icons.arrow_back_rounded, size: 18),
-                label: const Text('Voltar'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Expanded(
-            child: widget.queue.isEmpty
-                ? const Center(
-                    child: Text(
-                      'A fila está vazia. Selecione uma música e clique em "+ ADICIONAR À FILA".',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.white70),
-                    ),
-                  )
-                : ListView.separated(
-                    itemCount: widget.queue.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 8),
-                    itemBuilder: (_, i) {
-                      final entry = widget.queue[i];
-                      return Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.06),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: Colors.white12),
-                        ),
-                        child: Row(
-                          children: [
-                            CircleAvatar(
-                              radius: 14,
-                              backgroundColor: const Color(0xFF9333EA),
-                              child: Text('${i + 1}', style: const TextStyle(color: Colors.white, fontSize: 12)),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    entry.song.title,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: scale.sp(15)),
-                                  ),
-                                  Text(
-                                    _formatDuration(entry.song.durationSec),
-                                    style: TextStyle(color: const Color(0xFF38BDF8), fontSize: scale.sp(12.5)),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.play_arrow_rounded, color: Color(0xFFEC4899)),
-                              onPressed: () {
-                                widget.onRemoveQueueAt(i);
-                                _pauseLobbyForSinging(entry.song);
-                              },
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.delete_outline_rounded, color: Colors.white54),
-                              onPressed: () => widget.onRemoveQueueAt(i),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
+    return ExcludeFocus(
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: const Color(0xFF0C0922).withValues(alpha: 0.62),
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.queue_music_rounded, color: Color(0xFFEC4899)),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Fila de Músicas (${widget.queue.length})',
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        color: Colors.white,
+                        fontSize: scale.sp(19),
+                        fontWeight: FontWeight.w700),
                   ),
-          ),
-        ],
+                ),
+                TextButton.icon(
+                  onPressed: () => setState(() => _navIndex = 0),
+                  icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                  label: const Text('Voltar'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Expanded(
+              child: widget.queue.isEmpty
+                  ? const Center(
+                      child: Text(
+                        'A fila está vazia. Selecione uma música e clique em "+ ADICIONAR À FILA".',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: Colors.white70),
+                      ),
+                    )
+                  : ListView.separated(
+                      itemCount: widget.queue.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 8),
+                      itemBuilder: (_, i) {
+                        final entry = widget.queue[i];
+                        return Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.06),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: Colors.white12),
+                          ),
+                          child: Row(
+                            children: [
+                              CircleAvatar(
+                                radius: 14,
+                                backgroundColor: const Color(0xFF9333EA),
+                                child: Text('${i + 1}',
+                                    style: const TextStyle(
+                                        color: Colors.white, fontSize: 12)),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      entry.song.title,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: scale.sp(15)),
+                                    ),
+                                    Text(
+                                      _formatDuration(entry.song.durationSec),
+                                      style: TextStyle(
+                                          color: const Color(0xFF38BDF8),
+                                          fontSize: scale.sp(12.5)),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.play_arrow_rounded,
+                                    color: Color(0xFFEC4899)),
+                                onPressed: () {
+                                  widget.onRemoveQueueAt(i);
+                                  _pauseLobbyForSinging(entry.song);
+                                },
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.delete_outline_rounded,
+                                    color: Colors.white54),
+                                onPressed: () => widget.onRemoveQueueAt(i),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1822,187 +3236,377 @@ class _SongSelectScreenState extends State<SongSelectScreen>
           border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
         ),
         child: const Center(
-          child: Text('Selecione uma música', style: TextStyle(color: Colors.white70)),
+          child: Text('Selecione uma música',
+              style: TextStyle(color: Colors.white70)),
         ),
       );
     }
 
     final accent = _accentForSlug(song.slug);
+    final isFav = _favorites.contains(song.slug);
+    final bars = 3 + (song.slug.hashCode.abs() % 5);
+    final canDelete = song.slug != 'demo_track';
+    final isFavFocused = _focusZone == 2 && _actionFocusIndex == 0;
+    final isDeleteFocused =
+        canDelete && _focusZone == 2 && _actionFocusIndex == 1;
+    final isSingFocused =
+        _focusZone == 2 && _actionFocusIndex == (canDelete ? 2 : 1);
+    final isQueueFocused =
+        _focusZone == 2 && _actionFocusIndex == (canDelete ? 3 : 2);
 
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: const Color(0xFF0C0922).withValues(alpha: 0.50),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFFA855F7).withValues(alpha: 0.32)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    return ExcludeFocus(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              const Color(0xFF17103C).withValues(alpha: 0.72),
+              const Color(0xFF0B0922).withValues(alpha: 0.78),
+            ],
+          ),
+          borderRadius: BorderRadius.circular(26),
+          border: Border.all(
+            color: _focusZone == 2
+                ? const Color(0xFF38BDF8)
+                : const Color(0xFFA855F7).withValues(alpha: 0.42),
+            width: _focusZone == 2 ? 1.8 : 1.3,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF9333EA).withValues(alpha: 0.22),
+              blurRadius: 24,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: Stack(
+          children: [
+            Positioned(
+              left: 4,
+              top: 48,
+              child: Icon(
+                Icons.music_note_rounded,
+                size: 28,
+                color: const Color(0xFFA855F7).withValues(alpha: 0.35),
+              ),
+            ),
+            Positioned(
+              left: 10,
+              top: 135,
+              child: Icon(
+                Icons.music_note_rounded,
+                size: 22,
+                color: const Color(0xFFEC4899).withValues(alpha: 0.28),
+              ),
+            ),
+            Positioned(
+              right: 6,
+              top: 28,
+              child: Icon(
+                Icons.music_note_rounded,
+                size: 26,
+                color: const Color(0xFF38BDF8).withValues(alpha: 0.35),
+              ),
+            ),
+            Positioned(
+              right: 8,
+              top: 118,
+              child: Icon(
+                Icons.music_note_rounded,
+                size: 30,
+                color: const Color(0xFFA855F7).withValues(alpha: 0.32),
+              ),
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Expanded(
-                  flex: 5,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(18),
-                    child: (!kIsWeb && song.coverPath != null)
-                        ? Image.file(
-                            File(song.coverPath!),
-                            fit: BoxFit.cover,
-                            width: double.infinity,
-                            height: double.infinity,
-                            cacheWidth: 300,
-                            errorBuilder: (_, __, ___) => _previewArtFallback(accent),
-                          )
-                        : Image.asset(
-                            'assets/images/default_cover.png',
-                            fit: BoxFit.cover,
-                            width: double.infinity,
-                            height: double.infinity,
-                            errorBuilder: (_, __, ___) => _previewArtFallback(accent),
-                          ),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.32),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.16),
+                        width: 1.2,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.45),
+                          blurRadius: 18,
+                          offset: const Offset(0, 8),
+                        ),
+                      ],
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(17),
+                      child: _previewCoverImage(song, accent),
+                    ),
                   ),
                 ),
-                const SizedBox(width: 16),
-                Expanded(
-                  flex: 6,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                const SizedBox(height: 12),
+                Text(
+                  song.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: scale.sp(21),
+                    fontWeight: FontWeight.w800,
+                    height: 1.18,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  song.requestedBy == 'Sistema'
+                      ? 'Catálogo Sistema • ${song.genre}'
+                      : 'Pedido por ${song.requestedBy} • ${song.genre}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: const Color(0xFFD8B4FE),
+                    fontSize: scale.sp(13.5),
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.05),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.08),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
-                      Text(
-                        song.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: scale.sp(24),
-                          fontWeight: FontWeight.w800,
-                          height: 1.15,
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.access_time_rounded,
+                              size: 16, color: Colors.white70),
+                          const SizedBox(width: 5),
+                          Text(
+                            _formatDuration(song.durationSec),
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: scale.sp(13.5),
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Container(
+                        width: 1,
+                        height: 16,
+                        color: Colors.white.withValues(alpha: 0.16),
+                      ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: List.generate(7, (b) {
+                          final heights = [6.0, 12.0, 15.0, 9.0, 14.0, 8.0, 11.0];
+                          final activeBar = b < bars;
+                          return Container(
+                            width: 3,
+                            height: heights[b],
+                            margin: const EdgeInsets.symmetric(horizontal: 1.2),
+                            decoration: BoxDecoration(
+                              color: activeBar
+                                  ? const Color(0xFFA855F7)
+                                  : Colors.white.withValues(alpha: 0.18),
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          );
+                        }),
+                      ),
+                      Container(
+                        width: 1,
+                        height: 16,
+                        color: Colors.white.withValues(alpha: 0.16),
+                      ),
+                      InkWell(
+                        onTap: () {
+                          setState(() {
+                            _focusZone = 2;
+                            _actionFocusIndex = 0;
+                          });
+                          _toggleFavorite(song);
+                        },
+                        borderRadius: BorderRadius.circular(10),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 120),
+                          padding: const EdgeInsets.all(5),
+                          decoration: BoxDecoration(
+                            color: isFavFocused
+                                ? const Color(0xFFEC4899)
+                                    .withValues(alpha: 0.35)
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(8),
+                            border: isFavFocused
+                                ? Border.all(
+                                    color: const Color(0xFF38BDF8), width: 1.5)
+                                : null,
+                          ),
+                          child: Icon(
+                            isFav
+                                ? Icons.star_rounded
+                                : Icons.star_border_rounded,
+                            size: 20,
+                            color: isFav
+                                ? const Color(0xFFEC4899)
+                                : (isFavFocused
+                                    ? Colors.white
+                                    : Colors.white70),
+                          ),
                         ),
                       ),
-                      const SizedBox(height: 6),
-                      Text(
-                        song.requestedBy == 'Sistema'
-                            ? 'Catálogo Sistema'
-                            : 'Pedido por ${song.requestedBy}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: const Color(0xFFEC4899),
-                          fontSize: scale.sp(14.5),
-                          fontWeight: FontWeight.w600,
+                      if (canDelete) ...[
+                        Container(
+                          width: 1,
+                          height: 16,
+                          color: Colors.white.withValues(alpha: 0.16),
                         ),
-                      ),
-                      const SizedBox(height: 14),
-                      _metaRow(Icons.category_rounded, song.genre),
-                      const SizedBox(height: 6),
-                      _metaRow(Icons.language_rounded, song.language.isEmpty ? 'Auto' : song.language.toUpperCase()),
-                      const SizedBox(height: 6),
-                      _metaRow(Icons.access_time_rounded, _formatDuration(song.durationSec)),
-                      const Spacer(),
-                      if (song.slug != 'demo_track')
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: TextButton.icon(
-                            style: TextButton.styleFrom(
-                              backgroundColor: (_focusZone == 2 && _actionFocusIndex == 2)
-                                  ? const Color(0xFFBE123C).withValues(alpha: 0.35)
-                                  : null,
-                              side: (_focusZone == 2 && _actionFocusIndex == 2)
-                                  ? const BorderSide(color: Color(0xFF38BDF8), width: 1.6)
+                        InkWell(
+                          onTap: () async {
+                            setState(() {
+                              _focusZone = 2;
+                              _actionFocusIndex = 1;
+                            });
+                            await widget.onDeleteSong(song.slug);
+                            _showSnack('Música removida do armazenamento.');
+                          },
+                          borderRadius: BorderRadius.circular(10),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 120),
+                            padding: const EdgeInsets.all(5),
+                            decoration: BoxDecoration(
+                              color: isDeleteFocused
+                                  ? const Color(0xFFBE123C)
+                                      .withValues(alpha: 0.45)
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(8),
+                              border: isDeleteFocused
+                                  ? Border.all(
+                                      color: const Color(0xFF38BDF8),
+                                      width: 1.5)
                                   : null,
                             ),
-                            onPressed: () async {
-                              await widget.onDeleteSong(song.slug);
-                              _showSnack('Música removida do armazenamento.');
-                            },
-                            icon: Icon(
+                            child: Icon(
                               Icons.delete_outline_rounded,
-                              size: 16,
-                              color: (_focusZone == 2 && _actionFocusIndex == 2) ? Colors.white : Colors.white54,
-                            ),
-                            label: Text(
-                              'Excluir',
-                              style: TextStyle(
-                                color: (_focusZone == 2 && _actionFocusIndex == 2) ? Colors.white : Colors.white54,
-                                fontSize: scale.sp(12.5),
-                              ),
+                              size: 18,
+                              color: isDeleteFocused
+                                  ? Colors.white
+                                  : Colors.white60,
                             ),
                           ),
                         ),
+                      ],
                     ],
                   ),
                 ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 18),
-          Container(
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFF9333EA), Color(0xFFEC4899)],
-              ),
-              borderRadius: BorderRadius.circular(28),
-              border: (_focusZone == 2 && _actionFocusIndex == 0)
-                  ? Border.all(color: const Color(0xFF38BDF8), width: 2.4)
-                  : null,
-              boxShadow: [
-                BoxShadow(
-                  color: (_focusZone == 2 && _actionFocusIndex == 0)
-                      ? const Color(0xFF38BDF8).withValues(alpha: 0.65)
-                      : const Color(0xFFEC4899).withValues(alpha: 0.48),
-                  blurRadius: 18,
-                  offset: const Offset(0, 6),
+                const SizedBox(height: 14),
+                Container(
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFFEC4899), Color(0xFF38BDF8)],
+                    ),
+                    borderRadius: BorderRadius.circular(28),
+                    border: isSingFocused
+                        ? Border.all(color: Colors.white, width: 2.2)
+                        : null,
+                    boxShadow: [
+                      BoxShadow(
+                        color: isSingFocused
+                            ? const Color(0xFF38BDF8).withValues(alpha: 0.65)
+                            : const Color(0xFFEC4899).withValues(alpha: 0.42),
+                        blurRadius: 16,
+                        offset: const Offset(0, 5),
+                      ),
+                    ],
+                  ),
+                  child: ElevatedButton.icon(
+                    onPressed: () => _pauseLobbyForSinging(song),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.transparent,
+                      shadowColor: Colors.transparent,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(28)),
+                    ),
+                    icon: const Icon(Icons.play_arrow_rounded, size: 24),
+                    label: Text(
+                      'Cantar Agora',
+                      style: TextStyle(
+                        fontSize: scale.sp(16),
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.4,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  onPressed: () {
+                    widget.onEnqueue(song, widget.currentUser);
+                    _showSnack('"${song.title}" adicionada à fila!');
+                  },
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    backgroundColor: isQueueFocused
+                        ? const Color(0xFF38BDF8).withValues(alpha: 0.22)
+                        : Colors.white.withValues(alpha: 0.04),
+                    side: BorderSide(
+                      color: isQueueFocused
+                          ? const Color(0xFF38BDF8)
+                          : const Color(0xFFA855F7).withValues(alpha: 0.55),
+                      width: isQueueFocused ? 2.2 : 1.4,
+                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 13),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(28)),
+                  ),
+                  icon: const Icon(Icons.add_rounded, size: 20),
+                  label: Text(
+                    'Adicionar à Fila',
+                    style: TextStyle(
+                      fontSize: scale.sp(14.5),
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
               ],
             ),
-            child: ElevatedButton.icon(
-              onPressed: () => _pauseLobbyForSinging(song),
-              style: ElevatedButton.styleFrom(
-                side: const BorderSide(color: Color(0xFF38BDF8), width: 1.2),
-                backgroundColor: Colors.transparent,
-                shadowColor: Colors.transparent,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-              ),
-              icon: const Icon(Icons.play_arrow_rounded, size: 24),
-              label: Text(
-                'CANTAR AGORA',
-                style: TextStyle(fontSize: scale.sp(16), fontWeight: FontWeight.w800, letterSpacing: 0.8),
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          OutlinedButton.icon(
-            onPressed: () {
-              widget.onEnqueue(song, widget.currentUser);
-              _showSnack('"${song.title}" adicionada à fila!');
-            },
-            style: OutlinedButton.styleFrom(
-              foregroundColor: Colors.white,
-              backgroundColor: (_focusZone == 2 && _actionFocusIndex == 1)
-                  ? const Color(0xFF38BDF8).withValues(alpha: 0.22)
-                  : null,
-              side: BorderSide(
-                color: (_focusZone == 2 && _actionFocusIndex == 1)
-                    ? const Color(0xFF38BDF8)
-                    : Colors.white.withValues(alpha: 0.32),
-                width: (_focusZone == 2 && _actionFocusIndex == 1) ? 2.2 : 1.4,
-              ),
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-            ),
-            icon: const Icon(Icons.add_rounded, size: 20),
-            label: Text(
-              'ADICIONAR À FILA',
-              style: TextStyle(fontSize: scale.sp(14), fontWeight: FontWeight.w700, letterSpacing: 0.6),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
+    );
+  }
+
+  Widget _previewCoverImage(SongMetadata song, Color accent) {
+    if (!kIsWeb && song.coverPath != null) {
+      return Image.file(
+        File(song.coverPath!),
+        fit: BoxFit.contain,
+        width: double.infinity,
+        height: double.infinity,
+        cacheWidth: 640,
+        errorBuilder: (_, __, ___) => _previewArtFallback(accent),
+      );
+    }
+    return Image.asset(
+      'assets/images/default_cover.png',
+      fit: BoxFit.contain,
+      width: double.infinity,
+      height: double.infinity,
+      errorBuilder: (_, __, ___) => _previewArtFallback(accent),
     );
   }
 
@@ -2047,96 +3651,112 @@ class _SongSelectScreenState extends State<SongSelectScreen>
   }
 
   Widget _buildMobileCompactActionBar(SongMetadata? song) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: const Color(0xFF0C0922).withValues(alpha: 0.78),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFA855F7).withValues(alpha: 0.35)),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            children: [
-              const Icon(Icons.music_note_rounded, color: Color(0xFFEC4899), size: 22),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  song?.title ?? 'Nenhuma música selecionada',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15),
-                ),
-              ),
-              IconButton(
-                icon: const Icon(Icons.cloud_download_rounded, color: Color(0xFF38BDF8)),
-                onPressed: _openServerCatalogModal,
-                tooltip: 'Baixar Músicas',
-              ),
-              IconButton(
-                icon: const Icon(Icons.folder_special_rounded, color: Colors.white70),
-                onPressed: _openSettingsDialog,
-                tooltip: 'Pasta SD / Config',
-              ),
-            ],
-          ),
-          if (song != null) ...[
-            const SizedBox(height: 8),
+    final isFav = song != null && _favorites.contains(song.slug);
+    return ExcludeFocus(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: const Color(0xFF0C0922).withValues(alpha: 0.82),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+              color: const Color(0xFFA855F7).withValues(alpha: 0.35)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
             Row(
               children: [
-                Expanded(
-                  child: ElevatedButton.icon(
-                    onPressed: () => _pauseLobbyForSinging(song),
-                    style: ElevatedButton.styleFrom(
-                      side: const BorderSide(color: Color(0xFF38BDF8), width: 1.2),
-                      backgroundColor: const Color(0xFFEC4899),
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                    ),
-                    icon: const Icon(Icons.play_arrow_rounded, size: 20),
-                    label: const Text('CANTAR', style: TextStyle(fontWeight: FontWeight.w800)),
-                  ),
-                ),
+                const Icon(Icons.music_note_rounded,
+                    color: Color(0xFFEC4899), size: 20),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () {
-                      widget.onEnqueue(song, widget.currentUser);
-                      _showSnack('"${song.title}" adicionada à fila!');
-                    },
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      side: BorderSide(color: Colors.white.withValues(alpha: 0.3)),
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                    ),
-                    icon: const Icon(Icons.add_rounded, size: 18),
-                    label: Text('FILA (${widget.queue.length})', style: const TextStyle(fontWeight: FontWeight.w700)),
+                  child: Text(
+                    song?.title ?? 'Nenhuma música selecionada',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14),
                   ),
+                ),
+                if (song != null)
+                  IconButton(
+                    padding: EdgeInsets.zero,
+                    constraints:
+                        const BoxConstraints(minWidth: 34, minHeight: 34),
+                    icon: Icon(
+                      isFav ? Icons.star_rounded : Icons.star_border_rounded,
+                      color:
+                          isFav ? const Color(0xFFEC4899) : Colors.white70,
+                      size: 21,
+                    ),
+                    onPressed: () => _toggleFavorite(song),
+                    tooltip: 'Favoritar',
+                  ),
+                IconButton(
+                  padding: EdgeInsets.zero,
+                  constraints:
+                      const BoxConstraints(minWidth: 34, minHeight: 34),
+                  icon: const Icon(Icons.cloud_download_rounded,
+                      color: Color(0xFF38BDF8), size: 20),
+                  onPressed: _openServerCatalogModal,
+                  tooltip: 'Baixar Músicas',
+                ),
+                IconButton(
+                  padding: EdgeInsets.zero,
+                  constraints:
+                      const BoxConstraints(minWidth: 34, minHeight: 34),
+                  icon: const Icon(Icons.settings_rounded,
+                      color: Colors.white70, size: 20),
+                  onPressed: _openSettingsDialog,
+                  tooltip: 'Configurações',
                 ),
               ],
             ),
+            if (song != null) ...[
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: () => _pauseLobbyForSinging(song),
+                      style: ElevatedButton.styleFrom(
+                        side: const BorderSide(
+                            color: Color(0xFF38BDF8), width: 1.2),
+                        backgroundColor: const Color(0xFFEC4899),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                      ),
+                      icon: const Icon(Icons.play_arrow_rounded, size: 19),
+                      label: const Text('CANTAR',
+                          style: TextStyle(fontWeight: FontWeight.w800)),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        widget.onEnqueue(song, widget.currentUser);
+                        _showSnack('"${song.title}" adicionada à fila!');
+                      },
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        side: BorderSide(
+                            color: Colors.white.withValues(alpha: 0.3)),
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                      ),
+                      icon: const Icon(Icons.add_rounded, size: 17),
+                      label: Text('FILA (${widget.queue.length})',
+                          style: const TextStyle(fontWeight: FontWeight.w700)),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ],
-        ],
-      ),
-    );
-  }
-
-  Widget _metaRow(IconData icon, String text) {
-    final scale = KaraogoScale.of(context);
-    return Row(
-      children: [
-        Icon(icon, size: 15, color: const Color(0xFFA855F7)),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            text,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: Colors.white70, fontSize: scale.sp(14)),
-          ),
         ),
-      ],
+      ),
     );
   }
 }

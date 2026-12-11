@@ -1,5 +1,6 @@
 ﻿import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -435,89 +436,742 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
     }
   }
 
+  _ScoreFeedbackTier _resolveFeedbackTier(int accuracy, int score) {
+    // Limiar baseado na precisao (%):
+    // >= 75% (Nota Alta) | 30% a 74% (Nota Media) | < 30% (Nota Baixa)
+    if (accuracy >= 75) {
+      return const _ScoreFeedbackTier(
+        headline: 'Mandou Bem!',
+        subheadline: 'Sua voz fez a festa!',
+        precisionLabel: 'Incrível!',
+        badgeTitle: 'Você arrasou!',
+        badgeMessage: 'Até o microfone ficou impressionado!',
+        assetPath: 'assets/images/feedback_high.png',
+        accentColor: Color(0xFF38BDF8),
+        fallbackIcon: Icons.star_rounded,
+      );
+    } else if (accuracy >= 30) {
+      return const _ScoreFeedbackTier(
+        headline: 'Show de Palco!',
+        subheadline: 'A galera cantou junto com você!',
+        precisionLabel: 'Muito bom!',
+        badgeTitle: 'Mandou muito bem!',
+        badgeMessage: 'Mais um ensaio e você gabarita essa faixa!',
+        assetPath: 'assets/images/feedback_mid.png',
+        accentColor: Color(0xFFA855F7),
+        fallbackIcon: Icons.music_note_rounded,
+      );
+    } else {
+      return const _ScoreFeedbackTier(
+        headline: 'Aquecendo a Voz!',
+        subheadline: 'O importante é soltar o gogó!',
+        precisionLabel: 'Na trave!',
+        badgeTitle: 'Valeu a energia!',
+        badgeMessage: 'Que tal uma revanche para subir esse placar?',
+        assetPath: 'assets/images/feedback_low.png',
+        accentColor: Color(0xFFEC4899),
+        fallbackIcon: Icons.mic_rounded,
+      );
+    }
+  }
+
   void _showEndScoreDialog() {
     final accuracy = _activeNoteTicks > 0
         ? ((_matchedTicks / _activeNoteTicks) * 100).clamp(0, 100).round()
         : 0;
+    final tier = _resolveFeedbackTier(accuracy, _score);
 
-    final String rankTitle = accuracy >= 75
-        ? 'Estrela do Palco'
-        : (accuracy >= 45 ? 'Mandou Bem!' : 'Aquecendo a Voz');
-    final Color rankColor = accuracy >= 75
-        ? const Color(0xFFEC4899)
-        : (accuracy >= 45 ? const Color(0xFFA855F7) : const Color(0xFF38BDF8));
+    // 0 = Fechar (X), 1 = Biblioteca, 2 = Cantar de Novo / Proxima da Fila
+    int dialogFocus = 2;
+    final modalScopeNode = FocusScopeNode();
+    final modalKeyNode = FocusNode();
 
-    showDialog(
+    showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF141132),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(22),
-          side: BorderSide(color: rankColor, width: 1.6),
-        ),
-        title: Text(
-          rankTitle,
-          textAlign: TextAlign.center,
-          style: TextStyle(color: rankColor, fontWeight: FontWeight.w800, fontSize: 24),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(widget.songMeta.title, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70)),
-            const SizedBox(height: 16),
-            Text('$_score pts', style: const TextStyle(color: Colors.white, fontSize: 36, fontWeight: FontWeight.w900)),
-            const SizedBox(height: 6),
-            Text('Precisão: $accuracy%', style: TextStyle(fontSize: 16, color: rankColor, fontWeight: FontWeight.w700)),
-            if (widget.nextInQueue != null) ...[
-              const SizedBox(height: 14),
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF9333EA).withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFEC4899).withValues(alpha: 0.4)),
+      barrierColor: Colors.black.withValues(alpha: 0.72),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) {
+          final size = MediaQuery.sizeOf(ctx);
+          final isCompact = size.width < 640;
+          final dialogWidth = (size.width * 0.90).clamp(310.0, 680.0);
+
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (ctx.mounted && !modalKeyNode.hasFocus) {
+              modalScopeNode.requestFocus(modalKeyNode);
+            }
+          });
+
+          void goLibrary() {
+            Navigator.of(ctx).pop();
+            widget.onBackToMenu();
+          }
+
+          Future<void> goPrimaryAction() async {
+            Navigator.of(ctx).pop();
+            if (widget.nextInQueue != null) {
+              widget.onNextQueue();
+            } else {
+              await _restartSong();
+            }
+          }
+
+          return FocusScope(
+            node: modalScopeNode,
+            autofocus: true,
+            child: Focus(
+              focusNode: modalKeyNode,
+              autofocus: true,
+              onKeyEvent: (node, event) {
+                if (event is! KeyDownEvent) return KeyEventResult.handled;
+                final key = event.logicalKey;
+
+                if (key == LogicalKeyboardKey.escape ||
+                    key == LogicalKeyboardKey.goBack) {
+                  goLibrary();
+                  return KeyEventResult.handled;
+                }
+                if (key == LogicalKeyboardKey.arrowLeft) {
+                  setModalState(() {
+                    dialogFocus = dialogFocus == 2 ? 1 : 0;
+                  });
+                  return KeyEventResult.handled;
+                }
+                if (key == LogicalKeyboardKey.arrowRight) {
+                  setModalState(() {
+                    dialogFocus = dialogFocus == 0 ? 1 : 2;
+                  });
+                  return KeyEventResult.handled;
+                }
+                if (key == LogicalKeyboardKey.arrowUp) {
+                  setModalState(() => dialogFocus = 0);
+                  return KeyEventResult.handled;
+                }
+                if (key == LogicalKeyboardKey.arrowDown) {
+                  setModalState(() {
+                    if (dialogFocus == 0) dialogFocus = 2;
+                  });
+                  return KeyEventResult.handled;
+                }
+                if (key == LogicalKeyboardKey.enter ||
+                    key == LogicalKeyboardKey.select ||
+                    key == LogicalKeyboardKey.numpadEnter ||
+                    key == LogicalKeyboardKey.gameButtonA ||
+                    key == LogicalKeyboardKey.space) {
+                  if (dialogFocus == 0 || dialogFocus == 1) {
+                    goLibrary();
+                  } else {
+                    goPrimaryAction();
+                  }
+                  return KeyEventResult.handled;
+                }
+                return KeyEventResult.handled;
+              },
+              child: Dialog(
+                backgroundColor: Colors.transparent,
+                insetPadding: EdgeInsets.symmetric(
+                  horizontal: isCompact ? 14 : 28,
+                  vertical: isCompact ? 14 : 24,
                 ),
-                child: Text(
-                  'A seguir na fila: ${widget.nextInQueue!.song.title}',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: Colors.white, fontSize: 13),
+                child: SizedBox(
+                  width: dialogWidth,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    alignment: Alignment.topCenter,
+                    children: [
+                      Container(
+                        margin: const EdgeInsets.only(top: 34),
+                        padding: EdgeInsets.fromLTRB(
+                          isCompact ? 16 : 28,
+                          isCompact ? 42 : 48,
+                          isCompact ? 16 : 28,
+                          isCompact ? 18 : 24,
+                        ),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              Color(0xFF231147),
+                              Color(0xFF141136),
+                              Color(0xFF101942),
+                            ],
+                          ),
+                          borderRadius: BorderRadius.circular(28),
+                          border: Border.all(
+                            color: const Color(0xFFEC4899).withValues(alpha: 0.72),
+                            width: 1.8,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFFEC4899).withValues(alpha: 0.28),
+                              blurRadius: 32,
+                              offset: const Offset(-8, 4),
+                            ),
+                            BoxShadow(
+                              color: const Color(0xFF38BDF8).withValues(alpha: 0.25),
+                              blurRadius: 32,
+                              offset: const Offset(8, 4),
+                            ),
+                          ],
+                        ),
+                        child: SingleChildScrollView(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              ShaderMask(
+                                shaderCallback: (bounds) => const LinearGradient(
+                                  colors: [
+                                    Color(0xFFFF4DA6),
+                                    Color(0xFFEC4899),
+                                    Color(0xFFC084FC),
+                                  ],
+                                ).createShader(bounds),
+                                child: Text(
+                                  tier.headline,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: isCompact ? 28 : 38,
+                                    fontWeight: FontWeight.w900,
+                                    fontStyle: FontStyle.italic,
+                                    letterSpacing: 0.4,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Container(
+                                    width: isCompact ? 34 : 64,
+                                    height: 1.5,
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        colors: [
+                                          Colors.transparent,
+                                          const Color(0xFFEC4899)
+                                              .withValues(alpha: 0.8),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Flexible(
+                                    child: Text(
+                                      tier.subheadline,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: Colors.white.withValues(alpha: 0.9),
+                                        fontSize: isCompact ? 13.5 : 16,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Container(
+                                    width: isCompact ? 34 : 64,
+                                    height: 1.5,
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        colors: [
+                                          const Color(0xFF38BDF8)
+                                              .withValues(alpha: 0.8),
+                                          Colors.transparent,
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              SizedBox(height: isCompact ? 14 : 20),
+                              LayoutBuilder(
+                                builder: (context, box) {
+                                  final stackCards = box.maxWidth < 430;
+                                  final scoreCard = _buildScoreMetricCard(
+                                    isCompact: isCompact,
+                                    score: _score,
+                                  );
+                                  final precisionCard = _buildPrecisionMetricCard(
+                                    isCompact: isCompact,
+                                    accuracy: accuracy,
+                                    label: tier.precisionLabel,
+                                    accentColor: tier.accentColor,
+                                  );
+
+                                  if (stackCards) {
+                                    return Column(
+                                      children: [
+                                        scoreCard,
+                                        const SizedBox(height: 10),
+                                        precisionCard,
+                                      ],
+                                    );
+                                  }
+                                  return Row(
+                                    children: [
+                                      Expanded(child: scoreCard),
+                                      const SizedBox(width: 14),
+                                      Expanded(child: precisionCard),
+                                    ],
+                                  );
+                                },
+                              ),
+                              SizedBox(height: isCompact ? 12 : 14),
+                              Container(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: isCompact ? 14 : 18,
+                                  vertical: isCompact ? 10 : 12,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF0E0B29)
+                                      .withValues(alpha: 0.72),
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(
+                                    color: Colors.white.withValues(alpha: 0.14),
+                                    width: 1.2,
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    SizedBox(
+                                      width: isCompact ? 50 : 62,
+                                      height: isCompact ? 50 : 62,
+                                      child: Image.asset(
+                                        tier.assetPath,
+                                        fit: BoxFit.contain,
+                                        filterQuality: FilterQuality.high,
+                                        errorBuilder: (_, __, ___) => Container(
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            gradient: const LinearGradient(
+                                              colors: [
+                                                Color(0xFFFACC15),
+                                                Color(0xFFF59E0B),
+                                              ],
+                                            ),
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color: const Color(0xFFFACC15)
+                                                    .withValues(alpha: 0.45),
+                                                blurRadius: 12,
+                                              ),
+                                            ],
+                                          ),
+                                          child: Icon(
+                                            tier.fallbackIcon,
+                                            color: const Color(0xFF1E1B4B),
+                                            size: isCompact ? 30 : 36,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 14),
+                                    Container(
+                                      width: 1.2,
+                                      height: isCompact ? 36 : 44,
+                                      color:
+                                          Colors.white.withValues(alpha: 0.14),
+                                    ),
+                                    const SizedBox(width: 14),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            tier.badgeTitle,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              color: const Color(0xFFFDE047),
+                                              fontSize: isCompact ? 15 : 17,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 3),
+                                          Text(
+                                            tier.badgeMessage,
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              color: Colors.white
+                                                  .withValues(alpha: 0.85),
+                                              fontSize: isCompact ? 12.5 : 14,
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              if (widget.nextInQueue != null) ...[
+                                const SizedBox(height: 10),
+                                Text(
+                                  'A seguir na fila: ${widget.nextInQueue!.song.title}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Color(0xFF38BDF8),
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                              SizedBox(height: isCompact ? 16 : 20),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: ExcludeFocus(
+                                      child: OutlinedButton.icon(
+                                        onPressed: goLibrary,
+                                        style: OutlinedButton.styleFrom(
+                                          foregroundColor: Colors.white,
+                                          backgroundColor: dialogFocus == 1
+                                              ? const Color(0xFF38BDF8)
+                                                  .withValues(alpha: 0.22)
+                                              : const Color(0xFF0E0B29)
+                                                  .withValues(alpha: 0.65),
+                                          side: BorderSide(
+                                            color: dialogFocus == 1
+                                                ? const Color(0xFF38BDF8)
+                                                : const Color(0xFFA855F7)
+                                                    .withValues(alpha: 0.65),
+                                            width: dialogFocus == 1 ? 2.2 : 1.5,
+                                          ),
+                                          padding: EdgeInsets.symmetric(
+                                              vertical: isCompact ? 13 : 16),
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius:
+                                                BorderRadius.circular(30),
+                                          ),
+                                        ),
+                                        icon: const Icon(
+                                            Icons.menu_book_rounded,
+                                            size: 20),
+                                        label: Text(
+                                          'Biblioteca',
+                                          style: TextStyle(
+                                            fontSize: isCompact ? 14 : 16,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: ExcludeFocus(
+                                      child: Container(
+                                        decoration: BoxDecoration(
+                                          gradient: const LinearGradient(
+                                            colors: [
+                                              Color(0xFFEC4899),
+                                              Color(0xFF38BDF8),
+                                            ],
+                                          ),
+                                          borderRadius:
+                                              BorderRadius.circular(30),
+                                          border: dialogFocus == 2
+                                              ? Border.all(
+                                                  color: Colors.white,
+                                                  width: 2.2)
+                                              : null,
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: const Color(0xFFEC4899)
+                                                  .withValues(alpha: 0.45),
+                                              blurRadius: 16,
+                                              offset: const Offset(0, 4),
+                                            ),
+                                          ],
+                                        ),
+                                        child: ElevatedButton.icon(
+                                          onPressed: goPrimaryAction,
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: Colors.transparent,
+                                            shadowColor: Colors.transparent,
+                                            foregroundColor: Colors.white,
+                                            padding: EdgeInsets.symmetric(
+                                                vertical: isCompact ? 13 : 16),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(30),
+                                            ),
+                                          ),
+                                          icon: Icon(
+                                            widget.nextInQueue != null
+                                                ? Icons.skip_next_rounded
+                                                : Icons.replay_rounded,
+                                            size: 22,
+                                          ),
+                                          label: Text(
+                                            widget.nextInQueue != null
+                                                ? 'Próxima da Fila'
+                                                : 'Cantar de Novo',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: isCompact ? 14 : 16,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        top: 46,
+                        right: 14,
+                        child: ExcludeFocus(
+                          child: InkWell(
+                            onTap: goLibrary,
+                            borderRadius: BorderRadius.circular(20),
+                            child: Container(
+                              width: 36,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: dialogFocus == 0
+                                    ? const Color(0xFF38BDF8)
+                                        .withValues(alpha: 0.30)
+                                    : Colors.white.withValues(alpha: 0.08),
+                                border: Border.all(
+                                  color: dialogFocus == 0
+                                      ? const Color(0xFF38BDF8)
+                                      : Colors.white.withValues(alpha: 0.22),
+                                  width: dialogFocus == 0 ? 2.0 : 1.0,
+                                ),
+                              ),
+                              child: const Icon(Icons.close_rounded,
+                                  color: Colors.white, size: 19),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        top: 0,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _buildHeaderEqualizerWave(isLeft: true),
+                            const SizedBox(width: 12),
+                            Container(
+                              width: 68,
+                              height: 68,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: const LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [
+                                    Color(0xFF3B1A6E),
+                                    Color(0xFF1A103C),
+                                  ],
+                                ),
+                                border: Border.all(
+                                  color: const Color(0xFFEC4899),
+                                  width: 2.2,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: const Color(0xFFEC4899)
+                                        .withValues(alpha: 0.55),
+                                    blurRadius: 20,
+                                  ),
+                                ],
+                              ),
+                              child: const Icon(
+                                Icons.mic_rounded,
+                                color: Color(0xFFF9A8D4),
+                                size: 34,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            _buildHeaderEqualizerWave(isLeft: false),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ],
-          ],
-        ),
-        actionsAlignment: MainAxisAlignment.spaceEvenly,
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              widget.onBackToMenu();
-            },
-            child: const Text('Biblioteca', style: TextStyle(color: Colors.white70)),
-          ),
-          if (widget.nextInQueue != null)
-            ElevatedButton.icon(
-              autofocus: true,
-              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFEC4899)),
-              icon: const Icon(Icons.skip_next_rounded, color: Colors.white),
-              label: const Text('Próxima da Fila', style: TextStyle(color: Colors.white)),
-              onPressed: () {
-                Navigator.pop(ctx);
-                widget.onNextQueue();
-              },
-            )
-          else
-            ElevatedButton.icon(
-              autofocus: true,
-              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF9333EA)),
-              icon: const Icon(Icons.replay_rounded, color: Colors.white),
-              label: const Text('Cantar de Novo', style: TextStyle(color: Colors.white)),
-              onPressed: () async {
-                Navigator.pop(ctx);
-                await _restartSong();
-              },
             ),
+          );
+        },
+      ),
+    ).whenComplete(() {
+      modalKeyNode.dispose();
+      modalScopeNode.dispose();
+    });
+  }
+
+  Widget _buildHeaderEqualizerWave({required bool isLeft}) {
+    final heights = isLeft
+        ? [8.0, 16.0, 11.0, 24.0, 32.0, 18.0, 26.0, 14.0]
+        : [14.0, 26.0, 18.0, 32.0, 24.0, 11.0, 16.0, 8.0];
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: List.generate(heights.length, (i) {
+        final color = isLeft
+            ? const Color(0xFFC084FC).withValues(alpha: 0.85)
+            : const Color(0xFF38BDF8).withValues(alpha: 0.85);
+        return Container(
+          width: 3,
+          height: heights[i],
+          margin: const EdgeInsets.symmetric(horizontal: 1.8),
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(3),
+          ),
+        );
+      }),
+    );
+  }
+
+  Widget _buildScoreMetricCard({
+    required bool isCompact,
+    required int score,
+  }) {
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: isCompact ? 14 : 18,
+        vertical: isCompact ? 12 : 16,
+      ),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0E0B29).withValues(alpha: 0.72),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: const Color(0xFFA855F7).withValues(alpha: 0.35),
+          width: 1.2,
+        ),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.star_rounded,
+            color: const Color(0xFFEC4899),
+            size: isCompact ? 34 : 40,
+            shadows: [
+              Shadow(
+                color: const Color(0xFFEC4899).withValues(alpha: 0.7),
+                blurRadius: 14,
+              ),
+            ],
+          ),
+          const SizedBox(width: 14),
+          Flexible(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Pontuação',
+                  style: TextStyle(
+                    color: Colors.white70,
+                    fontSize: isCompact ? 12.5 : 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    '$score pts',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: isCompact ? 24 : 30,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPrecisionMetricCard({
+    required bool isCompact,
+    required int accuracy,
+    required String label,
+    required Color accentColor,
+  }) {
+    final ringSize = isCompact ? 56.0 : 66.0;
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: isCompact ? 14 : 18,
+        vertical: isCompact ? 10 : 13,
+      ),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0E0B29).withValues(alpha: 0.72),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: const Color(0xFF38BDF8).withValues(alpha: 0.35),
+          width: 1.2,
+        ),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          SizedBox(
+            width: ringSize,
+            height: ringSize,
+            child: CustomPaint(
+              painter: _AccuracyRingPainter(progress: accuracy / 100.0),
+              child: Center(
+                child: Text(
+                  '$accuracy%',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: isCompact ? 14 : 16.5,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 14),
+          Flexible(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Precisão',
+                  style: TextStyle(
+                    color: Colors.white70,
+                    fontSize: isCompact ? 12.5 : 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: accentColor,
+                    fontSize: isCompact ? 15 : 17.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -525,9 +1179,7 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
 
   /// Modal Mixer & Filtro Auto-Tune 100% controlável por D-Pad (setas Cima/Baixo/Esquerda/Direita + OK)
   void _openMixerModal() {
-    // Itens navegáveis dinamicamente conforme Modo Custom e Web/Android:
-    // 'close', 'presets', ['strength', 'speed', 'drive', 'reverb', 'grain'], 'music_vol', ['vocal_gain'], 'latency'
-    int mixerCursor = 1; // começa focado nos presets de Auto-Tune
+    int mixerCursor = 1;
     final mixerScrollCtrl = ScrollController();
 
     List<String> getMixerRows() {
@@ -565,6 +1217,8 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
           final rows = getMixerRows();
           final safeCursor = mixerCursor.clamp(0, rows.length - 1);
           final activeRow = rows[safeCursor];
+          final modalWidth =
+              (MediaQuery.sizeOf(ctx).width * 0.92).clamp(300.0, 680.0);
 
           void adjustActiveRow(int dir) {
             switch (activeRow) {
@@ -702,271 +1356,278 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
               return KeyEventResult.ignored;
             },
             child: SafeArea(
-              child: SingleChildScrollView(
-                controller: mixerScrollCtrl,
-                padding: const EdgeInsets.fromLTRB(24, 18, 24, 24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
+              child: Center(
+                widthFactor: 1.0,
+                heightFactor: 1.0,
+                child: SizedBox(
+                  width: modalWidth,
+                  child: SingleChildScrollView(
+                    controller: mixerScrollCtrl,
+                    padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Icon(Icons.tune_rounded, color: Color(0xFFEC4899)),
-                        const SizedBox(width: 10),
-                        const Expanded(
-                          child: Text(
-                            'Mixer & Filtro Auto-Tune',
-                            style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                        Row(
+                          children: [
+                            const Icon(Icons.tune_rounded, color: Color(0xFFEC4899)),
+                            const SizedBox(width: 10),
+                            const Expanded(
+                              child: Text(
+                                'Mixer & Filtro Auto-Tune',
+                                style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                              ),
+                            ),
+                            Container(
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: activeRow == 'close'
+                                    ? const Color(0xFF38BDF8).withValues(alpha: 0.25)
+                                    : Colors.white.withValues(alpha: 0.08),
+                                border: Border.all(
+                                  color: activeRow == 'close' ? const Color(0xFF38BDF8) : Colors.transparent,
+                                  width: 1.8,
+                                ),
+                              ),
+                              child: IconButton(
+                                icon: const Icon(Icons.close_rounded, color: Colors.white),
+                                onPressed: () => Navigator.of(ctx).pop(),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        focusWrap(
+                          'presets',
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text('Preset de Auto-Tune (Setas Esq/Dir)', style: TextStyle(color: Colors.white70, fontSize: 13)),
+                              const SizedBox(height: 8),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: List.generate(_modeLabels.length, (idx) {
+                                  final selected = _autotuneMode == idx;
+                                  return ChoiceChip(
+                                    label: Text(_modeLabels[idx]),
+                                    selected: selected,
+                                    selectedColor: const Color(0xFFEC4899),
+                                    backgroundColor: Colors.white10,
+                                    labelStyle: TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+                                    ),
+                                    onSelected: (_) {
+                                      setModalState(() {
+                                        mixerCursor = 1;
+                                        _autotuneMode = idx;
+                                      });
+                                      setState(() => _autotuneMode = idx);
+                                      _syncNativeEngineParams();
+                                      _notifyMixerChanged();
+                                    },
+                                  );
+                                }),
+                              ),
+                            ],
                           ),
                         ),
-                        Container(
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: activeRow == 'close'
-                                ? const Color(0xFF38BDF8).withValues(alpha: 0.25)
-                                : Colors.white.withValues(alpha: 0.08),
-                            border: Border.all(
-                              color: activeRow == 'close' ? const Color(0xFF38BDF8) : Colors.transparent,
-                              width: 1.8,
+                        if (_autotuneMode == 3) ...[
+                          const SizedBox(height: 8),
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.04),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: const Color(0xFFEC4899).withValues(alpha: 0.45)),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Ajuste Fino (Modo Custom)',
+                                  style: TextStyle(color: Color(0xFFEC4899), fontWeight: FontWeight.bold, fontSize: 13),
+                                ),
+                                const SizedBox(height: 6),
+                                focusWrap(
+                                  'strength',
+                                  Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text('Força da Afinação: ${(_customStrength * 100).round()}%', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                                      Slider(
+                                        value: _customStrength,
+                                        min: 0.0,
+                                        max: 1.0,
+                                        activeColor: const Color(0xFFEC4899),
+                                        onChanged: (v) {
+                                          setModalState(() => _customStrength = v);
+                                          setState(() => _customStrength = v);
+                                          _syncNativeEngineParams();
+                                          _notifyMixerChanged();
+                                        },
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                focusWrap(
+                                  'speed',
+                                  Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text('Velocidade do Tune (Snap): ${(_customSpeed * 100).round()}%', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                                      Slider(
+                                        value: _customSpeed,
+                                        min: 0.05,
+                                        max: 0.95,
+                                        activeColor: const Color(0xFFA855F7),
+                                        onChanged: (v) {
+                                          setModalState(() => _customSpeed = v);
+                                          setState(() => _customSpeed = v);
+                                          _syncNativeEngineParams();
+                                          _notifyMixerChanged();
+                                        },
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                focusWrap(
+                                  'drive',
+                                  Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text('Distorção / Brilho Vocal: ${(_customDrive * 100).round()}%', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                                      Slider(
+                                        value: _customDrive,
+                                        min: 0.0,
+                                        max: 1.0,
+                                        activeColor: const Color(0xFFF59E0B),
+                                        onChanged: (v) {
+                                          setModalState(() => _customDrive = v);
+                                          setState(() => _customDrive = v);
+                                          _syncNativeEngineParams();
+                                          _notifyMixerChanged();
+                                        },
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                focusWrap(
+                                  'reverb',
+                                  Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text('Reverb / Ambiência: ${((_customReverb / 0.60) * 100).round()}%', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                                      Slider(
+                                        value: _customReverb,
+                                        min: 0.0,
+                                        max: 0.60,
+                                        activeColor: const Color(0xFF38BDF8),
+                                        onChanged: (v) {
+                                          setModalState(() => _customReverb = v);
+                                          setState(() => _customReverb = v);
+                                          _syncNativeEngineParams();
+                                          _notifyMixerChanged();
+                                        },
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                focusWrap(
+                                  'grain',
+                                  Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text('Formante / Grão: $_customGrain samples', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                                      Slider(
+                                        value: _customGrain.toDouble(),
+                                        min: 640,
+                                        max: 2048,
+                                        activeColor: const Color(0xFF10B981),
+                                        onChanged: (v) {
+                                          final g = v.round();
+                                          setModalState(() => _customGrain = g);
+                                          setState(() => _customGrain = g);
+                                          _syncNativeEngineParams();
+                                          _notifyMixerChanged();
+                                        },
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                          child: IconButton(
-                            icon: const Icon(Icons.close_rounded, color: Colors.white),
-                            onPressed: () => Navigator.of(ctx).pop(),
+                        ],
+                        const SizedBox(height: 8),
+                        focusWrap(
+                          'music_vol',
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Volume Instrumental (Beat): ${(_musicVolume * 100).round()}%', style: const TextStyle(color: Colors.white70)),
+                              Slider(
+                                value: _musicVolume,
+                                min: 0.0,
+                                max: 1.0,
+                                activeColor: const Color(0xFFEC4899),
+                                onChanged: (v) {
+                                  setModalState(() => _musicVolume = v);
+                                  setState(() => _musicVolume = v);
+                                  _player.setVolume(v);
+                                  _notifyMixerChanged();
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (!kIsWeb)
+                          focusWrap(
+                            'vocal_gain',
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('Volume do Retorno Vocal: ${(_vocalGain * 100).round()}%', style: const TextStyle(color: Colors.white70)),
+                                Slider(
+                                  value: _vocalGain,
+                                  min: 0.0,
+                                  max: 2.5,
+                                  activeColor: const Color(0xFFA855F7),
+                                  onChanged: (v) {
+                                    setModalState(() => _vocalGain = v);
+                                    setState(() => _vocalGain = v);
+                                    _syncNativeEngineParams();
+                                    _notifyMixerChanged();
+                                  },
+                                ),
+                              ],
+                            ),
+                          ),
+                        focusWrap(
+                          'latency',
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Compensação de Latência HDMI/TV: ${_latencyOffsetMs.round()} ms', style: const TextStyle(color: Colors.white70)),
+                              Slider(
+                                value: _latencyOffsetMs,
+                                min: -300.0,
+                                max: 300.0,
+                                divisions: 60,
+                                activeColor: const Color(0xFF38BDF8),
+                                onChanged: (v) {
+                                  setModalState(() => _latencyOffsetMs = v);
+                                  setState(() => _latencyOffsetMs = v);
+                                  _notifyMixerChanged();
+                                },
+                              ),
+                            ],
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 12),
-                    focusWrap(
-                      'presets',
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text('Preset de Auto-Tune (Setas Esq/Dir)', style: TextStyle(color: Colors.white70, fontSize: 13)),
-                          const SizedBox(height: 8),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: List.generate(_modeLabels.length, (idx) {
-                              final selected = _autotuneMode == idx;
-                              return ChoiceChip(
-                                label: Text(_modeLabels[idx]),
-                                selected: selected,
-                                selectedColor: const Color(0xFFEC4899),
-                                backgroundColor: Colors.white10,
-                                labelStyle: TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
-                                ),
-                                onSelected: (_) {
-                                  setModalState(() {
-                                    mixerCursor = 1;
-                                    _autotuneMode = idx;
-                                  });
-                                  setState(() => _autotuneMode = idx);
-                                  _syncNativeEngineParams();
-                                  _notifyMixerChanged();
-                                },
-                              );
-                            }),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (_autotuneMode == 3) ...[
-                      const SizedBox(height: 8),
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.04),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: const Color(0xFFEC4899).withValues(alpha: 0.45)),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'Ajuste Fino (Modo Custom)',
-                              style: TextStyle(color: Color(0xFFEC4899), fontWeight: FontWeight.bold, fontSize: 13),
-                            ),
-                            const SizedBox(height: 6),
-                            focusWrap(
-                              'strength',
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text('Força da Afinação: ${(_customStrength * 100).round()}%', style: const TextStyle(color: Colors.white70, fontSize: 12)),
-                                  Slider(
-                                    value: _customStrength,
-                                    min: 0.0,
-                                    max: 1.0,
-                                    activeColor: const Color(0xFFEC4899),
-                                    onChanged: (v) {
-                                      setModalState(() => _customStrength = v);
-                                      setState(() => _customStrength = v);
-                                      _syncNativeEngineParams();
-                                      _notifyMixerChanged();
-                                    },
-                                  ),
-                                ],
-                              ),
-                            ),
-                            focusWrap(
-                              'speed',
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text('Velocidade do Tune (Snap): ${(_customSpeed * 100).round()}%', style: const TextStyle(color: Colors.white70, fontSize: 12)),
-                                  Slider(
-                                    value: _customSpeed,
-                                    min: 0.05,
-                                    max: 0.95,
-                                    activeColor: const Color(0xFFA855F7),
-                                    onChanged: (v) {
-                                      setModalState(() => _customSpeed = v);
-                                      setState(() => _customSpeed = v);
-                                      _syncNativeEngineParams();
-                                      _notifyMixerChanged();
-                                    },
-                                  ),
-                                ],
-                              ),
-                            ),
-                            focusWrap(
-                              'drive',
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text('Distorção / Brilho Vocal: ${(_customDrive * 100).round()}%', style: const TextStyle(color: Colors.white70, fontSize: 12)),
-                                  Slider(
-                                    value: _customDrive,
-                                    min: 0.0,
-                                    max: 1.0,
-                                    activeColor: const Color(0xFFF59E0B),
-                                    onChanged: (v) {
-                                      setModalState(() => _customDrive = v);
-                                      setState(() => _customDrive = v);
-                                      _syncNativeEngineParams();
-                                      _notifyMixerChanged();
-                                    },
-                                  ),
-                                ],
-                              ),
-                            ),
-                            focusWrap(
-                              'reverb',
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text('Reverb / Ambiência: ${((_customReverb / 0.60) * 100).round()}%', style: const TextStyle(color: Colors.white70, fontSize: 12)),
-                                  Slider(
-                                    value: _customReverb,
-                                    min: 0.0,
-                                    max: 0.60,
-                                    activeColor: const Color(0xFF38BDF8),
-                                    onChanged: (v) {
-                                      setModalState(() => _customReverb = v);
-                                      setState(() => _customReverb = v);
-                                      _syncNativeEngineParams();
-                                      _notifyMixerChanged();
-                                    },
-                                  ),
-                                ],
-                              ),
-                            ),
-                            focusWrap(
-                              'grain',
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text('Formante / Grão: $_customGrain samples', style: const TextStyle(color: Colors.white70, fontSize: 12)),
-                                  Slider(
-                                    value: _customGrain.toDouble(),
-                                    min: 640,
-                                    max: 2048,
-                                    activeColor: const Color(0xFF10B981),
-                                    onChanged: (v) {
-                                      final g = v.round();
-                                      setModalState(() => _customGrain = g);
-                                      setState(() => _customGrain = g);
-                                      _syncNativeEngineParams();
-                                      _notifyMixerChanged();
-                                    },
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 8),
-                    focusWrap(
-                      'music_vol',
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Volume Instrumental (Beat): ${(_musicVolume * 100).round()}%', style: const TextStyle(color: Colors.white70)),
-                          Slider(
-                            value: _musicVolume,
-                            min: 0.0,
-                            max: 1.0,
-                            activeColor: const Color(0xFFEC4899),
-                            onChanged: (v) {
-                              setModalState(() => _musicVolume = v);
-                              setState(() => _musicVolume = v);
-                              _player.setVolume(v);
-                              _notifyMixerChanged();
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (!kIsWeb)
-                      focusWrap(
-                        'vocal_gain',
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('Volume do Retorno Vocal: ${(_vocalGain * 100).round()}%', style: const TextStyle(color: Colors.white70)),
-                            Slider(
-                              value: _vocalGain,
-                              min: 0.0,
-                              max: 2.5,
-                              activeColor: const Color(0xFFA855F7),
-                              onChanged: (v) {
-                                setModalState(() => _vocalGain = v);
-                                setState(() => _vocalGain = v);
-                                _syncNativeEngineParams();
-                                _notifyMixerChanged();
-                              },
-                            ),
-                          ],
-                        ),
-                      ),
-                    focusWrap(
-                      'latency',
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Compensação de Latência HDMI/TV: ${_latencyOffsetMs.round()} ms', style: const TextStyle(color: Colors.white70)),
-                          Slider(
-                            value: _latencyOffsetMs,
-                            min: -300.0,
-                            max: 300.0,
-                            divisions: 60,
-                            activeColor: const Color(0xFF38BDF8),
-                            onChanged: (v) {
-                              setModalState(() => _latencyOffsetMs = v);
-                              setState(() => _latencyOffsetMs = v);
-                              _notifyMixerChanged();
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -996,6 +1657,61 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
       }
     }
     return _lyrics.length - 1;
+  }
+
+  /// Capa real da musica (coverPath) com fallback para default_cover.png
+  Widget _buildSongCoverArt({required double size, double radius = 12}) {
+    final cover = widget.songMeta.coverPath;
+    Widget fallback() {
+      return Image.asset(
+        'assets/images/default_cover.png',
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => Container(
+          width: size,
+          height: size,
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFF9333EA), Color(0xFFEC4899)],
+            ),
+          ),
+          child: Icon(Icons.music_note_rounded,
+              color: Colors.white, size: size * 0.52),
+        ),
+      );
+    }
+
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(
+          color: const Color(0xFFEC4899).withValues(alpha: 0.65),
+          width: 1.4,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF9333EA).withValues(alpha: 0.45),
+            blurRadius: 10,
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(radius - 1.4),
+        child: (!kIsWeb && cover != null && cover.isNotEmpty)
+            ? Image.file(
+                File(cover),
+                width: size,
+                height: size,
+                cacheWidth: 180,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => fallback(),
+              )
+            : fallback(),
+      ),
+    );
   }
 
   @override
@@ -1041,126 +1757,187 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
             variant: KaraogoBgVariant.stage,
             scrimOpacity: 0.30,
             child: SafeArea(
-              child: _isLoading
-                  ? Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const CircularProgressIndicator(color: Color(0xFFEC4899)),
-                          const SizedBox(height: 16),
-                          Text(
-                            'Carregando "${widget.songMeta.title}"...',
-                            style: const TextStyle(color: Colors.white70),
-                          ),
-                          const SizedBox(height: 16),
-                          OutlinedButton.icon(
-                            onPressed: () {
-                              _pausePlayback();
-                              widget.onBackToMenu();
-                            },
-                            icon: const Icon(Icons.arrow_back_rounded, size: 18),
-                            label: const Text('Cancelar'),
-                          ),
-                        ],
-                      ),
-                    )
-                  : StreamBuilder<Duration>(
-                      stream: _player.positionStream,
-                      builder: (context, snapshot) {
-                        final position = snapshot.data ?? Duration.zero;
-                        final currentSec = (position.inMilliseconds - _latencyOffsetMs) / 1000.0;
-                        final lineIdx = _findCurrentLineIndex(currentSec);
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final w = constraints.maxWidth;
+                  final h = constraints.maxHeight;
+                  // Mesmas 3 faixas de largura da tela de seleção:
+                  // 1) Phone portrait (< 640px)
+                  // 2) Tablet / Landscape (640..1023px)
+                  // 3) Desktop / TV 52" (>= 1024px)
+                  final isPhonePortrait = w < 640;
+                  final isLargeStage = w >= 1024;
+                  final isShortHeight = h < 520;
 
-                        return Column(
+                  if (_isLoading) {
+                    return Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            _buildTopPlayerBar(),
-                            const SizedBox(height: 8),
-                            Container(
-                              height: scale.isMobile ? 96 : 128,
-                              margin: EdgeInsets.symmetric(horizontal: scale.isMobile ? 12 : 24),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.035),
-                                borderRadius: BorderRadius.circular(18),
-                                border: Border.all(
-                                  color: _isPitchMatch
-                                      ? const Color(0xFFEC4899)
-                                      : Colors.white.withValues(alpha: 0.09),
-                                  width: _isPitchMatch ? 1.8 : 1.0,
-                                ),
-                                boxShadow: _isPitchMatch
-                                    ? [
-                                        BoxShadow(
-                                          color: const Color(0xFFEC4899).withValues(alpha: 0.25),
-                                          blurRadius: 16,
-                                        ),
-                                      ]
-                                    : null,
-                              ),
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(18),
-                                child: CustomPaint(
-                                  size: Size.infinite,
-                                  painter: PitchTrackPainter(
-                                    notes: _melody,
-                                    currentTime: currentSec,
-                                    userMidi: _userMidi,
-                                    isMatch: _isPitchMatch,
-                                  ),
-                                ),
+                            _buildSongCoverArt(size: 88, radius: 18),
+                            const SizedBox(height: 16),
+                            const CircularProgressIndicator(
+                                color: Color(0xFFEC4899)),
+                            const SizedBox(height: 14),
+                            Text(
+                              'Carregando "${widget.songMeta.title}"...',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: scale.sp(16),
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
-                            const Spacer(),
-                            Padding(
-                              padding: EdgeInsets.symmetric(horizontal: scale.isMobile ? 16 : 36),
-                              child: lineIdx >= 0 && lineIdx < _lyrics.length
-                                  ? Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        _buildHighlightedLine(_lyrics[lineIdx], currentSec),
-                                        const SizedBox(height: 12),
-                                        if (lineIdx + 1 < _lyrics.length)
-                                          Text(
-                                            _lyrics[lineIdx + 1].text,
-                                            textAlign: TextAlign.center,
-                                            maxLines: 2,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              fontSize: scale.sp(22),
-                                              fontWeight: FontWeight.w600,
-                                              color: Colors.white70,
-                                            ),
-                                          ),
-                                        const SizedBox(height: 6),
-                                        if (lineIdx + 2 < _lyrics.length)
-                                          Text(
-                                            _lyrics[lineIdx + 2].text,
-                                            textAlign: TextAlign.center,
-                                            maxLines: 2,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              fontSize: scale.sp(19),
-                                              fontWeight: FontWeight.w500,
-                                              color: Colors.white38,
-                                            ),
-                                          ),
-                                      ],
-                                    )
-                                  : Text(
-                                      '♪ Instrumental ♪',
-                                      style: TextStyle(
-                                        fontSize: scale.sp(28),
-                                        fontWeight: FontWeight.w700,
-                                        color: Colors.white54,
-                                        letterSpacing: 1.2,
-                                      ),
-                                    ),
+                            const SizedBox(height: 16),
+                            OutlinedButton.icon(
+                              onPressed: () {
+                                _pausePlayback();
+                                widget.onBackToMenu();
+                              },
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: Colors.white,
+                                side: const BorderSide(
+                                    color: Color(0xFF38BDF8), width: 1.4),
+                              ),
+                              icon: const Icon(Icons.arrow_back_rounded,
+                                  size: 18),
+                              label: const Text('Cancelar'),
                             ),
-                            const Spacer(),
-                            _buildBottomEqualizer(),
                           ],
-                        );
-                      },
-                    ),
+                        ),
+                      ),
+                    );
+                  }
+
+                  final pitchHeight = isPhonePortrait
+                      ? 92.0
+                      : (isShortHeight ? 98.0 : (isLargeStage ? 136.0 : 114.0));
+                  final horizMargin =
+                      isPhonePortrait ? 10.0 : (isLargeStage ? 22.0 : 16.0);
+                  final eqHeight = isShortHeight ? 42.0 : 62.0;
+
+                  return StreamBuilder<Duration>(
+                    stream: _player.positionStream,
+                    builder: (context, snapshot) {
+                      final position = snapshot.data ?? Duration.zero;
+                      final currentSec =
+                          (position.inMilliseconds - _latencyOffsetMs) / 1000.0;
+                      final lineIdx = _findCurrentLineIndex(currentSec);
+
+                      return Column(
+                        children: [
+                          _buildTopPlayerBar(
+                            isPhonePortrait: isPhonePortrait,
+                            isLargeStage: isLargeStage,
+                          ),
+                          SizedBox(height: isShortHeight ? 6 : 10),
+                          Container(
+                            height: pitchHeight,
+                            margin:
+                                EdgeInsets.symmetric(horizontal: horizMargin),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF0C0922)
+                                  .withValues(alpha: 0.55),
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(
+                                color: _isPitchMatch
+                                    ? const Color(0xFFEC4899)
+                                    : const Color(0xFFA855F7)
+                                        .withValues(alpha: 0.28),
+                                width: _isPitchMatch ? 2.0 : 1.2,
+                              ),
+                              boxShadow: _isPitchMatch
+                                  ? [
+                                      BoxShadow(
+                                        color: const Color(0xFFEC4899)
+                                            .withValues(alpha: 0.32),
+                                        blurRadius: 18,
+                                      ),
+                                    ]
+                                  : null,
+                            ),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(18),
+                              child: CustomPaint(
+                                size: Size.infinite,
+                                painter: PitchTrackPainter(
+                                  notes: _melody,
+                                  currentTime: currentSec,
+                                  userMidi: _userMidi,
+                                  isMatch: _isPitchMatch,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const Spacer(),
+                          Padding(
+                            padding: EdgeInsets.symmetric(
+                                horizontal: isPhonePortrait
+                                    ? 14
+                                    : (isLargeStage ? 40 : 24)),
+                            child: lineIdx >= 0 && lineIdx < _lyrics.length
+                                ? Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      _buildHighlightedLine(
+                                        _lyrics[lineIdx],
+                                        currentSec,
+                                        isPhonePortrait: isPhonePortrait,
+                                      ),
+                                      SizedBox(height: isShortHeight ? 8 : 14),
+                                      if (lineIdx + 1 < _lyrics.length)
+                                        Text(
+                                          _lyrics[lineIdx + 1].text,
+                                          textAlign: TextAlign.center,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: isPhonePortrait
+                                                ? 18
+                                                : scale.sp(23),
+                                            fontWeight: FontWeight.w600,
+                                            color: Colors.white70,
+                                          ),
+                                        ),
+                                      const SizedBox(height: 6),
+                                      if (lineIdx + 2 < _lyrics.length)
+                                        Text(
+                                          _lyrics[lineIdx + 2].text,
+                                          textAlign: TextAlign.center,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: isPhonePortrait
+                                                ? 15.5
+                                                : scale.sp(19.5),
+                                            fontWeight: FontWeight.w500,
+                                            color: Colors.white38,
+                                          ),
+                                        ),
+                                    ],
+                                  )
+                                : Text(
+                                    '♪ Instrumental ♪',
+                                    style: TextStyle(
+                                      fontSize: isPhonePortrait
+                                          ? 24
+                                          : scale.sp(30),
+                                      fontWeight: FontWeight.w800,
+                                      color: Colors.white60,
+                                      letterSpacing: 1.4,
+                                    ),
+                                  ),
+                          ),
+                          const Spacer(),
+                          _buildBottomEqualizer(height: eqHeight),
+                        ],
+                      );
+                    },
+                  );
+                },
+              ),
             ),
           ),
         ),
@@ -1168,40 +1945,61 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
     );
   }
 
-  Widget _buildAutotunePills() {
+  Widget _buildAutotunePills({bool compact = false}) {
+    final scale = KaraogoScale.of(context);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: List.generate(_modeLabels.length, (idx) {
         final active = _autotuneMode == idx;
         final dpadFocused = _topFocusIndex == (6 + idx);
         return Padding(
-          padding: const EdgeInsets.only(right: 4),
+          padding: EdgeInsets.only(right: compact ? 5 : 6),
           child: InkWell(
             onTap: () {
               setState(() => _topFocusIndex = 6 + idx);
               _selectAutotuneMode(idx);
             },
-            borderRadius: BorderRadius.circular(10),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            borderRadius: BorderRadius.circular(12),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 140),
+              padding: EdgeInsets.symmetric(
+                horizontal: compact ? 10 : 12,
+                vertical: compact ? 5 : 7,
+              ),
               decoration: BoxDecoration(
+                gradient: active
+                    ? const LinearGradient(
+                        colors: [Color(0xFF9333EA), Color(0xFFEC4899)],
+                      )
+                    : null,
                 color: active
-                    ? const Color(0xFF9333EA)
-                    : Colors.white.withValues(alpha: 0.06),
-                borderRadius: BorderRadius.circular(10),
+                    ? null
+                    : Colors.white.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(12),
                 border: Border.all(
                   color: dpadFocused
                       ? const Color(0xFF38BDF8)
-                      : (active ? const Color(0xFFEC4899) : Colors.white24),
-                  width: dpadFocused ? 1.8 : 1.0,
+                      : (active
+                          ? Colors.white.withValues(alpha: 0.85)
+                          : Colors.white.withValues(alpha: 0.22)),
+                  width: dpadFocused ? 2.0 : (active ? 1.4 : 1.0),
                 ),
+                boxShadow: active
+                    ? [
+                        BoxShadow(
+                          color:
+                              const Color(0xFFEC4899).withValues(alpha: 0.42),
+                          blurRadius: 10,
+                        ),
+                      ]
+                    : null,
               ),
               child: Text(
                 _modeLabels[idx],
                 style: TextStyle(
                   color: Colors.white,
-                  fontSize: 10.5,
-                  fontWeight: active ? FontWeight.w800 : FontWeight.w500,
+                  fontSize: compact ? 11.5 : scale.sp(12.5),
+                  fontWeight: active ? FontWeight.w800 : FontWeight.w600,
                 ),
               ),
             ),
@@ -1211,7 +2009,8 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
     );
   }
 
-  Widget _buildMonitorPill() {
+  Widget _buildMonitorPill({bool compact = false}) {
+    final scale = KaraogoScale.of(context);
     final dpadFocused = _topFocusIndex == 5;
     return InkWell(
       onTap: () {
@@ -1223,18 +2022,24 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
         _audioEngine.setMonitorEnabled(next);
       },
       borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 140),
+        padding: EdgeInsets.symmetric(
+          horizontal: compact ? 10 : 12,
+          vertical: compact ? 5 : 7,
+        ),
         decoration: BoxDecoration(
           color: _monitorEnabled
-              ? const Color(0xFFEC4899).withValues(alpha: 0.25)
-              : Colors.white.withValues(alpha: 0.06),
+              ? const Color(0xFFEC4899).withValues(alpha: 0.28)
+              : Colors.white.withValues(alpha: 0.08),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: dpadFocused
                 ? const Color(0xFF38BDF8)
-                : (_monitorEnabled ? const Color(0xFFEC4899) : Colors.white24),
-            width: dpadFocused ? 1.8 : 1.0,
+                : (_monitorEnabled
+                    ? const Color(0xFFEC4899)
+                    : Colors.white.withValues(alpha: 0.22)),
+            width: dpadFocused ? 2.0 : 1.2,
           ),
         ),
         child: Row(
@@ -1242,13 +2047,17 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
           children: [
             Icon(
               _monitorEnabled ? Icons.mic_rounded : Icons.mic_off_rounded,
-              size: 14,
-              color: _monitorEnabled ? const Color(0xFFEC4899) : Colors.white60,
+              size: compact ? 15 : 17,
+              color: _monitorEnabled ? const Color(0xFFF9A8D4) : Colors.white70,
             ),
-            const SizedBox(width: 4),
+            const SizedBox(width: 5),
             Text(
               _monitorEnabled ? 'Retorno' : 'Mudo',
-              style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w600),
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: compact ? 11.5 : scale.sp(12.5),
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ],
         ),
@@ -1256,17 +2065,70 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
     );
   }
 
-  Widget _buildTopPlayerBar() {
+  Widget _buildScoreBadge({bool compact = false}) {
     final scale = KaraogoScale.of(context);
-    if (scale.isMobile) {
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 10 : 14,
+        vertical: compact ? 5 : 8,
+      ),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFF9333EA), Color(0xFFEC4899)],
+        ),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.35),
+          width: 1.2,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFFEC4899).withValues(alpha: 0.42),
+            blurRadius: 12,
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.stars_rounded,
+              color: Colors.white, size: compact ? 14 : 17),
+          const SizedBox(width: 5),
+          Text(
+            '$_score pts',
+            style: TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w900,
+              fontSize: compact ? 12 : scale.sp(14.5),
+              letterSpacing: 0.3,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTopPlayerBar({
+    required bool isPhonePortrait,
+    required bool isLargeStage,
+  }) {
+    final scale = KaraogoScale.of(context);
+    final subtitleText = widget.songMeta.requestedBy == 'Sistema'
+        ? 'Catálogo Sistema • ${widget.songMeta.genre}'
+        : 'Pedido por ${widget.songMeta.requestedBy} • ${widget.songMeta.genre}';
+
+    if (isPhonePortrait) {
       return Padding(
-        padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
+        padding: const EdgeInsets.fromLTRB(10, 8, 10, 2),
         child: Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.06),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+            color: const Color(0xFF0C0922).withValues(alpha: 0.72),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: const Color(0xFFA855F7).withValues(alpha: 0.35),
+              width: 1.2,
+            ),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -1275,6 +2137,7 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                 children: [
                   _circleCtrlBtn(
                     icon: Icons.arrow_back_rounded,
+                    size: 36,
                     dpadFocused: _topFocusIndex == 0,
                     onTap: () async {
                       setState(() => _topFocusIndex = 0);
@@ -1282,6 +2145,8 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                       widget.onBackToMenu();
                     },
                   ),
+                  const SizedBox(width: 8),
+                  _buildSongCoverArt(size: 42, radius: 10),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Column(
@@ -1291,31 +2156,36 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                           widget.songMeta.title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14),
-                        ),
-                        if (widget.songMeta.requestedBy.isNotEmpty)
-                          Text(
-                            widget.songMeta.requestedBy == 'Sistema'
-                                ? 'Catálogo Sistema'
-                                : 'Pedido por ${widget.songMeta.requestedBy}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: Colors.white70, fontSize: 11),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 15,
                           ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitleText,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Color(0xFFD8B4FE),
+                            fontWeight: FontWeight.w600,
+                            fontSize: 11.5,
+                          ),
+                        ),
                       ],
                     ),
                   ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(colors: [Color(0xFF9333EA), Color(0xFFEC4899)]),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text('$_score pts', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 11)),
-                  ),
                   const SizedBox(width: 6),
+                  _buildScoreBadge(compact: true),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
                   _circleCtrlBtn(
                     icon: Icons.replay_rounded,
+                    size: 36,
                     dpadFocused: _topFocusIndex == 1,
                     onTap: () {
                       setState(() => _topFocusIndex = 1);
@@ -1324,139 +2194,10 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                   ),
                   const SizedBox(width: 6),
                   _circleCtrlBtn(
-                    icon: _player.playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                    highlight: true,
-                    dpadFocused: _topFocusIndex == 2,
-                    onTap: () {
-                      setState(() => _topFocusIndex = 2);
-                      _player.playing ? _pausePlayback() : _startPlayback();
-                    },
-                  ),
-                  const SizedBox(width: 6),
-                  _circleCtrlBtn(
-                    icon: Icons.tune_rounded,
-                    dpadFocused: _topFocusIndex == 4,
-                    onTap: () {
-                      setState(() => _topFocusIndex = 4);
-                      _openMixerModal();
-                    },
-                  ),
-                ],
-              ),
-              if (!kIsWeb) ...[
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    _buildMonitorPill(),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: _buildAutotunePills(),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ],
-          ),
-        ),
-      );
-    }
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 12, 18, 4),
-      child: Row(
-        children: [
-          InkWell(
-            onTap: () async {
-              setState(() => _topFocusIndex = 0);
-              await _pausePlayback();
-              widget.onBackToMenu();
-            },
-            borderRadius: BorderRadius.circular(14),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 140),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(
-                color: _topFocusIndex == 0
-                    ? const Color(0xFF38BDF8).withValues(alpha: 0.22)
-                    : Colors.white.withValues(alpha: 0.06),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: _topFocusIndex == 0
-                      ? const Color(0xFF38BDF8)
-                      : Colors.white.withValues(alpha: 0.12),
-                  width: _topFocusIndex == 0 ? 1.8 : 1.0,
-                ),
-              ),
-              child: const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.arrow_back_rounded, color: Colors.white, size: 18),
-                  SizedBox(width: 8),
-                  Text('Voltar à seleção', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600)),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.05),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(10),
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF9333EA), Color(0xFFEC4899)],
-                      ),
-                    ),
-                    child: const Icon(Icons.music_note_rounded, color: Colors.white, size: 20),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          widget.songMeta.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: scale.sp(15)),
-                        ),
-                        Text(
-                          widget.songMeta.requestedBy == 'Sistema'
-                              ? 'Catálogo Sistema'
-                              : 'Pedido por ${widget.songMeta.requestedBy}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: Colors.white70, fontSize: scale.sp(12)),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  _circleCtrlBtn(
-                    icon: Icons.replay_rounded,
-                    dpadFocused: _topFocusIndex == 1,
-                    onTap: () {
-                      setState(() => _topFocusIndex = 1);
-                      _restartSong();
-                    },
-                  ),
-                  const SizedBox(width: 6),
-                  _circleCtrlBtn(
-                    icon: _player.playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                    icon: _player.playing
+                        ? Icons.pause_rounded
+                        : Icons.play_arrow_rounded,
+                    size: 38,
                     highlight: true,
                     dpadFocused: _topFocusIndex == 2,
                     onTap: () {
@@ -1468,6 +2209,7 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                     const SizedBox(width: 6),
                     _circleCtrlBtn(
                       icon: Icons.skip_next_rounded,
+                      size: 36,
                       dpadFocused: _topFocusIndex == 3,
                       onTap: () async {
                         setState(() => _topFocusIndex = 3);
@@ -1479,6 +2221,7 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                   const SizedBox(width: 6),
                   _circleCtrlBtn(
                     icon: Icons.tune_rounded,
+                    size: 36,
                     dpadFocused: _topFocusIndex == 4,
                     onTap: () {
                       setState(() => _topFocusIndex = 4);
@@ -1487,24 +2230,211 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                   ),
                   if (!kIsWeb) ...[
                     const SizedBox(width: 8),
-                    _buildMonitorPill(),
-                    const SizedBox(width: 8),
-                    _buildAutotunePills(),
-                  ],
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF9333EA), Color(0xFFEC4899)],
+                    _buildMonitorPill(compact: true),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: _buildAutotunePills(compact: true),
                       ),
-                      borderRadius: BorderRadius.circular(14),
                     ),
-                    child: Text(
-                      '$_score pts',
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12),
+                  ],
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final btnSize = isLargeStage ? 42.0 : 36.0;
+    final coverSize = isLargeStage ? 52.0 : 44.0;
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        isLargeStage ? 22 : 14,
+        12,
+        isLargeStage ? 22 : 14,
+        4,
+      ),
+      child: Row(
+        children: [
+          InkWell(
+            onTap: () async {
+              setState(() => _topFocusIndex = 0);
+              await _pausePlayback();
+              widget.onBackToMenu();
+            },
+            borderRadius: BorderRadius.circular(16),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 140),
+              padding: EdgeInsets.symmetric(
+                horizontal: isLargeStage ? 16 : 12,
+                vertical: isLargeStage ? 12 : 10,
+              ),
+              decoration: BoxDecoration(
+                color: _topFocusIndex == 0
+                    ? const Color(0xFF38BDF8).withValues(alpha: 0.26)
+                    : const Color(0xFF0C0922).withValues(alpha: 0.72),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: _topFocusIndex == 0
+                      ? const Color(0xFF38BDF8)
+                      : const Color(0xFFA855F7).withValues(alpha: 0.45),
+                  width: _topFocusIndex == 0 ? 2.0 : 1.3,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.35),
+                    blurRadius: 10,
+                  ),
+                ],
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.arrow_back_rounded,
+                      color: Colors.white, size: isLargeStage ? 20 : 18),
+                  if (isLargeStage) ...[
+                    const SizedBox(width: 8),
+                    Text(
+                      'Voltar à seleção',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: scale.sp(14),
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          SizedBox(width: isLargeStage ? 14 : 10),
+          Expanded(
+            child: Container(
+              padding: EdgeInsets.symmetric(
+                horizontal: isLargeStage ? 16 : 12,
+                vertical: isLargeStage ? 9 : 7,
+              ),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    const Color(0xFF151034).withValues(alpha: 0.82),
+                    const Color(0xFF0C0922).withValues(alpha: 0.78),
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: const Color(0xFFA855F7).withValues(alpha: 0.35),
+                  width: 1.3,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF9333EA).withValues(alpha: 0.2),
+                    blurRadius: 16,
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  _buildSongCoverArt(size: coverSize, radius: 12),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          widget.songMeta.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                            fontSize: scale.sp(isLargeStage ? 17.5 : 15),
+                            shadows: [
+                              Shadow(
+                                color: Colors.black.withValues(alpha: 0.6),
+                                blurRadius: 6,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitleText,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: const Color(0xFFD8B4FE),
+                            fontWeight: FontWeight.w600,
+                            fontSize: scale.sp(isLargeStage ? 13 : 11.5),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
+                  const SizedBox(width: 10),
+                  _circleCtrlBtn(
+                    icon: Icons.replay_rounded,
+                    size: btnSize,
+                    dpadFocused: _topFocusIndex == 1,
+                    onTap: () {
+                      setState(() => _topFocusIndex = 1);
+                      _restartSong();
+                    },
+                  ),
+                  const SizedBox(width: 7),
+                  _circleCtrlBtn(
+                    icon: _player.playing
+                        ? Icons.pause_rounded
+                        : Icons.play_arrow_rounded,
+                    size: btnSize + 2,
+                    highlight: true,
+                    dpadFocused: _topFocusIndex == 2,
+                    onTap: () {
+                      setState(() => _topFocusIndex = 2);
+                      _player.playing ? _pausePlayback() : _startPlayback();
+                    },
+                  ),
+                  if (widget.nextInQueue != null) ...[
+                    const SizedBox(width: 7),
+                    _circleCtrlBtn(
+                      icon: Icons.skip_next_rounded,
+                      size: btnSize,
+                      dpadFocused: _topFocusIndex == 3,
+                      onTap: () async {
+                        setState(() => _topFocusIndex = 3);
+                        await _pausePlayback();
+                        widget.onNextQueue();
+                      },
+                    ),
+                  ],
+                  const SizedBox(width: 7),
+                  _circleCtrlBtn(
+                    icon: Icons.tune_rounded,
+                    size: btnSize,
+                    dpadFocused: _topFocusIndex == 4,
+                    onTap: () {
+                      setState(() => _topFocusIndex = 4);
+                      _openMixerModal();
+                    },
+                  ),
+                  if (!kIsWeb) ...[
+                    const SizedBox(width: 10),
+                    _buildMonitorPill(compact: !isLargeStage),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      flex: 0,
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: _buildAutotunePills(compact: !isLargeStage),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(width: 10),
+                  _buildScoreBadge(compact: !isLargeStage),
                 ],
               ),
             ),
@@ -1517,43 +2447,57 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
   Widget _circleCtrlBtn({
     required IconData icon,
     required VoidCallback onTap,
+    double size = 38,
     bool highlight = false,
     bool dpadFocused = false,
   }) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        width: 34,
-        height: 34,
+      borderRadius: BorderRadius.circular(size / 2),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 140),
+        width: size,
+        height: size,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           gradient: highlight
-              ? const LinearGradient(colors: [Color(0xFF9333EA), Color(0xFFEC4899)])
+              ? const LinearGradient(
+                  colors: [Color(0xFF9333EA), Color(0xFFEC4899)],
+                )
               : null,
           color: highlight
               ? null
               : (dpadFocused
-                  ? const Color(0xFF38BDF8).withValues(alpha: 0.25)
-                  : Colors.white.withValues(alpha: 0.08)),
+                  ? const Color(0xFF38BDF8).withValues(alpha: 0.28)
+                  : Colors.white.withValues(alpha: 0.10)),
           border: Border.all(
             color: dpadFocused
                 ? const Color(0xFF38BDF8)
-                : Colors.white.withValues(alpha: 0.2),
-            width: dpadFocused ? 2.0 : 1.0,
+                : (highlight
+                    ? Colors.white.withValues(alpha: 0.7)
+                    : Colors.white.withValues(alpha: 0.28)),
+            width: dpadFocused ? 2.2 : 1.2,
           ),
+          boxShadow: highlight
+              ? [
+                  BoxShadow(
+                    color: const Color(0xFFEC4899).withValues(alpha: 0.45),
+                    blurRadius: 12,
+                  ),
+                ]
+              : null,
         ),
-        child: Icon(icon, color: Colors.white, size: 19),
+        child: Icon(icon, color: Colors.white, size: size * 0.54),
       ),
     );
   }
 
-  Widget _buildBottomEqualizer() {
+  Widget _buildBottomEqualizer({double height = 62}) {
     return AnimatedBuilder(
       animation: _eqController,
       builder: (_, __) {
         return SizedBox(
-          height: 64,
+          height: height,
           width: double.infinity,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -1569,14 +2513,20 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
     );
   }
 
-  Widget _buildHighlightedLine(LyricLine line, double currentSec) {
+  Widget _buildHighlightedLine(
+    LyricLine line,
+    double currentSec, {
+    bool isPhonePortrait = false,
+  }) {
     final scale = KaraogoScale.of(context);
+    final lyricFontSize = isPhonePortrait ? 24.0 : scale.sp(34);
+
     if (line.words.isEmpty) {
       return Text(
         line.text,
         textAlign: TextAlign.center,
         style: TextStyle(
-          fontSize: scale.sp(32),
+          fontSize: lyricFontSize,
           fontWeight: FontWeight.w800,
           color: const Color(0xFFEC4899),
           shadows: const [
@@ -1588,7 +2538,7 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
 
     return Wrap(
       alignment: WrapAlignment.center,
-      spacing: 8,
+      spacing: isPhonePortrait ? 6 : 9,
       runSpacing: 6,
       children: line.words.map((w) {
         final isActive = currentSec >= w.start && currentSec <= w.end;
@@ -1597,7 +2547,7 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
         return Text(
           w.word,
           style: TextStyle(
-            fontSize: scale.sp(32),
+            fontSize: lyricFontSize,
             fontWeight: FontWeight.w800,
             color: (isActive || isPassed)
                 ? const Color(0xFFEC4899)
@@ -1605,16 +2555,43 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
             shadows: (isActive || isPassed)
                 ? [
                     Shadow(
-                      color: const Color(0xFFEC4899).withValues(alpha: 0.75),
+                      color: const Color(0xFFEC4899).withValues(alpha: 0.8),
                       blurRadius: 18,
                     ),
                   ]
-                : null,
+                : [
+                    Shadow(
+                      color: Colors.black.withValues(alpha: 0.65),
+                      blurRadius: 8,
+                    ),
+                  ],
           ),
         );
       }).toList(),
     );
   }
+}
+
+class _ScoreFeedbackTier {
+  final String headline;
+  final String subheadline;
+  final String precisionLabel;
+  final String badgeTitle;
+  final String badgeMessage;
+  final String assetPath;
+  final Color accentColor;
+  final IconData fallbackIcon;
+
+  const _ScoreFeedbackTier({
+    required this.headline,
+    required this.subheadline,
+    required this.precisionLabel,
+    required this.badgeTitle,
+    required this.badgeMessage,
+    required this.assetPath,
+    required this.accentColor,
+    required this.fallbackIcon,
+  });
 }
 
 class PitchTrackPainter extends CustomPainter {
@@ -1789,5 +2766,52 @@ class _EqualizerPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _EqualizerPainter oldDelegate) {
     return oldDelegate.phase != phase || oldDelegate.playing != playing;
+  }
+}
+
+class _AccuracyRingPainter extends CustomPainter {
+  final double progress;
+
+  _AccuracyRingPainter({required this.progress});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = (math.min(size.width, size.height) / 2) - 4.0;
+    const strokeWidth = 5.5;
+
+    final trackPaint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.14)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth;
+    canvas.drawCircle(center, radius, trackPaint);
+
+    final clamped = progress.clamp(0.0, 1.0);
+    if (clamped <= 0) return;
+
+    final rect = Rect.fromCircle(center: center, radius: radius);
+    final sweepAngle = 2 * math.pi * clamped;
+
+    final arcPaint = Paint()
+      ..shader = const SweepGradient(
+        startAngle: -math.pi / 2,
+        endAngle: 1.5 * math.pi,
+        colors: [
+          Color(0xFFEC4899),
+          Color(0xFFA855F7),
+          Color(0xFF38BDF8),
+          Color(0xFFEC4899),
+        ],
+      ).createShader(rect)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round;
+
+    canvas.drawArc(rect, -math.pi / 2, sweepAngle, false, arcPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _AccuracyRingPainter oldDelegate) {
+    return oldDelegate.progress != progress;
   }
 }
