@@ -69,7 +69,7 @@ class _SongSelectScreenState extends State<SongSelectScreen>
   int _focusZone = 1;
   // Indices da Sidebar:
   // 0 = Biblioteca, 1 = Fila, 2 = Baixar, 3 = Configuracoes,
-  // 4 = Filtro Genero, 5 = Filtro Pedido por, 6 = Somente Favoritas, 7 = Limpar Filtros
+  // 4 = Filtro Genero, 5 = Filtro Pedido por, 6 = Somente Favoritas, 7 = Ir para letra, 8 = Limpar Filtros
   int _sidebarFocusIndex = 0;
   // Indices da Coluna Direita (de cima para baixo):
   // Quando pode excluir: 0 = Favoritar (Estrela), 1 = Lixeira, 2 = Cantar Agora, 3 = Adicionar a Fila
@@ -180,7 +180,7 @@ class _SongSelectScreenState extends State<SongSelectScreen>
       _onlyFavorites ||
       _searchController.text.isNotEmpty;
 
-  int get _maxSidebarIndex => _hasActiveFilters ? 7 : 6;
+  int get _maxSidebarIndex => _hasActiveFilters ? 8 : 7;
 
   List<String> get _availableGenres {
     final map = <String, String>{};
@@ -208,35 +208,108 @@ class _SongSelectScreenState extends State<SongSelectScreen>
     return ['TODOS', ...list];
   }
 
-  List<SongMetadata> get _filteredSongs {
-    final q = _searchController.text.trim().toLowerCase();
-    final genres = _availableGenres;
-    final requesters = _availableRequesters;
-    final safeGenre = genres.contains(_selectedGenre) ? _selectedGenre : 'TODOS';
-    final safeRequester =
-        requesters.contains(_selectedRequester) ? _selectedRequester : 'TODOS';
+  String _normalizeForSort(String value) {
+  var text = value.trim().toLowerCase();
 
-    return widget.catalog.where((song) {
-      if (_onlyFavorites && !_favorites.contains(song.slug)) {
-        return false;
-      }
-      if (safeGenre != 'TODOS' &&
-          song.genre.trim().toUpperCase() != safeGenre.toUpperCase()) {
-        return false;
-      }
-      if (safeRequester != 'TODOS' &&
-          song.requestedBy.trim().toUpperCase() != safeRequester.toUpperCase()) {
-        return false;
-      }
-      if (q.isNotEmpty) {
-        final matchTitle = song.title.toLowerCase().contains(q);
-        final matchAuthor = song.requestedBy.toLowerCase().contains(q);
-        final matchGenre = song.genre.toLowerCase().contains(q);
-        if (!matchTitle && !matchAuthor && !matchGenre) return false;
-      }
-      return true;
-    }).toList();
+  const accents = {
+    'á': 'a',
+    'à': 'a',
+    'â': 'a',
+    'ã': 'a',
+    'ä': 'a',
+    'é': 'e',
+    'è': 'e',
+    'ê': 'e',
+    'ë': 'e',
+    'í': 'i',
+    'ì': 'i',
+    'î': 'i',
+    'ï': 'i',
+    'ó': 'o',
+    'ò': 'o',
+    'ô': 'o',
+    'õ': 'o',
+    'ö': 'o',
+    'ú': 'u',
+    'ù': 'u',
+    'û': 'u',
+    'ü': 'u',
+    'ç': 'c',
+    'ñ': 'n',
+  };
+
+  for (final entry in accents.entries) {
+    text = text.replaceAll(entry.key, entry.value);
   }
+
+  return text;
+}
+
+int _compareSongs(
+  String titleA,
+  String slugA,
+  String titleB,
+  String slugB,
+) {
+  final result = _normalizeForSort(titleA)
+      .compareTo(_normalizeForSort(titleB));
+
+  return result != 0 ? result : slugA.compareTo(slugB);
+}
+
+  List<SongMetadata> get _filteredSongs {
+  final q = _searchController.text.trim().toLowerCase();
+  final genres = _availableGenres;
+  final requesters = _availableRequesters;
+
+  final safeGenre =
+      genres.contains(_selectedGenre) ? _selectedGenre : 'TODOS';
+
+  final safeRequester =
+      requesters.contains(_selectedRequester)
+          ? _selectedRequester
+          : 'TODOS';
+
+  final songs = widget.catalog.where((song) {
+    if (_onlyFavorites && !_favorites.contains(song.slug)) {
+      return false;
+    }
+
+    if (safeGenre != 'TODOS' &&
+        song.genre.trim().toUpperCase() != safeGenre.toUpperCase()) {
+      return false;
+    }
+
+    if (safeRequester != 'TODOS' &&
+        song.requestedBy.trim().toUpperCase() !=
+            safeRequester.toUpperCase()) {
+      return false;
+    }
+
+    if (q.isNotEmpty) {
+      final matchTitle = song.title.toLowerCase().contains(q);
+      final matchAuthor = song.requestedBy.toLowerCase().contains(q);
+      final matchGenre = song.genre.toLowerCase().contains(q);
+
+      if (!matchTitle && !matchAuthor && !matchGenre) {
+        return false;
+      }
+    }
+
+    return true;
+  }).toList();
+
+  songs.sort(
+    (a, b) => _compareSongs(
+      a.title,
+      a.slug,
+      b.title,
+      b.slug,
+    ),
+  );
+
+  return songs;
+}
 
   void _toggleFavorite(SongMetadata song) {
     final wasFav = _favorites.contains(song.slug);
@@ -289,15 +362,52 @@ class _SongSelectScreenState extends State<SongSelectScreen>
     });
   }
 
-  Future<void> _openFilterPickerDialog({required bool isGenre}) async {
+  String _letterForTitle(String title) {
+    final normalized = _normalizeForSort(title).toUpperCase();
+    if (normalized.isEmpty) return '#';
+    final first = normalized[0];
+    return 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.contains(first) ? first : '#';
+  }
+
+  Future<void> _openFilterPickerDialog({required bool isGenre, bool isAlphabet = false}) async {
     if (_isModalOpen) return;
 
-    final items = isGenre ? _availableGenres : _availableRequesters;
-    final current = isGenre ? _selectedGenre : _selectedRequester;
-    final title = isGenre ? 'Selecionar Gênero' : 'Selecionar Quem Pediu';
+    final songs = isAlphabet ? _filteredSongs : <SongMetadata>[];
+    final positions = <String, int>{};
+    for (var i = 0; i < songs.length; i++) {
+      positions.putIfAbsent(_letterForTitle(songs[i].title), () => i);
+    }
+    if (isAlphabet && positions.isEmpty) {
+      _showSnack('Nenhuma música disponível com os filtros atuais.');
+      return;
+    }
+    final items = isAlphabet
+        ? '#ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').where(positions.containsKey).toList()
+        : isGenre ? _availableGenres : _availableRequesters;
+    final current = isAlphabet
+        ? _letterForTitle(songs[_selectedIndex.clamp(0, songs.length - 1)].title)
+        : isGenre ? _selectedGenre : _selectedRequester;
+    final title = isAlphabet ? 'Ir para letra' : isGenre ? 'Selecionar Gênero' : 'Selecionar Quem Pediu';
+    bool jumped = false;
+    void choose(String chosen) {
+      setState(() {
+        if (isAlphabet) {
+          _navIndex = 0;
+          _selectedIndex = positions[chosen]!;
+          jumped = true;
+        } else {
+          if (isGenre) {
+            _selectedGenre = chosen;
+          } else {
+            _selectedRequester = chosen;
+          }
+          _selectedIndex = 0;
+        }
+      });
+    }
     int focusedIdx =
         items.indexOf(current).clamp(0, math.max(0, items.length - 1));
-    final pickerScroll = ScrollController();
+    final pickerScroll = ScrollController(initialScrollOffset: isAlphabet ? math.max(0.0, focusedIdx * 50.0 - 100.0) : 0.0);
     final modalScopeNode = FocusScopeNode();
     final modalKeyNode = FocusNode();
 
@@ -385,14 +495,7 @@ class _SongSelectScreenState extends State<SongSelectScreen>
                       return KeyEventResult.handled;
                     }
                     final chosen = items[focusedIdx];
-                    setState(() {
-                      if (isGenre) {
-                        _selectedGenre = chosen;
-                      } else {
-                        _selectedRequester = chosen;
-                      }
-                      _selectedIndex = 0;
-                    });
+                    choose(chosen);
                     Navigator.of(ctx).pop();
                     _scrollToSelectedCenter(immediate: true);
                     return KeyEventResult.handled;
@@ -443,14 +546,7 @@ class _SongSelectScreenState extends State<SongSelectScreen>
                         return ExcludeFocus(
                           child: InkWell(
                             onTap: () {
-                              setState(() {
-                                if (isGenre) {
-                                  _selectedGenre = opt;
-                                } else {
-                                  _selectedRequester = opt;
-                                }
-                                _selectedIndex = 0;
-                              });
+                              choose(opt);
                               Navigator.of(ctx).pop();
                               _scrollToSelectedCenter(immediate: true);
                             },
@@ -541,11 +637,14 @@ class _SongSelectScreenState extends State<SongSelectScreen>
       if (mounted) {
         setState(() {
           _isModalOpen = false;
-          _focusZone = 0;
-          _sidebarFocusIndex = isGenre ? 4 : 5;
+          _focusZone = jumped ? 1 : 0;
+          _sidebarFocusIndex = isAlphabet ? 7 : isGenre ? 4 : 5;
         });
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) _keyboardFocusNode.requestFocus();
+          if (mounted) {
+            _keyboardFocusNode.requestFocus();
+            if (jumped) _scrollToSelectedCenter(immediate: true);
+          }
         });
       }
     }
@@ -594,6 +693,10 @@ class _SongSelectScreenState extends State<SongSelectScreen>
         _scrollToSelectedCenter(immediate: true);
         break;
       case 7:
+        setState(() => _navIndex = 0);
+        _openFilterPickerDialog(isGenre: false, isAlphabet: true);
+        break;
+      case 8:
         _clearAllFilters();
         break;
     }
@@ -2040,6 +2143,9 @@ class _SongSelectScreenState extends State<SongSelectScreen>
             setState(() => _actionFocusIndex = 0);
           } else {
             setState(() {
+              if (_focusZone == 1 && _navIndex == 0) {
+                _sidebarFocusIndex = 7;
+              }
               if (_focusZone > 0) _focusZone--;
             });
           }
@@ -2404,6 +2510,17 @@ class _SongSelectScreenState extends State<SongSelectScreen>
                     compact: isShortHeight,
                     onTap: () => _activateSidebarItem(6),
                   ),
+                  const SizedBox(height: 5),
+                  _sidebarFilterItem(
+                    icon: Icons.sort_by_alpha_rounded,
+                    label: 'Ir para letra',
+                    value: 'A–Z',
+                    isFilterActive: false,
+                    dpadFocused: _focusZone == 0 && _sidebarFocusIndex == 7,
+                    showChevron: true,
+                    compact: isShortHeight,
+                    onTap: () => _activateSidebarItem(7),
+                  ),
                   if (hasActiveFilters) ...[
                     const SizedBox(height: 5),
                     _sidebarFilterItem(
@@ -2412,10 +2529,10 @@ class _SongSelectScreenState extends State<SongSelectScreen>
                       value: '',
                       isFilterActive: true,
                       isClearButton: true,
-                      dpadFocused: _focusZone == 0 && _sidebarFocusIndex == 7,
+                      dpadFocused: _focusZone == 0 && _sidebarFocusIndex == 8,
                       showChevron: false,
                       compact: isShortHeight,
-                      onTap: () => _activateSidebarItem(7),
+                      onTap: () => _activateSidebarItem(8),
                     ),
                   ],
                 ],
@@ -2472,6 +2589,18 @@ class _SongSelectScreenState extends State<SongSelectScreen>
     );
   }
 
+  Widget _keepSidebarFocusVisible(bool focused, Widget child) {
+    return Builder(builder: (itemContext) {
+      if (focused) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!itemContext.mounted || !mounted || _focusZone != 0 || _isModalOpen) return;
+          Scrollable.ensureVisible(itemContext, alignment: 0.5);
+        });
+      }
+      return child;
+    });
+  }
+
   Widget _sidebarButton({
     required IconData icon,
     required String label,
@@ -2481,7 +2610,7 @@ class _SongSelectScreenState extends State<SongSelectScreen>
     required VoidCallback onTap,
   }) {
     final scale = KaraogoScale.of(context);
-    return ExcludeFocus(
+    return _keepSidebarFocusVisible(dpadFocused, ExcludeFocus(
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(13),
@@ -2535,7 +2664,7 @@ class _SongSelectScreenState extends State<SongSelectScreen>
           ),
         ),
       ),
-    );
+    ));
   }
 
   Widget _sidebarFilterItem({
@@ -2558,7 +2687,7 @@ class _SongSelectScreenState extends State<SongSelectScreen>
                 ? const Color(0xFFEC4899)
                 : Colors.white.withValues(alpha: 0.12)));
 
-    return ExcludeFocus(
+    return _keepSidebarFocusVisible(dpadFocused, ExcludeFocus(
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
@@ -2632,7 +2761,7 @@ class _SongSelectScreenState extends State<SongSelectScreen>
           ),
         ),
       ),
-    );
+    ));
   }
 
   Widget _buildFilterChipMobile({
@@ -2729,6 +2858,13 @@ class _SongSelectScreenState extends State<SongSelectScreen>
                     _onlyFavorites = !_onlyFavorites;
                     _selectedIndex = 0;
                   }),
+                ),
+                const SizedBox(width: 6),
+                _buildFilterChipMobile(
+                  label: 'A–Z',
+                  icon: Icons.sort_by_alpha_rounded,
+                  isActive: false,
+                  onTap: () => _openFilterPickerDialog(isGenre: false, isAlphabet: true),
                 ),
                 if (_hasActiveFilters) ...[
                   const SizedBox(width: 6),

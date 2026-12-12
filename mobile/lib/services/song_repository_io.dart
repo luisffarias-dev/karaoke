@@ -1,4 +1,5 @@
-﻿import 'dart:convert';
+﻿
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:archive/archive.dart';
@@ -27,8 +28,6 @@ class SongRepository {
         .replaceAll(RegExp(r'/+$'), '');
   }
 
-  /// Converte URIs SAF do Android (content://.../tree/XXXX-XXXX%3APasta)
-  /// para caminho real de sistema de arquivos (/storage/XXXX-XXXX/Pasta).
   String normalizeStoragePath(String? rawPath) {
     var p = (rawPath ?? '').trim();
     if (p.isEmpty) return '';
@@ -114,9 +113,6 @@ class SongRepository {
     await file.writeAsString(jsonEncode(cfg));
   }
 
-  /// Retorna APENAS os diretórios da fonte ativa configurada pelo usuário.
-  /// Se o usuário definiu uma pasta personalizada (SD/Pendrive), NÃO mistura
-  /// com a pasta interna padrão do aplicativo.
   Future<List<Directory>> _getActiveSearchRoots() async {
     final cfg = await loadAppConfig();
     final customSd = normalizeStoragePath(cfg['sd_path'] as String?);
@@ -177,73 +173,149 @@ class SongRepository {
     return dir.path;
   }
 
-  Future<List<SongMetadata>> listLocalSongsMeta() async {
-    final List<SongMetadata> result = [];
-    final seenSlugs = <String>{};
+  Future<Directory> _getZipExtractCacheDir() async {
+    final tmp = await getTemporaryDirectory();
+    final cacheDir = Directory('${tmp.path}/karaogo_local_zips');
+    if (!await cacheDir.exists()) {
+      await cacheDir.create(recursive: true);
+    }
+    return cacheDir;
+  }
 
+  String _dirSlug(Directory dir) {
+    final parts = dir.path
+        .split(RegExp(r'[\\/]'))
+        .where((s) => s.isNotEmpty)
+        .toList();
+    return parts.isNotEmpty ? parts.last : 'unknown_song';
+  }
+
+  Future<bool> _isValidSongDir(Directory dir) async {
+    final hasLyrics = await File('${dir.path}/lyrics.json').exists();
+    final hasMelody = await File('${dir.path}/melody.json').exists();
+    if (!hasLyrics || !hasMelody) return false;
+
+    for (final ext in ['ogg', 'wav', 'mp3']) {
+      if (await File('${dir.path}/instrumental.$ext').exists()) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  Future<Directory?> _extractLocalZipIfNeeded(File zipFile) async {
+    try {
+      final rawName = zipFile.path.split(RegExp(r'[\\/]')).last;
+      final slug =
+          rawName.replaceAll(RegExp(r'\.zip$', caseSensitive: false), '');
+      if (slug.isEmpty) return null;
+
+      final cacheRoot = await _getZipExtractCacheDir();
+      final targetDir = Directory('${cacheRoot.path}/$slug');
+
+      if (await _isValidSongDir(targetDir)) {
+        return targetDir;
+      }
+
+      if (await targetDir.exists()) {
+        await targetDir.delete(recursive: true);
+      }
+      await targetDir.create(recursive: true);
+
+      final bytes = await zipFile.readAsBytes();
+      final archive = ZipDecoder().decodeBytes(bytes);
+
+      for (final file in archive) {
+        if (!file.isFile) continue;
+        final fileName = file.name.split('/').last.split('\\').last;
+        if (fileName.isEmpty) continue;
+        await File('${targetDir.path}/$fileName')
+            .writeAsBytes(file.content as List<int>, flush: true);
+      }
+
+      if (await _isValidSongDir(targetDir)) {
+        return targetDir;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  Future<Map<String, Directory>> _discoverAllLocalSongDirs() async {
+    final found = <String, Directory>{};
     final roots = await _getActiveSearchRoots();
 
-    for (final dir in roots) {
-      if (!await dir.exists()) continue;
+    for (final root in roots) {
+      if (!await root.exists()) continue;
+
+      if (await _isValidSongDir(root)) {
+        final slug = _dirSlug(root);
+        found.putIfAbsent(slug, () => root);
+      }
 
       try {
-        await for (final entity in dir.list()) {
+        await for (final entity
+            in root.list(recursive: true, followLinks: false)) {
           if (entity is Directory) {
-            final parts = entity.path
-                .split(RegExp(r'[\\/]'))
-                .where((s) => s.isNotEmpty)
-                .toList();
-
-            if (parts.isEmpty) continue;
-
-            final slug = parts.last;
-            if (seenSlugs.contains(slug)) continue;
-
-            final lyricsFile = File('${entity.path}/lyrics.json');
-            final melodyFile = File('${entity.path}/melody.json');
-
-            if (!await lyricsFile.exists() || !await melodyFile.exists()) {
-              continue;
+            if (await _isValidSongDir(entity)) {
+              final slug = _dirSlug(entity);
+              found.putIfAbsent(slug, () => entity);
             }
-
-            final metaFile = File('${entity.path}/meta.json');
-            final coverFile = File('${entity.path}/cover.jpg');
-
-            Map<String, dynamic> metaMap = {};
-
-            if (await metaFile.exists()) {
-              try {
-                metaMap = jsonDecode(await metaFile.readAsString())
-                    as Map<String, dynamic>;
-              } catch (_) {}
+          } else if (entity is File &&
+              entity.path.toLowerCase().endsWith('.zip')) {
+            final extractedDir = await _extractLocalZipIfNeeded(entity);
+            if (extractedDir != null) {
+              final slug = _dirSlug(extractedDir);
+              found.putIfAbsent(slug, () => extractedDir);
             }
-
-            result.add(
-              SongMetadata.fromJson(
-                metaMap,
-                slug,
-                coverPath: await coverFile.exists() ? coverFile.path : null,
-              ),
-            );
-
-            seenSlugs.add(slug);
           }
         }
       } catch (_) {}
+    }
+
+    return found;
+  }
+
+  Future<List<SongMetadata>> listLocalSongsMeta() async {
+    final List<SongMetadata> result = [];
+    final songDirs = await _discoverAllLocalSongDirs();
+
+    for (final entry in songDirs.entries) {
+      final slug = entry.key;
+      final dir = entry.value;
+      final metaFile = File('${dir.path}/meta.json');
+      final coverFile = File('${dir.path}/cover.jpg');
+
+      Map<String, dynamic> metaMap = {};
+      if (await metaFile.exists()) {
+        try {
+          metaMap =
+              jsonDecode(await metaFile.readAsString()) as Map<String, dynamic>;
+        } catch (_) {}
+      }
+
+      final resolvedSlug =
+          (metaMap['slug']?.toString().trim().isNotEmpty ?? false)
+              ? metaMap['slug'].toString().trim()
+              : slug;
+
+      result.add(
+        SongMetadata.fromJson(
+          metaMap,
+          resolvedSlug,
+          coverPath: await coverFile.exists() ? coverFile.path : null,
+        ),
+      );
     }
 
     return result;
   }
 
   Future<void> deleteLocalSong(String slug) async {
-    final roots = await _getActiveSearchRoots();
-
-    for (final dir in roots) {
-      final songDir = Directory('${dir.path}/$slug');
+    final songDirs = await _discoverAllLocalSongDirs();
+    final target = songDirs[slug];
+    if (target != null && await target.exists()) {
       try {
-        if (await songDir.exists()) {
-          await songDir.delete(recursive: true);
-        }
+        await target.delete(recursive: true);
       } catch (_) {}
     }
   }
@@ -265,10 +337,10 @@ class SongRepository {
     String slug,
     String serverUrl,
   ) async {
-    final roots = await _getActiveSearchRoots();
+    final songDirs = await _discoverAllLocalSongDirs();
+    final songDir = songDirs[slug];
 
-    for (final dir in roots) {
-      final songDir = Directory('${dir.path}/$slug');
+    if (songDir != null) {
       final lyricsFile = File('${songDir.path}/lyrics.json');
       final melodyFile = File('${songDir.path}/melody.json');
 
@@ -277,7 +349,6 @@ class SongRepository {
 
         for (final ext in ['ogg', 'wav', 'mp3']) {
           final f = File('${songDir.path}/instrumental.$ext');
-
           if (await f.exists()) {
             audioFile = f;
             break;
@@ -286,7 +357,6 @@ class SongRepository {
 
         if (audioFile != null) {
           Map<String, dynamic> metaMap = {};
-
           final metaFile = File('${songDir.path}/meta.json');
 
           if (await metaFile.exists()) {
@@ -378,7 +448,6 @@ class SongRepository {
     String slug,
   ) async {
     final base = _normalizeBaseUrl(serverUrl);
-    // Verifica permissão de escrita na pasta selecionada ANTES de baixar.
     final dir = await _getSongsDirectory(verifyWrite: true);
     final songDir = Directory('${dir.path}/$slug');
 

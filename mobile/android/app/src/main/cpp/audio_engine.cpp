@@ -3,6 +3,7 @@
 #include <vector>
 #include <atomic>
 #include <algorithm>
+#include <array>
 
 using namespace oboe;
 
@@ -12,12 +13,12 @@ static std::atomic<float> g_target_midi{-1.0f};
 static std::atomic<bool> g_is_running{false};
 static std::atomic<bool> g_monitor_enabled{true};
 
-// 0 = Normal, 1 = Mediano, 2 = Alto, 3 = Custom
+// 0 = Normal, 1 = Afinado, 2 = Trapper, 3 = Vocoder, 4 = Custom
 static std::atomic<int> g_autotune_mode{1};
 static std::atomic<float> g_vocal_gain{1.45f};
 static std::atomic<float> g_pitch_ratio{1.0f};
 
-// Parametros do Modo Custom (3)
+// Parametros do Modo Custom (4)
 static std::atomic<float> g_custom_strength{0.80f}; // 0.0 .. 1.0
 static std::atomic<float> g_custom_speed{0.40f};    // 0.05 .. 0.95
 static std::atomic<float> g_custom_drive{0.20f};    // 0.0 .. 1.0
@@ -28,6 +29,42 @@ static constexpr int kAudioRingSize = 16384;
 static float g_audio_ring[kAudioRingSize];
 static std::atomic<int> g_write_idx{0};
 static std::atomic<int> g_read_idx{0};
+
+// Filtro Biquad passa-banda de 4 polos (2 estagios em cascata) para formantes bem marcados
+struct BandpassBiquad {
+    float b0 = 0.0f, b1 = 0.0f, b2 = 0.0f;
+    float a1 = 0.0f, a2 = 0.0f;
+    float z1a = 0.0f, z2a = 0.0f;
+    float z1b = 0.0f, z2b = 0.0f;
+
+    void configure(float sampleRate, float centerFreq, float q) {
+        constexpr float kPi = 3.14159265358979323846f;
+        float omega = 2.0f * kPi * centerFreq / sampleRate;
+        float sinW = std::sin(omega);
+        float cosW = std::cos(omega);
+        float alpha = sinW / (2.0f * q);
+
+        float a0 = 1.0f + alpha;
+        b0 = alpha / a0;
+        b1 = 0.0f;
+        b2 = -alpha / a0;
+        a1 = (-2.0f * cosW) / a0;
+        a2 = (1.0f - alpha) / a0;
+        z1a = z2a = z1b = z2b = 0.0f;
+    }
+
+    inline float process(float x) {
+        // Estagio 1
+        float y1 = b0 * x + z1a;
+        z1a = b1 * x - a1 * y1 + z2a;
+        z2a = b2 * x - a2 * y1;
+        // Estagio 2
+        float y2 = b0 * y1 + z1b;
+        z1b = b1 * y1 - a1 * y2 + z2b;
+        z2b = b2 * y1 - a2 * y2;
+        return y2;
+    }
+};
 
 class VocalInputCallback : public AudioStreamDataCallback {
 public:
@@ -59,10 +96,13 @@ public:
         float rms = std::sqrt(sumSq / std::max(1, numFrames));
         g_current_rms.store(rms, std::memory_order_relaxed);
 
+        int mode = g_autotune_mode.load(std::memory_order_relaxed);
+
         if (rms < 0.010f) {
             g_current_midi.store(-1.0f, std::memory_order_relaxed);
             float cur = g_pitch_ratio.load(std::memory_order_relaxed);
-            g_pitch_ratio.store(cur * 0.85f + 0.15f, std::memory_order_relaxed);
+            float decay = (mode == 2) ? 0.94f : 0.85f;
+            g_pitch_ratio.store(cur * decay + (1.0f - decay), std::memory_order_relaxed);
             return DataCallbackResult::Continue;
         }
 
@@ -72,14 +112,21 @@ public:
         }
 
         float freq = detectPitchYIN(frame.data(), kWindowSize, kSampleRate);
-        int mode = g_autotune_mode.load(std::memory_order_relaxed);
 
         if (freq > 70.0f && freq < 1100.0f) {
             float midi = 69.0f + 12.0f * std::log2(freq / 440.0f);
             g_current_midi.store(midi, std::memory_order_relaxed);
 
+            // Modo 3 = Vocoder: afinacao vem da portadora sintetizada, mantem pitch_ratio neutro
+            if (mode == 3) {
+                g_pitch_ratio.store(1.0f, std::memory_order_relaxed);
+                return DataCallbackResult::Continue;
+            }
+
             float target = g_target_midi.load(std::memory_order_relaxed);
-            if (target <= 0.0f && (mode == 2 || (mode == 3 && g_custom_strength.load(std::memory_order_relaxed) > 0.75f))) {
+
+            // No modo Trapper (2) ou Custom com forca alta, quantiza para o semitom mais proximo mesmo sem alvo da melodia
+            if (target <= 0.0f && (mode == 2 || (mode == 4 && g_custom_strength.load(std::memory_order_relaxed) > 0.70f))) {
                 target = std::round(midi);
             }
 
@@ -88,16 +135,18 @@ public:
                 while (semitoneDiff > 6.0f) semitoneDiff -= 12.0f;
                 while (semitoneDiff < -6.0f) semitoneDiff += 12.0f;
 
-                float maxRange = 3.0f;
-                float strength = 0.65f;
-                float snapAlpha = 0.22f;
+                float maxRange = 4.5f;
+                float strength = 0.85f;
+                float snapAlpha = 0.45f;
 
                 if (mode == 2) {
-                    maxRange = 5.0f;
+                    // Modo Trapper: Hard-Tune exagerado e instantaneo
+                    maxRange = 7.0f;
                     strength = 1.00f;
-                    snapAlpha = 0.65f;
-                } else if (mode == 3) {
-                    maxRange = 5.0f;
+                    snapAlpha = 0.92f;
+                } else if (mode == 4) {
+                    // Modo Custom
+                    maxRange = 6.0f;
                     strength = g_custom_strength.load(std::memory_order_relaxed);
                     snapAlpha = g_custom_speed.load(std::memory_order_relaxed);
                 }
@@ -114,7 +163,7 @@ public:
             }
         } else {
             g_current_midi.store(-1.0f, std::memory_order_relaxed);
-            if (mode == 0) {
+            if (mode == 0 || mode == 3) {
                 g_pitch_ratio.store(1.0f, std::memory_order_relaxed);
             }
         }
@@ -177,6 +226,7 @@ private:
 
 class VocalOutputCallback : public AudioStreamDataCallback {
 public:
+    static constexpr float kSampleRate = 48000.0f;
     static constexpr int kDelay1 = 4080;
     static constexpr int kDelay2 = 6000;
     std::vector<float> delayBuf1;
@@ -187,36 +237,176 @@ public:
     float lpState2 = 0.0f;
     float lastSample = 0.0f;
 
+    // Granular pitch shifter (Modos 1, 2 e 4)
     static constexpr int kMaxGrainSize = 2048;
     std::vector<float> grainBuf;
     int grainWrite = 0;
     float phase1 = 0.0f;
     float phase2 = 768.0f;
 
+    // Chorus Dual-Voice encorpado (Modos 2 e 3)
+    static constexpr int kChorusSize = 4096;
+    std::array<float, kChorusSize> chorusBuf{};
+    int chorusWrite = 0;
+    float chorusLfo1 = 0.0f;
+    float chorusLfo2 = 1.5707963f;
+
+    // Vocoder de 16 bandas / 4 polos (Modo 3)
+    static constexpr int kVocoderBands = 16;
+    std::array<BandpassBiquad, kVocoderBands> modFilters{};
+    std::array<BandpassBiquad, kVocoderBands> carFilters{};
+    std::array<float, kVocoderBands> bandEnvelopes{};
+    float sawPhaseMain = 0.0f;
+    float sawPhaseDetune = 0.0f;
+    float sawPhaseSub = 0.0f;
+    float smoothedCarrierFreq = 196.0f;
+    float lastValidMidi = 55.0f;
+    float prevModSample = 0.0f;
+    float gateGain = 0.0f;
+
     VocalOutputCallback()
         : delayBuf1(kDelay1, 0.0f),
           delayBuf2(kDelay2, 0.0f),
-          grainBuf(kMaxGrainSize, 0.0f) {}
+          grainBuf(kMaxGrainSize, 0.0f) {
+        initVocoderBank();
+    }
+
+    void initVocoderBank() {
+        const float minFreq = 100.0f;
+        const float maxFreq = 7200.0f;
+        for (int b = 0; b < kVocoderBands; ++b) {
+            float t = static_cast<float>(b) / static_cast<float>(kVocoderBands - 1);
+            float center = minFreq * std::pow(maxFreq / minFreq, t);
+            modFilters[b].configure(kSampleRate, center, 9.0f);
+            carFilters[b].configure(kSampleRate, center, 9.0f);
+            bandEnvelopes[b] = 0.0f;
+        }
+    }
+
+    static inline float polyBlep(float t, float dt) {
+        if (t < dt) {
+            t /= dt;
+            return t + t - t * t - 1.0f;
+        } else if (t > 1.0f - dt) {
+            t = (t - 1.0f) / dt;
+            return t * t + t + t + 1.0f;
+        }
+        return 0.0f;
+    }
+
+    inline float nextPolyBlepSaw(float &phase, float dt) {
+        float value = 2.0f * phase - 1.0f;
+        value -= polyBlep(phase, dt);
+        phase += dt;
+        if (phase >= 1.0f) phase -= 1.0f;
+        return value;
+    }
+
+    inline float processVocoderSample(float voiceIn, float targetMidi) {
+        // Sempre mantem a ultima nota valida para o robo nunca "desligar" no meio da frase
+        if (targetMidi > 0.0f) {
+            lastValidMidi = targetMidi;
+        }
+
+        float targetFreq = 440.0f * std::pow(2.0f, (lastValidMidi - 69.0f) / 12.0f);
+        smoothedCarrierFreq += (targetFreq - smoothedCarrierFreq) * 0.0040f;
+
+        float dtMain = smoothedCarrierFreq / kSampleRate;
+        float dtDetune = (smoothedCarrierFreq * 1.0055f) / kSampleRate;
+        float dtSub = (smoothedCarrierFreq * 0.5f) / kSampleRate;
+
+        float sawMain = nextPolyBlepSaw(sawPhaseMain, dtMain);
+        float sawDetune = nextPolyBlepSaw(sawPhaseDetune, dtDetune);
+        float sawSub = nextPolyBlepSaw(sawPhaseSub, dtSub);
+
+        // Onda pulso sintetizada gera harmonicos metalicos estilo Daft Punk
+        float pulseBuzz = (sawPhaseMain < 0.25f) ? 0.65f : -0.65f;
+        float carrier = 0.45f * sawMain + 0.35f * sawDetune + 0.30f * sawSub + 0.35f * pulseBuzz;
+
+        // Pre-enfase na voz para excitar fortemente as bandas medias e agudas
+        float preEmphVoice = voiceIn - 0.72f * prevModSample;
+        prevModSample = voiceIn;
+
+        // Envelope rapido para articulacao robotica bem definida
+        constexpr float envAttack = 0.0045f;
+        constexpr float envRelease = 0.0022f;
+
+        float vocodedSum = 0.0f;
+        for (int b = 0; b < kVocoderBands; ++b) {
+            float modBand = modFilters[b].process(preEmphVoice);
+            float rect = std::abs(modBand);
+            float alpha = (rect > bandEnvelopes[b]) ? envAttack : envRelease;
+            bandEnvelopes[b] += alpha * (rect - bandEnvelopes[b]);
+
+            float carBand = carFilters[b].process(carrier);
+            vocodedSum += carBand * bandEnvelopes[b];
+        }
+
+        // 96% sintetizador robotico + apenas 4% de agudo seco para consoantes ("s", "t", "p")
+        float highConsonant = preEmphVoice * 0.04f;
+        return std::tanh(vocodedSum * 18.0f) * 0.96f + highConsonant;
+    }
+
+    inline float readChorusTap(float delaySamples) const {
+        float readPos = static_cast<float>(chorusWrite) - delaySamples;
+        while (readPos < 0.0f) readPos += static_cast<float>(kChorusSize);
+        int i0 = static_cast<int>(readPos) % kChorusSize;
+        int i1 = (i0 + 1) % kChorusSize;
+        float frac = readPos - std::floor(readPos);
+        return chorusBuf[i0] * (1.0f - frac) + chorusBuf[i1] * frac;
+    }
+
+    inline float applyRichChorus(float inSample, float mix) {
+        chorusBuf[chorusWrite] = inSample;
+        constexpr float kTwoPi = 6.28318530717958647692f;
+        chorusLfo1 += kTwoPi * 1.85f / kSampleRate;
+        chorusLfo2 += kTwoPi * 2.45f / kSampleRate;
+        if (chorusLfo1 >= kTwoPi) chorusLfo1 -= kTwoPi;
+        if (chorusLfo2 >= kTwoPi) chorusLfo2 -= kTwoPi;
+
+        float tap1 = readChorusTap(680.0f + 240.0f * std::sin(chorusLfo1));
+        float tap2 = readChorusTap(1150.0f + 290.0f * std::cos(chorusLfo2));
+        float chorusSum = (tap1 + tap2) * 0.65f;
+
+        chorusWrite = (chorusWrite + 1) % kChorusSize;
+        return inSample * (1.0f - mix * 0.35f) + chorusSum * mix;
+    }
 
     DataCallbackResult onAudioReady(AudioStream *stream, void *audioData, int32_t numFrames) override {
         float *output = static_cast<float *>(audioData);
         bool monitor = g_monitor_enabled.load(std::memory_order_relaxed);
         int mode = g_autotune_mode.load(std::memory_order_relaxed);
-        float ratio = (mode > 0) ? g_pitch_ratio.load(std::memory_order_relaxed) : 1.0f;
+        bool usesPitchShifter = (mode == 1 || mode == 2 || mode == 4);
+        float ratio = usesPitchShifter ? g_pitch_ratio.load(std::memory_order_relaxed) : 1.0f;
+        float targetMidi = g_target_midi.load(std::memory_order_relaxed);
+        float currentRms = g_current_rms.load(std::memory_order_relaxed);
+
+        // Noise Gate suave
+        float gateThreshold = (mode == 3) ? 0.013f : 0.008f;
+        float targetGate = (currentRms >= gateThreshold) ? 1.0f : 0.0f;
 
         float revMix = 0.08f;
-        int activeGrain = 1536;
+        int activeGrain = 1408;
         float drive = 0.0f;
+        float chorusMix = 0.0f;
 
         if (mode == 1) {
-            revMix = 0.16f;
-            activeGrain = 1536;
-            drive = 0.0f;
+            // Afinado (correcao limpa, sem chorus)
+            revMix = 0.14f;
+            activeGrain = 1408;
+            chorusMix = 0.0f;
         } else if (mode == 2) {
-            revMix = 0.24f;
-            activeGrain = 896;
-            drive = 0.45f;
+            // Trapper (Hard-Tune exagerado + Chorus forte + Drive + Reverb espacial)
+            revMix = 0.26f;
+            activeGrain = 768;
+            drive = 0.35f;
+            chorusMix = 0.58f;
         } else if (mode == 3) {
+            // Vocoder robotico pesado + toque leve de chorus
+            revMix = 0.16f;
+            chorusMix = 0.22f;
+        } else if (mode == 4) {
+            // Custom
             revMix = g_custom_reverb.load(std::memory_order_relaxed);
             activeGrain = std::clamp(g_custom_grain.load(std::memory_order_relaxed), 640, kMaxGrainSize);
             drive = g_custom_drive.load(std::memory_order_relaxed);
@@ -246,11 +436,18 @@ public:
                 continue;
             }
 
-            grainBuf[grainWrite] = rawSample;
+            float gateAlpha = (targetGate > gateGain) ? 0.0020f : 0.0006f;
+            gateGain += gateAlpha * (targetGate - gateGain);
+            float gatedSample = rawSample * gateGain;
+
+            grainBuf[grainWrite] = gatedSample;
             grainWrite = (grainWrite + 1) % kMaxGrainSize;
 
-            float pitched = rawSample;
-            if (mode > 0 && std::abs(ratio - 1.0f) > 0.005f) {
+            float processed = gatedSample;
+
+            if (mode == 3) {
+                processed = processVocoderSample(gatedSample, targetMidi);
+            } else if (usesPitchShifter && std::abs(ratio - 1.0f) > 0.003f) {
                 float idx1 = std::fmod(static_cast<float>(grainWrite) - phase1 + kMaxGrainSize * 2, static_cast<float>(kMaxGrainSize));
                 float idx2 = std::fmod(static_cast<float>(grainWrite) - phase2 + kMaxGrainSize * 2, static_cast<float>(kMaxGrainSize));
 
@@ -262,29 +459,32 @@ public:
                 float w1 = 1.0f - std::abs(2.0f * norm1 - 1.0f);
                 float w2 = 1.0f - std::abs(2.0f * norm2 - 1.0f);
 
-                pitched = (s1 * w1 + s2 * w2) / std::max(0.001f, w1 + w2);
+                processed = (s1 * w1 + s2 * w2) / std::max(0.001f, w1 + w2);
 
                 float step = 1.0f - ratio;
                 phase1 = std::fmod(phase1 + step + activeGrain, static_cast<float>(activeGrain));
                 phase2 = std::fmod(phase2 + step + activeGrain, static_cast<float>(activeGrain));
             }
 
-            // Saturacao harmonica / distorcao configuravel (Modo 2 ou Modo 3 Custom)
+            if (chorusMix > 0.01f) {
+                processed = applyRichChorus(processed, chorusMix);
+            }
+
             if (drive > 0.01f) {
                 float gainDrive = 1.0f + drive * 2.2f;
-                pitched = std::tanh(pitched * gainDrive) / std::tanh(gainDrive);
+                processed = std::tanh(processed * gainDrive) / std::tanh(gainDrive);
             }
 
             lpState1 = lpState1 * 0.55f + delayBuf1[dPos1] * 0.45f;
             lpState2 = lpState2 * 0.55f + delayBuf2[dPos2] * 0.45f;
 
-            delayBuf1[dPos1] = pitched + lpState1 * 0.28f;
-            delayBuf2[dPos2] = pitched + lpState2 * 0.24f;
+            delayBuf1[dPos1] = processed + lpState1 * 0.28f;
+            delayBuf2[dPos2] = processed + lpState2 * 0.24f;
             dPos1 = (dPos1 + 1) % kDelay1;
             dPos2 = (dPos2 + 1) % kDelay2;
 
             float wet = (lpState1 + lpState2) * 0.5f;
-            float finalSample = (pitched * (1.0f - revMix) + wet * revMix) * g_vocal_gain.load(std::memory_order_relaxed);
+            float finalSample = (processed * (1.0f - revMix) + wet * revMix) * g_vocal_gain.load(std::memory_order_relaxed);
             output[i] = std::clamp(finalSample, -0.95f, 0.95f);
         }
 
@@ -403,7 +603,7 @@ void set_autotune_enabled(bool enabled) {
 
 __attribute__((visibility("default"))) __attribute__((used))
 void set_autotune_mode(int mode) {
-    g_autotune_mode.store(std::clamp(mode, 0, 3), std::memory_order_relaxed);
+    g_autotune_mode.store(std::clamp(mode, 0, 4), std::memory_order_relaxed);
 }
 
 __attribute__((visibility("default"))) __attribute__((used))
