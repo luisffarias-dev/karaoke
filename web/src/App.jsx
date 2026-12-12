@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Mic2,
   Search,
@@ -21,6 +21,7 @@ import logoKaraogo from './assets/logo-karaogo.png';
 import './App.css';
 
 const DEFAULT_HF_API = 'https://hawks011-karaoke.hf.space';
+const ENV_HF_TOKEN = (import.meta.env.VITE_HF_TOKEN || '').trim();
 
 const GENRES = [
   'Sertanejo',
@@ -42,6 +43,15 @@ const CHORUS_TEMPS = [
   { value: 1.25, label: 'Médio', badge: '1.25x', desc: 'Equilibrado' },
   { value: 1.35, label: 'Alto', badge: '1.35x', desc: 'Bem presente' },
 ];
+
+function apiFetch(url, options = {}) {
+  const token = (localStorage.getItem('karaogo_hf_token') || ENV_HF_TOKEN).trim();
+  const headers = new Headers(options.headers || {});
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`);
+  }
+  return fetch(url, { ...options, headers });
+}
 
 function formatDuration(sec) {
   const total = Math.max(0, Math.round(Number(sec) || 0));
@@ -132,7 +142,7 @@ export default function App() {
     const timeoutId = setTimeout(() => controller.abort(), 65000);
 
     try {
-      const res = await fetch(`${base}/api/songs`, { signal: controller.signal });
+      const res = await apiFetch(`${base}/api/songs`, { signal: controller.signal });
       if (res.ok) {
         const data = await res.json();
         setSongs(data.songs || []);
@@ -155,7 +165,7 @@ export default function App() {
 
     const timer = setInterval(async () => {
       try {
-        const res = await fetch(`${apiBase}/api/jobs/${activeJob.job_id}`);
+        const res = await apiFetch(`${apiBase}/api/jobs/${activeJob.job_id}`);
         if (!res.ok) return;
         const updated = await res.json();
         setActiveJob(updated);
@@ -197,7 +207,7 @@ export default function App() {
     setSearching(true);
     setSelectedTrack(null);
     try {
-      const res = await fetch(`${apiBase}/api/search?q=${encodeURIComponent(q)}`);
+      const res = await apiFetch(`${apiBase}/api/search?q=${encodeURIComponent(q)}`);
       const data = await res.json();
       if (!res.ok) throw new Error(data.detail || 'Falha ao buscar músicas.');
       setSearchResults(data.results || []);
@@ -224,7 +234,7 @@ export default function App() {
     setSubmitting(true);
     try {
       const signer = requestedBy.trim() || 'KaraoGO!';
-      const res = await fetch(`${apiBase}/api/process-track`, {
+      const res = await apiFetch(`${apiBase}/api/process-track`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -271,7 +281,7 @@ export default function App() {
       fd.append('chorus_immersion', String(chorusImmersion));
       fd.append('chorus_mult', String(chorusImmersion ? chorusMult : 0));
 
-      const res = await fetch(`${apiBase}/api/process-upload`, {
+      const res = await apiFetch(`${apiBase}/api/process-upload`, {
         method: 'POST',
         body: fd,
       });
@@ -293,7 +303,7 @@ export default function App() {
     e.stopPropagation();
     if (!window.confirm(`Remover "${title}" do servidor?`)) return;
     try {
-      const res = await fetch(`${apiBase}/api/songs/${slug}`, { method: 'DELETE' });
+      const res = await apiFetch(`${apiBase}/api/songs/${slug}`, { method: 'DELETE' });
       if (res.ok) {
         setSongs((prev) => prev.filter((s) => s.slug !== slug));
       }
