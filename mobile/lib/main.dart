@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -6,6 +6,7 @@ import 'models/song_models.dart';
 import 'screens/karaoke_stage_screen.dart';
 import 'screens/song_select_screen.dart';
 import 'services/song_repository.dart';
+import 'services/remote_server.dart';
 
 void main() {
   runApp(const KaraokeApp());
@@ -23,10 +24,15 @@ class KaraokeApp extends StatelessWidget {
         ...WidgetsApp.defaultShortcuts,
         LogicalKeySet(LogicalKeyboardKey.select): const ActivateIntent(),
         LogicalKeySet(LogicalKeyboardKey.gameButtonA): const ActivateIntent(),
-        LogicalKeySet(LogicalKeyboardKey.arrowUp): const DirectionalFocusIntent(TraversalDirection.up),
-        LogicalKeySet(LogicalKeyboardKey.arrowDown): const DirectionalFocusIntent(TraversalDirection.down),
-        LogicalKeySet(LogicalKeyboardKey.arrowLeft): const DirectionalFocusIntent(TraversalDirection.left),
-        LogicalKeySet(LogicalKeyboardKey.arrowRight): const DirectionalFocusIntent(TraversalDirection.right),
+        LogicalKeySet(LogicalKeyboardKey.arrowUp): const DirectionalFocusIntent(
+          TraversalDirection.up,
+        ),
+        LogicalKeySet(LogicalKeyboardKey.arrowDown):
+            const DirectionalFocusIntent(TraversalDirection.down),
+        LogicalKeySet(LogicalKeyboardKey.arrowLeft):
+            const DirectionalFocusIntent(TraversalDirection.left),
+        LogicalKeySet(LogicalKeyboardKey.arrowRight):
+            const DirectionalFocusIntent(TraversalDirection.right),
       },
       theme: ThemeData.dark().copyWith(
         scaffoldBackgroundColor: const Color(0xFF0F111A),
@@ -51,7 +57,9 @@ class _KaraokeHomeControllerState extends State<KaraokeHomeController> {
   final List<QueueEntry> _queue = [];
 
   String _currentUser = 'Luis';
-  String _serverUrl = kIsWeb ? 'http://127.0.0.1:3000' : 'http://localhost:3000';
+  String _serverUrl = kIsWeb
+      ? 'http://127.0.0.1:3000'
+      : 'http://localhost:3000';
   String _sdCardPath = '';
 
   double _musicVolume = 0.85;
@@ -66,7 +74,71 @@ class _KaraokeHomeControllerState extends State<KaraokeHomeController> {
   double _customReverb = 0.18;
   int _customGrain = 1200;
 
+  RemoteServer? _remoteServer;
+  int _stageSession = 0;
   SongMetadata? _activeStageSong;
+
+  Future<void> _startRemote() async {
+    if (kIsWeb || !mounted) return;
+    final server = RemoteServer(
+      catalog: () => _catalog,
+      status: () => {
+        'active': _activeStageSong != null,
+        'title': _activeStageSong?.title,
+        'singer': _activeStageSong == null ? null : _activeStageSinger,
+      },
+      queue: () => _queue
+          .map(
+            (q) => <String, dynamic>{
+              'song': {'slug': q.song.slug, 'title': q.song.title},
+              'singer': q.singerName,
+            },
+          )
+          .toList(),
+      submit: _remoteSubmit,
+    );
+    _remoteServer = server;
+    try {
+      await server.start();
+      debugPrint('KaraoGo Remote: porta 8080');
+    } catch (e) {
+      debugPrint('KaraoGo Remote: $e');
+    }
+  }
+
+  Map<String, dynamic> _remoteSubmit(String slug, String singer, bool play) {
+    if (!mounted || _isBootstrapping)
+      return {'success': false, 'message': 'KaraoGo indisponível.'};
+    final matches = _catalog.where((s) => s.slug == slug);
+    if (matches.isEmpty)
+      return {'success': false, 'message': 'Música não encontrada.'};
+    final song = matches.first;
+    if (play && _activeStageSong == null && _queue.isEmpty) {
+      _startSinging(song, singer);
+      return {
+        'success': true,
+        'action': 'playing',
+        'message': 'Música selecionada para cantar!',
+      };
+    }
+    if (_queue.length >= 200)
+      return {'success': false, 'message': 'Fila cheia.'};
+    _enqueueSong(song, singer);
+    return {
+      'success': true,
+      'action': 'queued',
+      'position': _queue.length,
+      'message': 'Música adicionada à fila!',
+    };
+  }
+
+  @override
+  void dispose() {
+    final server = _remoteServer;
+    if (server != null) unawaited(server.close());
+    super.dispose();
+  }
+
   String _activeStageSinger = 'Luis';
   bool _isBootstrapping = true;
 
@@ -81,7 +153,8 @@ class _KaraokeHomeControllerState extends State<KaraokeHomeController> {
     if (cfg['user_name'] is String && (cfg['user_name'] as String).isNotEmpty) {
       _currentUser = cfg['user_name'] as String;
     }
-    if (cfg['server_url'] is String && (cfg['server_url'] as String).isNotEmpty) {
+    if (cfg['server_url'] is String &&
+        (cfg['server_url'] as String).isNotEmpty) {
       _serverUrl = cfg['server_url'] as String;
     }
     if (cfg['sd_path'] is String) {
@@ -118,6 +191,7 @@ class _KaraokeHomeControllerState extends State<KaraokeHomeController> {
     await _refreshCatalog();
     if (mounted) {
       setState(() => _isBootstrapping = false);
+      unawaited(_startRemote());
     }
   }
 
@@ -130,6 +204,7 @@ class _KaraokeHomeControllerState extends State<KaraokeHomeController> {
 
   void _startSinging(SongMetadata song, String singer) {
     setState(() {
+      _stageSession++;
       _activeStageSong = song;
       _activeStageSinger = singer;
     });
@@ -154,6 +229,7 @@ class _KaraokeHomeControllerState extends State<KaraokeHomeController> {
     }
     final next = _queue.removeAt(0);
     setState(() {
+      _stageSession++;
       _activeStageSong = next.song;
       _activeStageSinger = next.singerName;
     });
@@ -167,7 +243,7 @@ class _KaraokeHomeControllerState extends State<KaraokeHomeController> {
 
     if (_activeStageSong != null) {
       return KaraokeStageScreen(
-        key: ValueKey('${_activeStageSong!.slug}_${DateTime.now().millisecondsSinceEpoch}'),
+        key: ValueKey(_stageSession),
         repository: _repository,
         songMeta: _activeStageSong!,
         singerName: _activeStageSinger,
@@ -182,33 +258,34 @@ class _KaraokeHomeControllerState extends State<KaraokeHomeController> {
         initialCustomDrive: _customDrive,
         initialCustomReverb: _customReverb,
         initialCustomGrain: _customGrain,
-        onMixerChanged: ({
-          required double vol,
-          required double gain,
-          required double lat,
-          required int mode,
-          required double strength,
-          required double speed,
-          required double drive,
-          required double reverb,
-          required int grain,
-        }) async {
-          _musicVolume = vol;
-          _vocalGain = gain;
-          _latencyOffsetMs = lat;
-          _autotuneMode = mode;
-          _customStrength = strength;
-          _customSpeed = speed;
-          _customDrive = drive;
-          _customReverb = reverb;
-          _customGrain = grain;
+        onMixerChanged:
+            ({
+              required double vol,
+              required double gain,
+              required double lat,
+              required int mode,
+              required double strength,
+              required double speed,
+              required double drive,
+              required double reverb,
+              required int grain,
+            }) async {
+              _musicVolume = vol;
+              _vocalGain = gain;
+              _latencyOffsetMs = lat;
+              _autotuneMode = mode;
+              _customStrength = strength;
+              _customSpeed = speed;
+              _customDrive = drive;
+              _customReverb = reverb;
+              _customGrain = grain;
 
-          await _repository.saveAppConfig(
-            musicVolume: vol,
-            vocalGain: gain,
-            latencyOffsetMs: lat,
-          );
-        },
+              await _repository.saveAppConfig(
+                musicVolume: vol,
+                vocalGain: gain,
+                latencyOffsetMs: lat,
+              );
+            },
         onNextQueue: _playNextInQueue,
         onBackToMenu: () => setState(() => _activeStageSong = null),
       );

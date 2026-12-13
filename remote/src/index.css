@@ -1,0 +1,1 @@
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#100b25;color:#fff}button,input,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.45;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #55d9ff} 

@@ -12,7 +12,8 @@ dependencies:
     sdk: flutter
 
   cupertino_icons: ^1.0.8
-  just_audio: ^0.10.6
+  just_audio:
+    path: vendor/just_audio-0.10.6
   ffi: ^2.2.0
   archive: ^4.7.1
   http: ^1.6.0
@@ -20,6 +21,9 @@ dependencies:
   file_picker: ^13.4.1
   audioplayers: ^6.8.1
   just_audio_windows: ^0.2.4
+  shelf: ^1.4.3
+  shelf_router: ^1.1.5
+  qr_flutter: ^4.1.0
 
 dev_dependencies:
   flutter_test:
@@ -38,6 +42,9 @@ flutter:
     - assets/songs/catalog.json
     - assets/audio/
     - assets/images/
+    - assets/remote/
+    - assets/remote/assets/
+    - assets/remote/images/
 
 flutter_launcher_icons:
   android: true
