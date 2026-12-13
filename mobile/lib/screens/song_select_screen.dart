@@ -82,6 +82,7 @@ class _SongSelectScreenState extends State<SongSelectScreen>
   String _selectedRequester = 'TODOS';
   bool _onlyFavorites = false;
   int _selectedIndex = 0;
+  int _emptyActionIndex = 0;
   final Set<String> _favorites = {};
 
   double _lobbyVolume = 0.45;
@@ -209,107 +210,96 @@ class _SongSelectScreenState extends State<SongSelectScreen>
   }
 
   String _normalizeForSort(String value) {
-  var text = value.trim().toLowerCase();
+    var text = value.trim().toLowerCase();
 
-  const accents = {
-    'á': 'a',
-    'à': 'a',
-    'â': 'a',
-    'ã': 'a',
-    'ä': 'a',
-    'é': 'e',
-    'è': 'e',
-    'ê': 'e',
-    'ë': 'e',
-    'í': 'i',
-    'ì': 'i',
-    'î': 'i',
-    'ï': 'i',
-    'ó': 'o',
-    'ò': 'o',
-    'ô': 'o',
-    'õ': 'o',
-    'ö': 'o',
-    'ú': 'u',
-    'ù': 'u',
-    'û': 'u',
-    'ü': 'u',
-    'ç': 'c',
-    'ñ': 'n',
-  };
+    const accents = {
+      'á': 'a',
+      'à': 'a',
+      'â': 'a',
+      'ã': 'a',
+      'ä': 'a',
+      'é': 'e',
+      'è': 'e',
+      'ê': 'e',
+      'ë': 'e',
+      'í': 'i',
+      'ì': 'i',
+      'î': 'i',
+      'ï': 'i',
+      'ó': 'o',
+      'ò': 'o',
+      'ô': 'o',
+      'õ': 'o',
+      'ö': 'o',
+      'ú': 'u',
+      'ù': 'u',
+      'û': 'u',
+      'ü': 'u',
+      'ç': 'c',
+      'ñ': 'n',
+    };
 
-  for (final entry in accents.entries) {
-    text = text.replaceAll(entry.key, entry.value);
+    for (final entry in accents.entries) {
+      text = text.replaceAll(entry.key, entry.value);
+    }
+
+    return text;
   }
 
-  return text;
-}
+  int _compareSongs(String titleA, String slugA, String titleB, String slugB) {
+    final result = _normalizeForSort(
+      titleA,
+    ).compareTo(_normalizeForSort(titleB));
 
-int _compareSongs(
-  String titleA,
-  String slugA,
-  String titleB,
-  String slugB,
-) {
-  final result = _normalizeForSort(titleA)
-      .compareTo(_normalizeForSort(titleB));
-
-  return result != 0 ? result : slugA.compareTo(slugB);
-}
+    return result != 0 ? result : slugA.compareTo(slugB);
+  }
 
   List<SongMetadata> get _filteredSongs {
-  final q = _searchController.text.trim().toLowerCase();
-  final genres = _availableGenres;
-  final requesters = _availableRequesters;
+    final q = _searchController.text.trim().toLowerCase();
+    final genres = _availableGenres;
+    final requesters = _availableRequesters;
 
-  final safeGenre =
-      genres.contains(_selectedGenre) ? _selectedGenre : 'TODOS';
+    final safeGenre = genres.contains(_selectedGenre)
+        ? _selectedGenre
+        : 'TODOS';
 
-  final safeRequester =
-      requesters.contains(_selectedRequester)
-          ? _selectedRequester
-          : 'TODOS';
+    final safeRequester = requesters.contains(_selectedRequester)
+        ? _selectedRequester
+        : 'TODOS';
 
-  final songs = widget.catalog.where((song) {
-    if (_onlyFavorites && !_favorites.contains(song.slug)) {
-      return false;
-    }
-
-    if (safeGenre != 'TODOS' &&
-        song.genre.trim().toUpperCase() != safeGenre.toUpperCase()) {
-      return false;
-    }
-
-    if (safeRequester != 'TODOS' &&
-        song.requestedBy.trim().toUpperCase() !=
-            safeRequester.toUpperCase()) {
-      return false;
-    }
-
-    if (q.isNotEmpty) {
-      final matchTitle = song.title.toLowerCase().contains(q);
-      final matchAuthor = song.requestedBy.toLowerCase().contains(q);
-      final matchGenre = song.genre.toLowerCase().contains(q);
-
-      if (!matchTitle && !matchAuthor && !matchGenre) {
+    final songs = widget.catalog.where((song) {
+      if (_onlyFavorites && !_favorites.contains(song.slug)) {
         return false;
       }
-    }
 
-    return true;
-  }).toList();
+      if (safeGenre != 'TODOS' &&
+          song.genre.trim().toUpperCase() != safeGenre.toUpperCase()) {
+        return false;
+      }
 
-  songs.sort(
-    (a, b) => _compareSongs(
-      a.title,
-      a.slug,
-      b.title,
-      b.slug,
-    ),
-  );
+      if (safeRequester != 'TODOS' &&
+          song.requestedBy.trim().toUpperCase() !=
+              safeRequester.toUpperCase()) {
+        return false;
+      }
 
-  return songs;
-}
+      if (q.isNotEmpty) {
+        final matchTitle = song.title.toLowerCase().contains(q);
+        final matchAuthor = song.requestedBy.toLowerCase().contains(q);
+        final matchGenre = song.genre.toLowerCase().contains(q);
+
+        if (!matchTitle && !matchAuthor && !matchGenre) {
+          return false;
+        }
+      }
+
+      return true;
+    }).toList();
+
+    songs.sort((a, b) => _compareSongs(a.title, a.slug, b.title, b.slug));
+
+    return songs;
+  }
 
   void _toggleFavorite(SongMetadata song) {
     final wasFav = _favorites.contains(song.slug);
@@ -369,7 +359,10 @@ int _compareSongs(
     return 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.contains(first) ? first : '#';
   }
 
-  Future<void> _openFilterPickerDialog({required bool isGenre, bool isAlphabet = false}) async {
+  Future<void> _openFilterPickerDialog({
+    required bool isGenre,
+    bool isAlphabet = false,
+  }) async {
     if (_isModalOpen) return;
 
     final songs = isAlphabet ? _filteredSongs : <SongMetadata>[];
@@ -382,12 +375,25 @@ int _compareSongs(
       return;
     }
     final items = isAlphabet
-        ? '#ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').where(positions.containsKey).toList()
-        : isGenre ? _availableGenres : _availableRequesters;
+        ? '#ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+              .split('')
+              .where(positions.containsKey)
+              .toList()
+        : isGenre
+        ? _availableGenres
+        : _availableRequesters;
     final current = isAlphabet
-        ? _letterForTitle(songs[_selectedIndex.clamp(0, songs.length - 1)].title)
-        : isGenre ? _selectedGenre : _selectedRequester;
-    final title = isAlphabet ? 'Ir para letra' : isGenre ? 'Selecionar Gênero' : 'Selecionar Quem Pediu';
+        ? _letterForTitle(
+            songs[_selectedIndex.clamp(0, songs.length - 1)].title,
+          )
+        : isGenre
+        ? _selectedGenre
+        : _selectedRequester;
+    final title = isAlphabet
+        ? 'Ir para letra'
+        : isGenre
+        ? 'Selecionar Gênero'
+        : 'Selecionar Quem Pediu';
     bool jumped = false;
     void choose(String chosen) {
       setState(() {
@@ -405,9 +411,15 @@ int _compareSongs(
         }
       });
     }
-    int focusedIdx =
-        items.indexOf(current).clamp(0, math.max(0, items.length - 1));
-    final pickerScroll = ScrollController(initialScrollOffset: isAlphabet ? math.max(0.0, focusedIdx * 50.0 - 100.0) : 0.0);
+
+    int focusedIdx = items
+        .indexOf(current)
+        .clamp(0, math.max(0, items.length - 1));
+    final pickerScroll = ScrollController(
+      initialScrollOffset: isAlphabet
+          ? math.max(0.0, focusedIdx * 50.0 - 100.0)
+          : 0.0,
+    );
     final modalScopeNode = FocusScopeNode();
     final modalKeyNode = FocusNode();
 
@@ -422,10 +434,8 @@ int _compareSongs(
         builder: (ctx) => StatefulBuilder(
           builder: (ctx, setModalState) {
             final screenSize = MediaQuery.sizeOf(ctx);
-            final dialogWidth =
-                (screenSize.width * 0.85).clamp(280.0, 420.0);
-            final dialogHeight =
-                (screenSize.height * 0.52).clamp(200.0, 340.0);
+            final dialogWidth = (screenSize.width * 0.85).clamp(280.0, 420.0);
+            final dialogHeight = (screenSize.height * 0.52).clamp(200.0, 340.0);
 
             WidgetsBinding.instance.addPostFrameCallback((_) {
               if (ctx.mounted && !modalKeyNode.hasFocus) {
@@ -460,8 +470,10 @@ int _compareSongs(
                     setModalState(() => focusedIdx = next);
                     if (next < items.length && pickerScroll.hasClients) {
                       pickerScroll.jumpTo(
-                        (next * 50.0 - 100.0)
-                            .clamp(0.0, pickerScroll.position.maxScrollExtent),
+                        (next * 50.0 - 100.0).clamp(
+                          0.0,
+                          pickerScroll.position.maxScrollExtent,
+                        ),
                       );
                     }
                     return KeyEventResult.handled;
@@ -472,8 +484,10 @@ int _compareSongs(
                     setModalState(() => focusedIdx = prev);
                     if (prev < items.length && pickerScroll.hasClients) {
                       pickerScroll.jumpTo(
-                        (prev * 50.0 - 100.0)
-                            .clamp(0.0, pickerScroll.position.maxScrollExtent),
+                        (prev * 50.0 - 100.0).clamp(
+                          0.0,
+                          pickerScroll.position.maxScrollExtent,
+                        ),
                       );
                     }
                     return KeyEventResult.handled;
@@ -506,11 +520,15 @@ int _compareSongs(
                 child: AlertDialog(
                   backgroundColor: const Color(0xFF151034),
                   insetPadding: const EdgeInsets.symmetric(
-                      horizontal: 20, vertical: 16),
+                    horizontal: 20,
+                    vertical: 16,
+                  ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(20),
-                    side:
-                        const BorderSide(color: Color(0xFFA855F7), width: 1.6),
+                    side: const BorderSide(
+                      color: Color(0xFFA855F7),
+                      width: 1.6,
+                    ),
                   ),
                   title: Row(
                     children: [
@@ -520,14 +538,18 @@ int _compareSongs(
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                              color: Colors.white, fontWeight: FontWeight.w800),
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
                       ExcludeFocus(
                         child: IconButton(
                           onPressed: () => Navigator.of(ctx).pop(),
-                          icon: const Icon(Icons.close_rounded,
-                              color: Colors.white70),
+                          icon: const Icon(
+                            Icons.close_rounded,
+                            color: Colors.white70,
+                          ),
                         ),
                       ),
                     ],
@@ -553,11 +575,14 @@ int _compareSongs(
                             borderRadius: BorderRadius.circular(12),
                             child: Container(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 14, vertical: 11),
+                                horizontal: 14,
+                                vertical: 11,
+                              ),
                               decoration: BoxDecoration(
                                 color: isFocused
-                                    ? const Color(0xFF9333EA)
-                                        .withValues(alpha: 0.45)
+                                    ? const Color(
+                                        0xFF9333EA,
+                                      ).withValues(alpha: 0.45)
                                     : Colors.white.withValues(alpha: 0.05),
                                 borderRadius: BorderRadius.circular(12),
                                 border: Border.all(
@@ -585,8 +610,11 @@ int _compareSongs(
                                     ),
                                   ),
                                   if (isCurrent)
-                                    const Icon(Icons.check_rounded,
-                                        color: Color(0xFFEC4899), size: 18),
+                                    const Icon(
+                                      Icons.check_rounded,
+                                      color: Color(0xFFEC4899),
+                                      size: 18,
+                                    ),
                                 ],
                               ),
                             ),
@@ -604,8 +632,9 @@ int _compareSongs(
                           style: OutlinedButton.styleFrom(
                             foregroundColor: Colors.white,
                             backgroundColor: focusedIdx == items.length
-                                ? const Color(0xFF38BDF8)
-                                    .withValues(alpha: 0.25)
+                                ? const Color(
+                                    0xFF38BDF8,
+                                  ).withValues(alpha: 0.25)
                                 : Colors.white.withValues(alpha: 0.05),
                             side: BorderSide(
                               color: focusedIdx == items.length
@@ -615,11 +644,14 @@ int _compareSongs(
                             ),
                             padding: const EdgeInsets.symmetric(vertical: 12),
                             shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14)),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
                           ),
                           icon: const Icon(Icons.close_rounded, size: 18),
-                          label: const Text('Fechar',
-                              style: TextStyle(fontWeight: FontWeight.w700)),
+                          label: const Text(
+                            'Fechar',
+                            style: TextStyle(fontWeight: FontWeight.w700),
+                          ),
                         ),
                       ),
                     ),
@@ -638,7 +670,11 @@ int _compareSongs(
         setState(() {
           _isModalOpen = false;
           _focusZone = jumped ? 1 : 0;
-          _sidebarFocusIndex = isAlphabet ? 7 : isGenre ? 4 : 5;
+          _sidebarFocusIndex = isAlphabet
+              ? 7
+              : isGenre
+              ? 4
+              : 5;
         });
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) {
@@ -747,8 +783,10 @@ int _compareSongs(
         return;
       }
 
-      final targetOffset =
-          (itemCenter - (viewport * 0.5)).clamp(0.0, maxScroll);
+      final targetOffset = (itemCenter - (viewport * 0.5)).clamp(
+        0.0,
+        maxScroll,
+      );
 
       if ((targetOffset - position.pixels).abs() < 2.0) return;
 
@@ -796,8 +834,9 @@ int _compareSongs(
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(msg, style: const TextStyle(color: Colors.white)),
-        backgroundColor:
-            isError ? const Color(0xFFBE123C) : const Color(0xFF7E22CE),
+        backgroundColor: isError
+            ? const Color(0xFFBE123C)
+            : const Color(0xFF7E22CE),
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -818,7 +857,7 @@ int _compareSongs(
           child: Transform.scale(
             scale: zoom,
             child: Image.asset(
-              'assets/images/logo-karaogo2.png',
+              'assets/images/logo-karaogo2.webp',
               height: height,
               fit: BoxFit.contain,
               filterQuality: FilterQuality.high,
@@ -833,8 +872,11 @@ int _compareSongs(
                       ),
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: const Icon(Icons.mic_external_on_rounded,
-                        color: Colors.white, size: 18),
+                    child: const Icon(
+                      Icons.mic_external_on_rounded,
+                      color: Colors.white,
+                      size: 18,
+                    ),
                   ),
                   const SizedBox(width: 8),
                   RichText(
@@ -845,11 +887,13 @@ int _compareSongs(
                       ),
                       children: const [
                         TextSpan(
-                            text: 'karao',
-                            style: TextStyle(color: Colors.white)),
+                          text: 'karao',
+                          style: TextStyle(color: Colors.white),
+                        ),
                         TextSpan(
-                            text: 'Go',
-                            style: TextStyle(color: Color(0xFFEC4899))),
+                          text: 'Go',
+                          style: TextStyle(color: Color(0xFFEC4899)),
+                        ),
                       ],
                     ),
                   ),
@@ -862,8 +906,12 @@ int _compareSongs(
     );
   }
 
-  Widget _defaultCoverThumb(String slug,
-      {double width = 56, double height = 44, double radius = 10}) {
+  Widget _defaultCoverThumb(
+    String slug, {
+    double width = 56,
+    double height = 44,
+    double radius = 10,
+  }) {
     final accent = _accentForSlug(slug);
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
@@ -883,8 +931,11 @@ int _compareSongs(
               colors: [accent, const Color(0xFF1E1B4B)],
             ),
           ),
-          child: const Icon(Icons.music_note_rounded,
-              color: Colors.white, size: 22),
+          child: const Icon(
+            Icons.music_note_rounded,
+            color: Colors.white,
+            size: 22,
+          ),
         ),
       ),
     );
@@ -894,8 +945,9 @@ int _compareSongs(
     if (_isModalOpen || !mounted) return;
 
     List<RemoteSongInfo> remoteSongs = [];
-    final Set<String> installedSlugs =
-        widget.catalog.map((c) => c.slug).toSet();
+    final Set<String> installedSlugs = widget.catalog
+        .map((c) => c.slug)
+        .toSet();
     bool loading = true;
     String? errorMsg;
     String? statusBanner;
@@ -912,8 +964,10 @@ int _compareSongs(
       const double rowExtent = 72.0;
       final viewport = modalScrollCtrl.position.viewportDimension;
       final maxScroll = modalScrollCtrl.position.maxScrollExtent;
-      final target =
-          ((rowIdx * rowExtent) - (viewport * 0.35)).clamp(0.0, maxScroll);
+      final target = ((rowIdx * rowExtent) - (viewport * 0.35)).clamp(
+        0.0,
+        maxScroll,
+      );
       modalScrollCtrl.animateTo(
         target,
         duration: const Duration(milliseconds: 160),
@@ -934,13 +988,16 @@ int _compareSongs(
             builder: (ctx, setModalState) {
               final screenSize = MediaQuery.sizeOf(ctx);
               final isNarrowModal = screenSize.width < 680;
-              final modalWidth =
-                  (screenSize.width * 0.92).clamp(300.0, 880.0);
-              final modalHeight =
-                  (screenSize.height * 0.86).clamp(320.0, 620.0);
+              final modalWidth = (screenSize.width * 0.92).clamp(300.0, 880.0);
+              final modalHeight = (screenSize.height * 0.86).clamp(
+                320.0,
+                620.0,
+              );
 
               WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (ctx.mounted && !modalFocus.hasFocus) {
+                if (ctx.mounted &&
+                    (ModalRoute.of(ctx)?.isCurrent ?? false) &&
+                    !modalFocus.hasFocus) {
                   modalScopeNode.requestFocus(modalFocus);
                 }
               });
@@ -951,8 +1008,9 @@ int _compareSongs(
                   errorMsg = null;
                 });
                 try {
-                  final list = await widget.repository
-                      .fetchRemoteCatalog(widget.serverUrl);
+                  final list = await widget.repository.fetchRemoteCatalog(
+                    widget.serverUrl,
+                  );
                   if (ctx.mounted) {
                     setModalState(() {
                       remoteSongs = list;
@@ -988,8 +1046,10 @@ int _compareSongs(
                   statusIsError = false;
                 });
                 try {
-                  await widget.repository
-                      .downloadAndInstallSong(widget.serverUrl, r.slug);
+                  await widget.repository.downloadAndInstallSong(
+                    widget.serverUrl,
+                    r.slug,
+                  );
                   await widget.onCatalogRefresh(selectSlug: r.slug);
                   if (ctx.mounted) {
                     setModalState(() {
@@ -1124,11 +1184,14 @@ int _compareSongs(
                         ),
                         borderRadius: BorderRadius.circular(24),
                         border: Border.all(
-                            color: const Color(0xFFA855F7), width: 1.8),
+                          color: const Color(0xFFA855F7),
+                          width: 1.8,
+                        ),
                         boxShadow: [
                           BoxShadow(
-                            color:
-                                const Color(0xFF9333EA).withValues(alpha: 0.38),
+                            color: const Color(
+                              0xFF9333EA,
+                            ).withValues(alpha: 0.38),
                             blurRadius: 28,
                           ),
                         ],
@@ -1146,13 +1209,15 @@ int _compareSongs(
                                   gradient: LinearGradient(
                                     colors: [
                                       Color(0xFF9333EA),
-                                      Color(0xFFEC4899)
+                                      Color(0xFFEC4899),
                                     ],
                                   ),
                                 ),
-                                child: Icon(Icons.cloud_download_rounded,
-                                    color: Colors.white,
-                                    size: isNarrowModal ? 22 : 26),
+                                child: Icon(
+                                  Icons.cloud_download_rounded,
+                                  color: Colors.white,
+                                  size: isNarrowModal ? 22 : 26,
+                                ),
                               ),
                               const SizedBox(width: 12),
                               Expanded(
@@ -1175,8 +1240,9 @@ int _compareSongs(
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
-                                          color: Color(0xFF38BDF8),
-                                          fontSize: 12),
+                                        color: Color(0xFF38BDF8),
+                                        fontSize: 12,
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -1184,8 +1250,11 @@ int _compareSongs(
                               ExcludeFocus(
                                 child: IconButton(
                                   onPressed: () => Navigator.of(ctx).pop(),
-                                  icon: const Icon(Icons.close_rounded,
-                                      color: Colors.white70, size: 24),
+                                  icon: const Icon(
+                                    Icons.close_rounded,
+                                    color: Colors.white70,
+                                    size: 24,
+                                  ),
                                 ),
                               ),
                             ],
@@ -1193,8 +1262,11 @@ int _compareSongs(
                           const SizedBox(height: 12),
                           Row(
                             children: [
-                              const Icon(Icons.storage_rounded,
-                                  color: Color(0xFFA855F7), size: 19),
+                              const Icon(
+                                Icons.storage_rounded,
+                                color: Color(0xFFA855F7),
+                                size: 19,
+                              ),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
@@ -1219,27 +1291,36 @@ int _compareSongs(
                                   style: OutlinedButton.styleFrom(
                                     foregroundColor: Colors.white,
                                     backgroundColor: focusArea == 0
-                                        ? const Color(0xFF38BDF8)
-                                            .withValues(alpha: 0.25)
+                                        ? const Color(
+                                            0xFF38BDF8,
+                                          ).withValues(alpha: 0.25)
                                         : null,
                                     side: BorderSide(
                                       color: focusArea == 0
                                           ? const Color(0xFF38BDF8)
-                                          : Colors.white
-                                              .withValues(alpha: 0.25),
+                                          : Colors.white.withValues(
+                                              alpha: 0.25,
+                                            ),
                                       width: focusArea == 0 ? 2.0 : 1.0,
                                     ),
                                     padding: const EdgeInsets.symmetric(
-                                        horizontal: 12, vertical: 8),
+                                      horizontal: 12,
+                                      vertical: 8,
+                                    ),
                                     shape: RoundedRectangleBorder(
-                                        borderRadius:
-                                            BorderRadius.circular(20)),
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
                                   ),
-                                  icon: const Icon(Icons.refresh_rounded,
-                                      size: 17),
-                                  label: const Text('Atualizar',
-                                      style: TextStyle(
-                                          fontWeight: FontWeight.w700)),
+                                  icon: const Icon(
+                                    Icons.refresh_rounded,
+                                    size: 17,
+                                  ),
+                                  label: const Text(
+                                    'Atualizar',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ],
@@ -1248,13 +1329,17 @@ int _compareSongs(
                             const SizedBox(height: 8),
                             Container(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 12, vertical: 7),
+                                horizontal: 12,
+                                vertical: 7,
+                              ),
                               decoration: BoxDecoration(
                                 color: statusIsError
-                                    ? const Color(0xFFBE123C)
-                                        .withValues(alpha: 0.28)
-                                    : const Color(0xFF10B981)
-                                        .withValues(alpha: 0.22),
+                                    ? const Color(
+                                        0xFFBE123C,
+                                      ).withValues(alpha: 0.28)
+                                    : const Color(
+                                        0xFF10B981,
+                                      ).withValues(alpha: 0.22),
                                 borderRadius: BorderRadius.circular(12),
                                 border: Border.all(
                                   color: statusIsError
@@ -1280,7 +1365,9 @@ int _compareSongs(
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
-                                          color: Colors.white, fontSize: 12),
+                                        color: Colors.white,
+                                        fontSize: 12,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -1292,355 +1379,347 @@ int _compareSongs(
                             child: loading
                                 ? const Center(
                                     child: CircularProgressIndicator(
-                                        color: Color(0xFFEC4899)),
+                                      color: Color(0xFFEC4899),
+                                    ),
                                   )
                                 : errorMsg != null
-                                    ? Center(
-                                        child: Text(
-                                          errorMsg!,
-                                          textAlign: TextAlign.center,
-                                          style: const TextStyle(
-                                              color: Colors.white70,
-                                              fontSize: 14),
-                                        ),
-                                      )
-                                    : remoteSongs.isEmpty
-                                        ? const Center(
-                                            child: Text(
-                                              'Nenhuma música disponível no servidor no momento.',
-                                              style: TextStyle(
-                                                  color: Colors.white54,
-                                                  fontSize: 14),
-                                            ),
-                                          )
-                                        : ListView.separated(
-                                            controller: modalScrollCtrl,
-                                            itemCount: remoteSongs.length,
-                                            separatorBuilder: (_, __) =>
-                                                const SizedBox(height: 8),
-                                            itemBuilder: (_, i) {
-                                              final r = remoteSongs[i];
-                                              final installed = installedSlugs
-                                                  .contains(r.slug);
-                                              final isRowFocused =
-                                                  focusArea == 1 &&
-                                                      i == focusedRow;
-                                              final isDownloading =
-                                                  downloadingSlug == r.slug;
+                                ? Center(
+                                    child: Text(
+                                      errorMsg!,
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                        color: Colors.white70,
+                                        fontSize: 14,
+                                      ),
+                                    ),
+                                  )
+                                : remoteSongs.isEmpty
+                                ? const Center(
+                                    child: Text(
+                                      'Nenhuma música disponível no servidor no momento.',
+                                      style: TextStyle(
+                                        color: Colors.white54,
+                                        fontSize: 14,
+                                      ),
+                                    ),
+                                  )
+                                : ListView.separated(
+                                    controller: modalScrollCtrl,
+                                    itemCount: remoteSongs.length,
+                                    separatorBuilder: (_, __) =>
+                                        const SizedBox(height: 8),
+                                    itemBuilder: (_, i) {
+                                      final r = remoteSongs[i];
+                                      final installed = installedSlugs.contains(
+                                        r.slug,
+                                      );
+                                      final isRowFocused =
+                                          focusArea == 1 && i == focusedRow;
+                                      final isDownloading =
+                                          downloadingSlug == r.slug;
 
-                                              return ExcludeFocus(
-                                                child: InkWell(
-                                                  onTap: () =>
-                                                      setModalState(() {
-                                                    focusArea = 1;
-                                                    focusedRow = i;
-                                                  }),
-                                                  borderRadius:
-                                                      BorderRadius.circular(14),
-                                                  child: AnimatedContainer(
-                                                    duration: const Duration(
-                                                        milliseconds: 140),
-                                                    padding: const EdgeInsets
-                                                        .symmetric(
-                                                        horizontal: 10,
-                                                        vertical: 8),
-                                                    decoration: BoxDecoration(
-                                                      gradient: isRowFocused
-                                                          ? LinearGradient(
-                                                              colors: [
-                                                                const Color(
-                                                                        0xFF9333EA)
-                                                                    .withValues(
-                                                                        alpha:
-                                                                            0.36),
-                                                                const Color(
-                                                                        0xFFEC4899)
-                                                                    .withValues(
-                                                                        alpha:
-                                                                            0.16),
-                                                              ],
-                                                            )
-                                                          : null,
-                                                      color: isRowFocused
-                                                          ? null
-                                                          : Colors.white
-                                                              .withValues(
-                                                                  alpha: 0.04),
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                              14),
-                                                      border: Border.all(
-                                                        color: isRowFocused
-                                                            ? const Color(
-                                                                0xFF38BDF8)
-                                                            : Colors.white
-                                                                .withValues(
-                                                                    alpha:
-                                                                        0.08),
-                                                        width: isRowFocused
-                                                            ? 1.8
-                                                            : 1.0,
-                                                      ),
-                                                    ),
-                                                    child: Row(
-                                                      children: [
-                                                        ClipRRect(
-                                                          borderRadius:
-                                                              BorderRadius
-                                                                  .circular(10),
-                                                          child: r.hasCover
-                                                              ? Image.network(
-                                                                  '$baseClean/api/songs/${r.slug}/cover',
-                                                                  width:
-                                                                      isNarrowModal
-                                                                          ? 48
-                                                                          : 64,
-                                                                  height:
-                                                                      isNarrowModal
-                                                                          ? 40
-                                                                          : 46,
-                                                                  fit: BoxFit
-                                                                      .cover,
-                                                                  errorBuilder: (_,
-                                                                          __,
-                                                                          ___) =>
-                                                                      _defaultCoverThumb(
-                                                                          r.slug,
-                                                                          width: isNarrowModal
-                                                                              ? 48
-                                                                              : 64,
-                                                                          height: isNarrowModal
-                                                                              ? 40
-                                                                              : 46),
-                                                                )
-                                                              : _defaultCoverThumb(
-                                                                  r.slug,
-                                                                  width:
-                                                                      isNarrowModal
-                                                                          ? 48
-                                                                          : 64,
-                                                                  height:
-                                                                      isNarrowModal
-                                                                          ? 40
-                                                                          : 46),
+                                      return ExcludeFocus(
+                                        child: InkWell(
+                                          onTap: () => setModalState(() {
+                                            focusArea = 1;
+                                            focusedRow = i;
+                                          }),
+                                          borderRadius: BorderRadius.circular(
+                                            14,
+                                          ),
+                                          child: AnimatedContainer(
+                                            duration: const Duration(
+                                              milliseconds: 140,
+                                            ),
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 10,
+                                              vertical: 8,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              gradient: isRowFocused
+                                                  ? LinearGradient(
+                                                      colors: [
+                                                        const Color(
+                                                          0xFF9333EA,
+                                                        ).withValues(
+                                                          alpha: 0.36,
                                                         ),
-                                                        const SizedBox(
-                                                            width: 10),
-                                                        Expanded(
-                                                          child: Column(
-                                                            crossAxisAlignment:
-                                                                CrossAxisAlignment
-                                                                    .start,
-                                                            children: [
-                                                              Text(
-                                                                r.title,
-                                                                maxLines: 1,
-                                                                overflow:
-                                                                    TextOverflow
-                                                                        .ellipsis,
-                                                                style:
-                                                                    TextStyle(
-                                                                  color: Colors
-                                                                      .white,
-                                                                  fontSize:
+                                                        const Color(
+                                                          0xFFEC4899,
+                                                        ).withValues(
+                                                          alpha: 0.16,
+                                                        ),
+                                                      ],
+                                                    )
+                                                  : null,
+                                              color: isRowFocused
+                                                  ? null
+                                                  : Colors.white.withValues(
+                                                      alpha: 0.04,
+                                                    ),
+                                              borderRadius:
+                                                  BorderRadius.circular(14),
+                                              border: Border.all(
+                                                color: isRowFocused
+                                                    ? const Color(0xFF38BDF8)
+                                                    : Colors.white.withValues(
+                                                        alpha: 0.08,
+                                                      ),
+                                                width: isRowFocused ? 1.8 : 1.0,
+                                              ),
+                                            ),
+                                            child: Row(
+                                              children: [
+                                                ClipRRect(
+                                                  borderRadius:
+                                                      BorderRadius.circular(10),
+                                                  child: r.hasCover
+                                                      ? Image.network(
+                                                          '$baseClean/api/songs/${r.slug}/cover',
+                                                          width: isNarrowModal
+                                                              ? 48
+                                                              : 64,
+                                                          height: isNarrowModal
+                                                              ? 40
+                                                              : 46,
+                                                          fit: BoxFit.cover,
+                                                          errorBuilder:
+                                                              (
+                                                                _,
+                                                                __,
+                                                                ___,
+                                                              ) => _defaultCoverThumb(
+                                                                r.slug,
+                                                                width:
+                                                                    isNarrowModal
+                                                                    ? 48
+                                                                    : 64,
+                                                                height:
+                                                                    isNarrowModal
+                                                                    ? 40
+                                                                    : 46,
+                                                              ),
+                                                        )
+                                                      : _defaultCoverThumb(
+                                                          r.slug,
+                                                          width: isNarrowModal
+                                                              ? 48
+                                                              : 64,
+                                                          height: isNarrowModal
+                                                              ? 40
+                                                              : 46,
+                                                        ),
+                                                ),
+                                                const SizedBox(width: 10),
+                                                Expanded(
+                                                  child: Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    children: [
+                                                      Text(
+                                                        r.title,
+                                                        maxLines: 1,
+                                                        overflow: TextOverflow
+                                                            .ellipsis,
+                                                        style: TextStyle(
+                                                          color: Colors.white,
+                                                          fontSize:
+                                                              isNarrowModal
+                                                              ? 14
+                                                              : 15.5,
+                                                          fontWeight:
+                                                              FontWeight.w700,
+                                                        ),
+                                                      ),
+                                                      const SizedBox(height: 2),
+                                                      Text(
+                                                        isNarrowModal
+                                                            ? '${r.genre} • ${_formatDuration(r.durationSec)}'
+                                                            : '${r.requestedBy} • ${r.genre}',
+                                                        maxLines: 1,
+                                                        overflow: TextOverflow
+                                                            .ellipsis,
+                                                        style: const TextStyle(
+                                                          color: Colors.white60,
+                                                          fontSize: 12,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                                if (!isNarrowModal) ...[
+                                                  const SizedBox(width: 10),
+                                                  Row(
+                                                    children: [
+                                                      const Icon(
+                                                        Icons
+                                                            .access_time_rounded,
+                                                        color: Colors.white54,
+                                                        size: 15,
+                                                      ),
+                                                      const SizedBox(width: 4),
+                                                      Text(
+                                                        _formatDuration(
+                                                          r.durationSec,
+                                                        ),
+                                                        style: const TextStyle(
+                                                          color: Colors.white70,
+                                                          fontSize: 12.5,
+                                                        ),
+                                                      ),
+                                                      const SizedBox(width: 12),
+                                                      Text(
+                                                        '${r.sizeMb.toStringAsFixed(2)} MB',
+                                                        style: const TextStyle(
+                                                          color: Colors.white70,
+                                                          fontSize: 12.5,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ],
+                                                const SizedBox(width: 10),
+                                                installed
+                                                    ? Container(
+                                                        padding:
+                                                            const EdgeInsets.symmetric(
+                                                              horizontal: 12,
+                                                              vertical: 7,
+                                                            ),
+                                                        decoration: BoxDecoration(
+                                                          color: Colors.white
+                                                              .withValues(
+                                                                alpha: 0.1,
+                                                              ),
+                                                          borderRadius:
+                                                              BorderRadius.circular(
+                                                                20,
+                                                              ),
+                                                        ),
+                                                        child: const Row(
+                                                          mainAxisSize:
+                                                              MainAxisSize.min,
+                                                          children: [
+                                                            Icon(
+                                                              Icons
+                                                                  .check_rounded,
+                                                              color: Color(
+                                                                0xFF38BDF8,
+                                                              ),
+                                                              size: 16,
+                                                            ),
+                                                            SizedBox(width: 4),
+                                                            Text(
+                                                              'Salva',
+                                                              style: TextStyle(
+                                                                color: Colors
+                                                                    .white,
+                                                                fontSize: 12,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w600,
+                                                              ),
+                                                            ),
+                                                          ],
+                                                        ),
+                                                      )
+                                                    : Container(
+                                                        decoration: BoxDecoration(
+                                                          gradient:
+                                                              const LinearGradient(
+                                                                colors: [
+                                                                  Color(
+                                                                    0xFF9333EA,
+                                                                  ),
+                                                                  Color(
+                                                                    0xFFEC4899,
+                                                                  ),
+                                                                ],
+                                                              ),
+                                                          borderRadius:
+                                                              BorderRadius.circular(
+                                                                20,
+                                                              ),
+                                                        ),
+                                                        child: ElevatedButton.icon(
+                                                          onPressed:
+                                                              isDownloading
+                                                              ? null
+                                                              : () =>
+                                                                    triggerDownload(
+                                                                      r,
+                                                                    ),
+                                                          style: ElevatedButton.styleFrom(
+                                                            backgroundColor:
+                                                                Colors
+                                                                    .transparent,
+                                                            shadowColor: Colors
+                                                                .transparent,
+                                                            foregroundColor:
+                                                                Colors.white,
+                                                            padding:
+                                                                EdgeInsets.symmetric(
+                                                                  horizontal:
                                                                       isNarrowModal
-                                                                          ? 14
-                                                                          : 15.5,
+                                                                      ? 12
+                                                                      : 16,
+                                                                  vertical: 8,
+                                                                ),
+                                                            shape: RoundedRectangleBorder(
+                                                              borderRadius:
+                                                                  BorderRadius.circular(
+                                                                    20,
+                                                                  ),
+                                                            ),
+                                                          ),
+                                                          icon: isDownloading
+                                                              ? const SizedBox(
+                                                                  width: 14,
+                                                                  height: 14,
+                                                                  child: CircularProgressIndicator(
+                                                                    strokeWidth:
+                                                                        2,
+                                                                    color: Colors
+                                                                        .white,
+                                                                  ),
+                                                                )
+                                                              : const Icon(
+                                                                  Icons
+                                                                      .download_rounded,
+                                                                  size: 16,
+                                                                ),
+                                                          label: Text(
+                                                            isDownloading
+                                                                ? '...'
+                                                                : 'Baixar',
+                                                            style:
+                                                                const TextStyle(
                                                                   fontWeight:
                                                                       FontWeight
                                                                           .w700,
+                                                                  fontSize:
+                                                                      12.5,
                                                                 ),
-                                                              ),
-                                                              const SizedBox(
-                                                                  height: 2),
-                                                              Text(
-                                                                isNarrowModal
-                                                                    ? '${r.genre} • ${_formatDuration(r.durationSec)}'
-                                                                    : '${r.requestedBy} • ${r.genre}',
-                                                                maxLines: 1,
-                                                                overflow:
-                                                                    TextOverflow
-                                                                        .ellipsis,
-                                                                style:
-                                                                    const TextStyle(
-                                                                  color: Colors
-                                                                      .white60,
-                                                                  fontSize: 12,
-                                                                ),
-                                                              ),
-                                                            ],
                                                           ),
                                                         ),
-                                                        if (!isNarrowModal) ...[
-                                                          const SizedBox(
-                                                              width: 10),
-                                                          Row(
-                                                            children: [
-                                                              const Icon(
-                                                                  Icons
-                                                                      .access_time_rounded,
-                                                                  color: Colors
-                                                                      .white54,
-                                                                  size: 15),
-                                                              const SizedBox(
-                                                                  width: 4),
-                                                              Text(
-                                                                _formatDuration(
-                                                                    r.durationSec),
-                                                                style: const TextStyle(
-                                                                    color: Colors
-                                                                        .white70,
-                                                                    fontSize:
-                                                                        12.5),
-                                                              ),
-                                                              const SizedBox(
-                                                                  width: 12),
-                                                              Text(
-                                                                '${r.sizeMb.toStringAsFixed(2)} MB',
-                                                                style: const TextStyle(
-                                                                    color: Colors
-                                                                        .white70,
-                                                                    fontSize:
-                                                                        12.5),
-                                                              ),
-                                                            ],
-                                                          ),
-                                                        ],
-                                                        const SizedBox(
-                                                            width: 10),
-                                                        installed
-                                                            ? Container(
-                                                                padding: const EdgeInsets
-                                                                    .symmetric(
-                                                                    horizontal:
-                                                                        12,
-                                                                    vertical:
-                                                                        7),
-                                                                decoration:
-                                                                    BoxDecoration(
-                                                                  color: Colors
-                                                                      .white
-                                                                      .withValues(
-                                                                          alpha:
-                                                                              0.1),
-                                                                  borderRadius:
-                                                                      BorderRadius.circular(
-                                                                          20),
-                                                                ),
-                                                                child:
-                                                                    const Row(
-                                                                  mainAxisSize:
-                                                                      MainAxisSize
-                                                                          .min,
-                                                                  children: [
-                                                                    Icon(
-                                                                        Icons
-                                                                            .check_rounded,
-                                                                        color: Color(
-                                                                            0xFF38BDF8),
-                                                                        size:
-                                                                            16),
-                                                                    SizedBox(
-                                                                        width:
-                                                                            4),
-                                                                    Text(
-                                                                      'Salva',
-                                                                      style: TextStyle(
-                                                                          color: Colors
-                                                                              .white,
-                                                                          fontSize:
-                                                                              12,
-                                                                          fontWeight:
-                                                                              FontWeight.w600),
-                                                                    ),
-                                                                  ],
-                                                                ),
-                                                              )
-                                                            : Container(
-                                                                decoration:
-                                                                    BoxDecoration(
-                                                                  gradient:
-                                                                      const LinearGradient(
-                                                                    colors: [
-                                                                      Color(
-                                                                          0xFF9333EA),
-                                                                      Color(
-                                                                          0xFFEC4899)
-                                                                    ],
-                                                                  ),
-                                                                  borderRadius:
-                                                                      BorderRadius.circular(
-                                                                          20),
-                                                                ),
-                                                                child:
-                                                                    ElevatedButton
-                                                                        .icon(
-                                                                  onPressed: isDownloading
-                                                                      ? null
-                                                                      : () =>
-                                                                          triggerDownload(
-                                                                              r),
-                                                                  style: ElevatedButton
-                                                                      .styleFrom(
-                                                                    backgroundColor:
-                                                                        Colors
-                                                                            .transparent,
-                                                                    shadowColor:
-                                                                        Colors
-                                                                            .transparent,
-                                                                    foregroundColor:
-                                                                        Colors
-                                                                            .white,
-                                                                    padding: EdgeInsets.symmetric(
-                                                                        horizontal: isNarrowModal
-                                                                            ? 12
-                                                                            : 16,
-                                                                        vertical:
-                                                                            8),
-                                                                    shape: RoundedRectangleBorder(
-                                                                        borderRadius:
-                                                                            BorderRadius.circular(20)),
-                                                                  ),
-                                                                  icon: isDownloading
-                                                                      ? const SizedBox(
-                                                                          width:
-                                                                              14,
-                                                                          height:
-                                                                              14,
-                                                                          child: CircularProgressIndicator(
-                                                                              strokeWidth: 2,
-                                                                              color: Colors.white),
-                                                                        )
-                                                                      : const Icon(
-                                                                          Icons
-                                                                              .download_rounded,
-                                                                          size:
-                                                                              16),
-                                                                  label: Text(
-                                                                    isDownloading
-                                                                        ? '...'
-                                                                        : 'Baixar',
-                                                                    style: const TextStyle(
-                                                                        fontWeight: FontWeight
-                                                                            .w700,
-                                                                        fontSize:
-                                                                            12.5),
-                                                                  ),
-                                                                ),
-                                                              ),
-                                                      ],
-                                                    ),
-                                                  ),
-                                                ),
-                                              );
-                                            },
+                                                      ),
+                                              ],
+                                            ),
                                           ),
+                                        ),
+                                      );
+                                    },
+                                  ),
                           ),
                           const SizedBox(height: 12),
                           Row(
                             children: [
-                              const Icon(Icons.folder_open_rounded,
-                                  color: Color(0xFFA855F7), size: 20),
+                              const Icon(
+                                Icons.folder_open_rounded,
+                                color: Color(0xFFA855F7),
+                                size: 20,
+                              ),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
@@ -1648,9 +1727,10 @@ int _compareSongs(
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
-                                      color: Colors.white70,
-                                      fontSize: 12,
-                                      height: 1.3),
+                                    color: Colors.white70,
+                                    fontSize: 12,
+                                    height: 1.3,
+                                  ),
                                 ),
                               ),
                               const SizedBox(width: 10),
@@ -1660,27 +1740,34 @@ int _compareSongs(
                                   style: OutlinedButton.styleFrom(
                                     foregroundColor: Colors.white,
                                     backgroundColor: focusArea == 2
-                                        ? const Color(0xFF38BDF8)
-                                            .withValues(alpha: 0.25)
+                                        ? const Color(
+                                            0xFF38BDF8,
+                                          ).withValues(alpha: 0.25)
                                         : null,
                                     side: BorderSide(
                                       color: focusArea == 2
                                           ? const Color(0xFF38BDF8)
-                                          : Colors.white
-                                              .withValues(alpha: 0.3),
+                                          : Colors.white.withValues(alpha: 0.3),
                                       width: focusArea == 2 ? 2.0 : 1.0,
                                     ),
                                     padding: const EdgeInsets.symmetric(
-                                        horizontal: 16, vertical: 10),
+                                      horizontal: 16,
+                                      vertical: 10,
+                                    ),
                                     shape: RoundedRectangleBorder(
-                                        borderRadius:
-                                            BorderRadius.circular(22)),
+                                      borderRadius: BorderRadius.circular(22),
+                                    ),
                                   ),
-                                  icon:
-                                      const Icon(Icons.close_rounded, size: 18),
-                                  label: const Text('Fechar',
-                                      style: TextStyle(
-                                          fontWeight: FontWeight.w600)),
+                                  icon: const Icon(
+                                    Icons.close_rounded,
+                                    size: 18,
+                                  ),
+                                  label: const Text(
+                                    'Fechar',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ],
@@ -1708,6 +1795,48 @@ int _compareSongs(
     }
   }
 
+  Widget _emptyAction(
+    int index,
+    String label,
+    IconData icon,
+    VoidCallback action,
+  ) {
+    final focused =
+        _focusZone == 1 &&
+        index == _emptyActionIndex.clamp(0, _hasActiveFilters ? 2 : 1);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: OutlinedButton.icon(
+        onPressed: () {
+          setState(() {
+            _focusZone = 1;
+            _emptyActionIndex = index;
+          });
+          action();
+        },
+        style: OutlinedButton.styleFrom(
+          foregroundColor: Colors.white,
+          backgroundColor: focused
+              ? const Color(0xFF9333EA)
+              : const Color(0xFF151034),
+          side: BorderSide(
+            color: focused ? const Color(0xFF38BDF8) : Colors.white24,
+            width: focused ? 2 : 1,
+          ),
+        ),
+        icon: Icon(icon),
+        label: Text(label),
+      ),
+    );
+  }
+
+  Future<String?> _pickAndroidFolder(BuildContext parent) async {
+    return showDialog<String>(
+      context: parent,
+      builder: (_) => const _KaraogoStoragePicker(),
+    );
+  }
+
   Future<void> _openSettingsDialog() async {
     if (_isModalOpen) return;
 
@@ -1717,36 +1846,59 @@ int _compareSongs(
     final modalScopeNode = FocusScopeNode();
     final modalFocus = FocusNode();
 
-    Future<void> pickFolder(StateSetter setModalState) async {
+    Future<void> pickFolder(BuildContext ctx, StateSetter setModalState) async {
       if (kIsWeb) return;
       // ignore: deprecated_member_use
-      final picked = await FilePicker.getDirectoryPath(
-        dialogTitle: 'Selecione a pasta no MicroSD ou Pendrive',
-      );
-      if (picked != null && picked.trim().isNotEmpty) {
+      final picked = Platform.isAndroid
+          ? await _pickAndroidFolder(ctx)
+          : await FilePicker.getDirectoryPath(
+              dialogTitle: 'Selecione a pasta no MicroSD ou Pendrive',
+            );
+      if (ctx.mounted && picked != null) {
         final normalized = widget.repository.normalizeStoragePath(picked);
         setModalState(() => selectedFolder = normalized);
       }
     }
 
-    Future<void> saveAndClose(BuildContext ctx) async {
-      try {
-        final effectiveUrl = widget.serverUrl.trim().isNotEmpty
-            ? widget.serverUrl.trim()
-            : SongRepository.defaultServerUrl;
-        await widget.repository.saveAppConfig(
-          serverUrl: effectiveUrl,
-          sdPath: selectedFolder,
-          lobbyVolume: tempLobbyVol,
-        );
-        await widget.onSettingsSaved(effectiveUrl, selectedFolder);
-        _showSnack('Configurações salvas!');
-      } catch (e) {
-        _showSnack('Erro ao salvar: $e', isError: true);
-      } finally {
-        if (ctx.mounted) Navigator.of(ctx).pop();
-      }
+    bool isSaving = false;
+
+Future<void> saveAndClose(BuildContext ctx) async {
+  if (isSaving) return;
+
+  isSaving = true;
+
+  final effectiveUrl = widget.serverUrl.trim().isNotEmpty
+      ? widget.serverUrl.trim()
+      : SongRepository.defaultServerUrl;
+
+  final folder = selectedFolder;
+
+  try {
+    await widget.repository.saveAppConfig(
+      serverUrl: effectiveUrl,
+      sdPath: folder,
+      lobbyVolume: tempLobbyVol,
+    );
+
+    if (!ctx.mounted || !mounted) return;
+
+    Navigator.of(ctx).pop();
+
+    _showSnack('Atualizando biblioteca de músicas...');
+
+    await widget.onSettingsSaved(effectiveUrl, folder);
+
+    if (mounted) {
+      _showSnack('Configurações salvas!');
     }
+  } catch (e) {
+    if (mounted) {
+      _showSnack('Erro ao salvar: $e', isError: true);
+    }
+  } finally {
+    isSaving = false;
+  }
+}
 
     _keyboardFocusNode.unfocus();
     setState(() => _isModalOpen = true);
@@ -1757,11 +1909,15 @@ int _compareSongs(
         useRootNavigator: true,
         builder: (ctx) => StatefulBuilder(
           builder: (ctx, setModalState) {
-            final dialogW =
-                (MediaQuery.sizeOf(ctx).width * 0.88).clamp(280.0, 520.0);
+            final dialogW = (MediaQuery.sizeOf(ctx).width * 0.88).clamp(
+              280.0,
+              520.0,
+            );
 
             WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (ctx.mounted && !modalFocus.hasFocus) {
+              if (ctx.mounted &&
+                  (ModalRoute.of(ctx)?.isCurrent ?? false) &&
+                  !modalFocus.hasFocus) {
                 modalScopeNode.requestFocus(modalFocus);
               }
             });
@@ -1822,7 +1978,7 @@ int _compareSongs(
                           key == LogicalKeyboardKey.gameButtonA ||
                           key == LogicalKeyboardKey.space)) {
                     if (cfgFocus == 0) {
-                      pickFolder(setModalState);
+                      pickFolder(ctx, setModalState);
                     } else if (cfgFocus == 1) {
                       final next = tempLobbyVol > 0 ? 0.0 : 0.45;
                       setModalState(() => tempLobbyVol = next);
@@ -1839,11 +1995,15 @@ int _compareSongs(
                 child: AlertDialog(
                   backgroundColor: const Color(0xFF141132),
                   insetPadding: const EdgeInsets.symmetric(
-                      horizontal: 16, vertical: 16),
+                    horizontal: 16,
+                    vertical: 16,
+                  ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(20),
-                    side:
-                        const BorderSide(color: Color(0xFF9333EA), width: 1.5),
+                    side: const BorderSide(
+                      color: Color(0xFF9333EA),
+                      width: 1.5,
+                    ),
                   ),
                   title: const Row(
                     children: [
@@ -1870,24 +2030,27 @@ int _compareSongs(
                             const Text(
                               'Repositório de Músicas (MicroSD / Pendrive):',
                               style: TextStyle(
-                                  color: Colors.white70,
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w600),
+                                color: Colors.white70,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                             const SizedBox(height: 8),
                             Container(
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
                                 color: cfgFocus == 0
-                                    ? const Color(0xFF38BDF8)
-                                        .withValues(alpha: 0.14)
+                                    ? const Color(
+                                        0xFF38BDF8,
+                                      ).withValues(alpha: 0.14)
                                     : Colors.white.withValues(alpha: 0.06),
                                 borderRadius: BorderRadius.circular(12),
                                 border: Border.all(
                                   color: cfgFocus == 0
                                       ? const Color(0xFF38BDF8)
-                                      : const Color(0xFF38BDF8)
-                                          .withValues(alpha: 0.35),
+                                      : const Color(
+                                          0xFF38BDF8,
+                                        ).withValues(alpha: 0.35),
                                   width: cfgFocus == 0 ? 1.8 : 1.0,
                                 ),
                               ),
@@ -1899,7 +2062,9 @@ int _compareSongs(
                                         ? 'Padrão interno do aplicativo (nenhum MicroSD selecionado)'
                                         : selectedFolder,
                                     style: const TextStyle(
-                                        color: Colors.white, fontSize: 12.5),
+                                      color: Colors.white,
+                                      fontSize: 12.5,
+                                    ),
                                   ),
                                   const SizedBox(height: 10),
                                   Row(
@@ -1910,31 +2075,44 @@ int _compareSongs(
                                               ? null
                                               : () {
                                                   setModalState(
-                                                      () => cfgFocus = 0);
-                                                  pickFolder(setModalState);
+                                                    () => cfgFocus = 0,
+                                                  );
+                                                  pickFolder(
+                                                    ctx,
+                                                    setModalState,
+                                                  );
                                                 },
                                           style: ElevatedButton.styleFrom(
-                                            backgroundColor:
-                                                const Color(0xFF38BDF8),
-                                            foregroundColor:
-                                                const Color(0xFF090A18),
+                                            backgroundColor: const Color(
+                                              0xFF38BDF8,
+                                            ),
+                                            foregroundColor: const Color(
+                                              0xFF090A18,
+                                            ),
                                           ),
                                           icon: const Icon(
-                                              Icons.folder_open_rounded,
-                                              size: 18),
-                                          label: const Text('Selecionar Pasta',
-                                              style: TextStyle(
-                                                  fontWeight: FontWeight.bold)),
+                                            Icons.folder_open_rounded,
+                                            size: 18,
+                                          ),
+                                          label: const Text(
+                                            'Selecionar Pasta',
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
                                         ),
                                       ),
                                       if (selectedFolder.isNotEmpty) ...[
                                         const SizedBox(width: 8),
                                         IconButton(
                                           tooltip: 'Limpar seleção',
-                                          icon: const Icon(Icons.clear_rounded,
-                                              color: Colors.white60),
+                                          icon: const Icon(
+                                            Icons.clear_rounded,
+                                            color: Colors.white60,
+                                          ),
                                           onPressed: () => setModalState(
-                                              () => selectedFolder = ''),
+                                            () => selectedFolder = '',
+                                          ),
                                         ),
                                       ],
                                     ],
@@ -1945,11 +2123,14 @@ int _compareSongs(
                             const SizedBox(height: 16),
                             Container(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 12, vertical: 8),
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
                               decoration: BoxDecoration(
                                 color: cfgFocus == 1
-                                    ? const Color(0xFF38BDF8)
-                                        .withValues(alpha: 0.14)
+                                    ? const Color(
+                                        0xFF38BDF8,
+                                      ).withValues(alpha: 0.14)
                                     : Colors.transparent,
                                 borderRadius: BorderRadius.circular(12),
                                 border: Border.all(
@@ -1975,8 +2156,9 @@ int _compareSongs(
                                           size: 22,
                                         ),
                                         onPressed: () {
-                                          final next =
-                                              tempLobbyVol > 0 ? 0.0 : 0.45;
+                                          final next = tempLobbyVol > 0
+                                              ? 0.0
+                                              : 0.45;
                                           setModalState(() {
                                             cfgFocus = 1;
                                             tempLobbyVol = next;
@@ -1989,17 +2171,19 @@ int _compareSongs(
                                         child: Text(
                                           'Volume da Música da Tela',
                                           style: TextStyle(
-                                              color: Colors.white70,
-                                              fontSize: 12.5,
-                                              fontWeight: FontWeight.w600),
+                                            color: Colors.white70,
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w600,
+                                          ),
                                         ),
                                       ),
                                       Text(
                                         '${(tempLobbyVol * 100).round()}%',
                                         style: const TextStyle(
-                                            color: Color(0xFF38BDF8),
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 13),
+                                          color: Color(0xFF38BDF8),
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 13,
+                                        ),
                                       ),
                                     ],
                                   ),
@@ -2057,8 +2241,10 @@ int _compareSongs(
                           foregroundColor: Colors.white,
                         ),
                         onPressed: () => saveAndClose(ctx),
-                        child: const Text('Salvar',
-                            style: TextStyle(fontWeight: FontWeight.bold)),
+                        child: const Text(
+                          'Salvar',
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
                       ),
                     ),
                   ],
@@ -2083,8 +2269,9 @@ int _compareSongs(
   @override
   Widget build(BuildContext context) {
     final songs = _filteredSongs;
-    final safeIdx =
-        songs.isEmpty ? 0 : _selectedIndex.clamp(0, songs.length - 1);
+    final safeIdx = songs.isEmpty
+        ? 0
+        : _selectedIndex.clamp(0, songs.length - 1);
     final SongMetadata? selectedSong = songs.isNotEmpty ? songs[safeIdx] : null;
 
     return KeyboardListener(
@@ -2134,6 +2321,37 @@ int _compareSongs(
           return;
         }
 
+        if (_focusZone == 1 && _navIndex == 0 && songs.isEmpty) {
+          final actions = <VoidCallback>[
+            if (_hasActiveFilters) _clearAllFilters,
+            _openServerCatalogModal,
+            _openSettingsDialog,
+          ];
+          final index = _emptyActionIndex.clamp(0, actions.length - 1);
+          if (key == LogicalKeyboardKey.arrowDown ||
+              key == LogicalKeyboardKey.arrowRight) {
+            setState(
+              () =>
+                  _emptyActionIndex = (index + 1).clamp(0, actions.length - 1),
+            );
+            return;
+          }
+          if (key == LogicalKeyboardKey.arrowUp && index > 0 ||
+              key == LogicalKeyboardKey.arrowLeft && index > 0) {
+            setState(() => _emptyActionIndex = index - 1);
+            return;
+          }
+          if (event is KeyDownEvent &&
+              (key == LogicalKeyboardKey.enter ||
+                  key == LogicalKeyboardKey.select ||
+                  key == LogicalKeyboardKey.numpadEnter ||
+                  key == LogicalKeyboardKey.gameButtonA ||
+                  key == LogicalKeyboardKey.space)) {
+            actions[index]();
+            return;
+          }
+        }
+
         if (key == LogicalKeyboardKey.arrowLeft) {
           if (_focusZone == 2 &&
               selectedSong != null &&
@@ -2167,8 +2385,12 @@ int _compareSongs(
           }
         } else if (key == LogicalKeyboardKey.arrowDown) {
           if (_focusZone == 0) {
-            setState(() => _sidebarFocusIndex =
-                (_sidebarFocusIndex + 1).clamp(0, _maxSidebarIndex));
+            setState(
+              () => _sidebarFocusIndex = (_sidebarFocusIndex + 1).clamp(
+                0,
+                _maxSidebarIndex,
+              ),
+            );
           } else if (_focusZone == 1) {
             if (_navIndex == 0) _moveSelection(1, songs.length);
           } else if (_focusZone == 2 && selectedSong != null) {
@@ -2186,8 +2408,12 @@ int _compareSongs(
           }
         } else if (key == LogicalKeyboardKey.arrowUp) {
           if (_focusZone == 0) {
-            setState(() => _sidebarFocusIndex =
-                (_sidebarFocusIndex - 1).clamp(0, _maxSidebarIndex));
+            setState(
+              () => _sidebarFocusIndex = (_sidebarFocusIndex - 1).clamp(
+                0,
+                _maxSidebarIndex,
+              ),
+            );
           } else if (_focusZone == 1) {
             if (_navIndex == 0) {
               if (safeIdx > 0) {
@@ -2230,7 +2456,9 @@ int _compareSongs(
                 key == LogicalKeyboardKey.gameButtonA)) {
           if (_focusZone == 0) {
             _activateSidebarItem(_sidebarFocusIndex);
-          } else if (_focusZone == 1 && selectedSong != null && _navIndex == 0) {
+          } else if (_focusZone == 1 &&
+              selectedSong != null &&
+              _navIndex == 0) {
             _pauseLobbyForSinging(selectedSong);
           } else if (_focusZone == 2 && selectedSong != null) {
             _activateRightAction(selectedSong);
@@ -2253,8 +2481,9 @@ int _compareSongs(
                 // 3) Desktop / TV 52" (>= 1024px): Sidebar + Lista + Preview direito
                 final isPhonePortrait = w < 640;
                 final showRightCard = w >= 1024 && h >= 440;
-                final outerPad =
-                    isPhonePortrait ? 8.0 : (w >= 1400 ? 22.0 : 14.0);
+                final outerPad = isPhonePortrait
+                    ? 8.0
+                    : (w >= 1400 ? 22.0 : 14.0);
                 final sidebarWidth = (w * 0.19).clamp(196.0, 310.0);
 
                 return Padding(
@@ -2267,64 +2496,72 @@ int _compareSongs(
                             Expanded(
                               child: _navIndex == 1
                                   ? _buildQueueCenterView()
-                                  : _buildCenterCatalogView(songs, safeIdx,
+                                  : _buildCenterCatalogView(
+                                      songs,
+                                      safeIdx,
                                       showCompactFilters: true,
-                                      isNarrowList: true),
+                                      isNarrowList: true,
+                                    ),
                             ),
                             const SizedBox(height: 8),
                             _buildMobileCompactActionBar(selectedSong),
                           ],
                         )
                       : showRightCard
-                          ? Row(
-                              children: [
-                                SizedBox(
-                                  width: sidebarWidth,
-                                  child: _buildLeftSidebar(
-                                      isShortHeight: h < 560),
-                                ),
-                                const SizedBox(width: 14),
-                                Expanded(
-                                  flex: 6,
-                                  child: _navIndex == 1
-                                      ? _buildQueueCenterView()
-                                      : _buildCenterCatalogView(songs, safeIdx,
-                                          showCompactFilters: false,
-                                          isNarrowList: false),
-                                ),
-                                const SizedBox(width: 16),
-                                Expanded(
-                                  flex: 4,
-                                  child: _buildRightPreviewCard(selectedSong),
-                                ),
-                              ],
-                            )
-                          : Column(
-                              children: [
-                                Expanded(
-                                  child: Row(
-                                    children: [
-                                      SizedBox(
-                                        width: (w * 0.27).clamp(185.0, 240.0),
-                                        child: _buildLeftSidebar(
-                                            isShortHeight: h < 540),
-                                      ),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: _navIndex == 1
-                                            ? _buildQueueCenterView()
-                                            : _buildCenterCatalogView(
-                                                songs, safeIdx,
-                                                showCompactFilters: false,
-                                                isNarrowList: w < 820),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                _buildMobileCompactActionBar(selectedSong),
-                              ],
+                      ? Row(
+                          children: [
+                            SizedBox(
+                              width: sidebarWidth,
+                              child: _buildLeftSidebar(isShortHeight: h < 560),
                             ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              flex: 6,
+                              child: _navIndex == 1
+                                  ? _buildQueueCenterView()
+                                  : _buildCenterCatalogView(
+                                      songs,
+                                      safeIdx,
+                                      showCompactFilters: false,
+                                      isNarrowList: false,
+                                    ),
+                            ),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              flex: 4,
+                              child: _buildRightPreviewCard(selectedSong),
+                            ),
+                          ],
+                        )
+                      : Column(
+                          children: [
+                            Expanded(
+                              child: Row(
+                                children: [
+                                  SizedBox(
+                                    width: (w * 0.27).clamp(185.0, 240.0),
+                                    child: _buildLeftSidebar(
+                                      isShortHeight: h < 540,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: _navIndex == 1
+                                        ? _buildQueueCenterView()
+                                        : _buildCenterCatalogView(
+                                            songs,
+                                            safeIdx,
+                                            showCompactFilters: false,
+                                            isNarrowList: w < 820,
+                                          ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            _buildMobileCompactActionBar(selectedSong),
+                          ],
+                        ),
                 );
               },
             ),
@@ -2353,8 +2590,7 @@ int _compareSongs(
           ),
           const SizedBox(width: 8),
           TextButton.icon(
-            onPressed: () =>
-                setState(() => _navIndex = _navIndex == 0 ? 1 : 0),
+            onPressed: () => setState(() => _navIndex = _navIndex == 0 ? 1 : 0),
             style: TextButton.styleFrom(
               foregroundColor: Colors.white,
               backgroundColor: _navIndex == 1
@@ -2373,8 +2609,7 @@ int _compareSongs(
             ),
             label: Text(
               _navIndex == 1 ? 'Lista' : 'Fila (${widget.queue.length})',
-              style:
-                  const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
             ),
           ),
         ],
@@ -2389,7 +2624,9 @@ int _compareSongs(
 
     return Container(
       padding: EdgeInsets.symmetric(
-          horizontal: 12, vertical: isShortHeight ? 8 : 12),
+        horizontal: 12,
+        vertical: isShortHeight ? 8 : 12,
+      ),
       decoration: BoxDecoration(
         color: const Color(0xFF0C0922).withValues(alpha: 0.66),
         borderRadius: BorderRadius.circular(22),
@@ -2452,8 +2689,11 @@ int _compareSongs(
                   SizedBox(height: isShortHeight ? 8 : 12),
                   Row(
                     children: [
-                      const Icon(Icons.filter_list_rounded,
-                          size: 13, color: Color(0xFF38BDF8)),
+                      const Icon(
+                        Icons.filter_list_rounded,
+                        size: 13,
+                        color: Color(0xFF38BDF8),
+                      ),
                       const SizedBox(width: 5),
                       Text(
                         'FILTROS',
@@ -2578,9 +2818,10 @@ int _compareSongs(
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                    color: Colors.white54,
-                    fontSize: scale.sp(11),
-                    fontWeight: FontWeight.w500),
+                  color: Colors.white54,
+                  fontSize: scale.sp(11),
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ),
           ],
@@ -2590,15 +2831,22 @@ int _compareSongs(
   }
 
   Widget _keepSidebarFocusVisible(bool focused, Widget child) {
-    return Builder(builder: (itemContext) {
-      if (focused) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!itemContext.mounted || !mounted || _focusZone != 0 || _isModalOpen) return;
-          Scrollable.ensureVisible(itemContext, alignment: 0.5);
-        });
-      }
-      return child;
-    });
+    return Builder(
+      builder: (itemContext) {
+        if (focused) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!itemContext.mounted ||
+                !mounted ||
+                _focusZone != 0 ||
+                _isModalOpen) {
+              return;
+            }
+            Scrollable.ensureVisible(itemContext, alignment: 0.5);
+          });
+        }
+        return child;
+      },
+    );
   }
 
   Widget _sidebarButton({
@@ -2610,61 +2858,69 @@ int _compareSongs(
     required VoidCallback onTap,
   }) {
     final scale = KaraogoScale.of(context);
-    return _keepSidebarFocusVisible(dpadFocused, ExcludeFocus(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(13),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          padding:
-              EdgeInsets.symmetric(horizontal: 11, vertical: compact ? 7 : 9),
-          decoration: BoxDecoration(
-            gradient: active
-                ? const LinearGradient(
-                    colors: [Color(0xFF9333EA), Color(0xFFC026D3)],
-                  )
-                : null,
-            color: active
-                ? null
-                : (dpadFocused
-                    ? const Color(0xFF38BDF8).withValues(alpha: 0.18)
-                    : Colors.transparent),
-            borderRadius: BorderRadius.circular(13),
-            border: dpadFocused
-                ? Border.all(color: const Color(0xFF38BDF8), width: 1.8)
-                : null,
-            boxShadow: active
-                ? [
-                    BoxShadow(
-                      color: const Color(0xFFA855F7).withValues(alpha: 0.45),
-                      blurRadius: 14,
-                      offset: const Offset(0, 4),
+    return _keepSidebarFocusVisible(
+      dpadFocused,
+      ExcludeFocus(
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(13),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            padding: EdgeInsets.symmetric(
+              horizontal: 11,
+              vertical: compact ? 7 : 9,
+            ),
+            decoration: BoxDecoration(
+              gradient: active
+                  ? const LinearGradient(
+                      colors: [Color(0xFF9333EA), Color(0xFFC026D3)],
+                    )
+                  : null,
+              color: active
+                  ? null
+                  : (dpadFocused
+                        ? const Color(0xFF38BDF8).withValues(alpha: 0.18)
+                        : Colors.transparent),
+              borderRadius: BorderRadius.circular(13),
+              border: dpadFocused
+                  ? Border.all(color: const Color(0xFF38BDF8), width: 1.8)
+                  : null,
+              boxShadow: active
+                  ? [
+                      BoxShadow(
+                        color: const Color(0xFFA855F7).withValues(alpha: 0.45),
+                        blurRadius: 14,
+                        offset: const Offset(0, 4),
+                      ),
+                    ]
+                  : null,
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  icon,
+                  color: active ? Colors.white : Colors.white70,
+                  size: 18,
+                ),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: active ? Colors.white : Colors.white70,
+                      fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                      fontSize: scale.sp(14),
                     ),
-                  ]
-                : null,
-          ),
-          child: Row(
-            children: [
-              Icon(icon,
-                  color: active ? Colors.white : Colors.white70, size: 18),
-              const SizedBox(width: 9),
-              Expanded(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: active ? Colors.white : Colors.white70,
-                    fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                    fontSize: scale.sp(14),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
-    ));
+    );
   }
 
   Widget _sidebarFilterItem({
@@ -2682,86 +2938,94 @@ int _compareSongs(
     final borderColor = dpadFocused
         ? const Color(0xFF38BDF8)
         : (isClearButton
-            ? const Color(0xFF38BDF8).withValues(alpha: 0.45)
-            : (isFilterActive
-                ? const Color(0xFFEC4899)
-                : Colors.white.withValues(alpha: 0.12)));
+              ? const Color(0xFF38BDF8).withValues(alpha: 0.45)
+              : (isFilterActive
+                    ? const Color(0xFFEC4899)
+                    : Colors.white.withValues(alpha: 0.12)));
 
-    return _keepSidebarFocusVisible(dpadFocused, ExcludeFocus(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 140),
-          padding:
-              EdgeInsets.symmetric(horizontal: 10, vertical: compact ? 6 : 8),
-          decoration: BoxDecoration(
-            color: dpadFocused
-                ? const Color(0xFF38BDF8).withValues(alpha: 0.22)
-                : (isClearButton
-                    ? const Color(0xFF38BDF8).withValues(alpha: 0.10)
-                    : (isFilterActive
-                        ? const Color(0xFF9333EA).withValues(alpha: 0.28)
-                        : Colors.white.withValues(alpha: 0.04))),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: borderColor,
-              width: dpadFocused ? 1.8 : 1.0,
+    return _keepSidebarFocusVisible(
+      dpadFocused,
+      ExcludeFocus(
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 140),
+            padding: EdgeInsets.symmetric(
+              horizontal: 10,
+              vertical: compact ? 6 : 8,
             ),
-          ),
-          child: Row(
-            children: [
-              Icon(
-                icon,
-                size: 16,
-                color: isClearButton
-                    ? const Color(0xFF38BDF8)
-                    : (isFilterActive
-                        ? const Color(0xFFEC4899)
-                        : const Color(0xFFA855F7)),
+            decoration: BoxDecoration(
+              color: dpadFocused
+                  ? const Color(0xFF38BDF8).withValues(alpha: 0.22)
+                  : (isClearButton
+                        ? const Color(0xFF38BDF8).withValues(alpha: 0.10)
+                        : (isFilterActive
+                              ? const Color(0xFF9333EA).withValues(alpha: 0.28)
+                              : Colors.white.withValues(alpha: 0.04))),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: borderColor,
+                width: dpadFocused ? 1.8 : 1.0,
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: isClearButton
-                            ? const Color(0xFF38BDF8)
-                            : Colors.white,
-                        fontSize: scale.sp(12.5),
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    if (value.isNotEmpty)
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  icon,
+                  size: 16,
+                  color: isClearButton
+                      ? const Color(0xFF38BDF8)
+                      : (isFilterActive
+                            ? const Color(0xFFEC4899)
+                            : const Color(0xFFA855F7)),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
                       Text(
-                        value,
+                        label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: isFilterActive
-                              ? const Color(0xFFF9A8D4)
-                              : Colors.white60,
-                          fontSize: scale.sp(11),
-                          fontWeight: FontWeight.w500,
+                          color: isClearButton
+                              ? const Color(0xFF38BDF8)
+                              : Colors.white,
+                          fontSize: scale.sp(12.5),
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
-                  ],
+                      if (value.isNotEmpty)
+                        Text(
+                          value,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: isFilterActive
+                                ? const Color(0xFFF9A8D4)
+                                : Colors.white60,
+                            fontSize: scale.sp(11),
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-              if (showChevron)
-                const Icon(Icons.chevron_right_rounded,
-                    color: Color(0xFF38BDF8), size: 17),
-            ],
+                if (showChevron)
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    color: Color(0xFF38BDF8),
+                    size: 17,
+                  ),
+              ],
+            ),
           ),
         ),
       ),
-    ));
+    );
   }
 
   Widget _buildFilterChipMobile({
@@ -2791,11 +3055,13 @@ int _compareSongs(
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon,
-                  size: 15,
-                  color: isActive
-                      ? const Color(0xFFEC4899)
-                      : const Color(0xFFA855F7)),
+              Icon(
+                icon,
+                size: 15,
+                color: isActive
+                    ? const Color(0xFFEC4899)
+                    : const Color(0xFFA855F7),
+              ),
               const SizedBox(width: 6),
               Text(
                 label,
@@ -2864,7 +3130,8 @@ int _compareSongs(
                   label: 'A–Z',
                   icon: Icons.sort_by_alpha_rounded,
                   isActive: false,
-                  onTap: () => _openFilterPickerDialog(isGenre: false, isAlphabet: true),
+                  onTap: () =>
+                      _openFilterPickerDialog(isGenre: false, isAlphabet: true),
                 ),
                 if (_hasActiveFilters) ...[
                   const SizedBox(width: 6),
@@ -2888,11 +3155,17 @@ int _compareSongs(
                 onSubmitted: (_) => _exitSearchEditMode(nextZone: 1),
                 style: TextStyle(color: Colors.white, fontSize: scale.sp(14.5)),
                 decoration: InputDecoration(
-                  prefixIcon: const Icon(Icons.search_rounded,
-                      color: Color(0xFF38BDF8), size: 20),
+                  prefixIcon: const Icon(
+                    Icons.search_rounded,
+                    color: Color(0xFF38BDF8),
+                    size: 20,
+                  ),
                   suffixIcon: IconButton(
-                    icon: const Icon(Icons.check_rounded,
-                        color: Color(0xFF38BDF8), size: 20),
+                    icon: const Icon(
+                      Icons.check_rounded,
+                      color: Color(0xFF38BDF8),
+                      size: 20,
+                    ),
                     onPressed: () => _exitSearchEditMode(nextZone: 1),
                   ),
                   hintText: 'Digite o nome da música...',
@@ -2902,13 +3175,17 @@ int _compareSongs(
                   contentPadding: const EdgeInsets.symmetric(vertical: 10),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
-                    borderSide:
-                        const BorderSide(color: Color(0xFF38BDF8), width: 1.8),
+                    borderSide: const BorderSide(
+                      color: Color(0xFF38BDF8),
+                      width: 1.8,
+                    ),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
-                    borderSide:
-                        const BorderSide(color: Color(0xFF38BDF8), width: 1.8),
+                    borderSide: const BorderSide(
+                      color: Color(0xFF38BDF8),
+                      width: 1.8,
+                    ),
                   ),
                 ),
               )
@@ -2961,8 +3238,11 @@ int _compareSongs(
                           IconButton(
                             padding: EdgeInsets.zero,
                             constraints: const BoxConstraints(),
-                            icon: const Icon(Icons.close_rounded,
-                                color: Colors.white54, size: 18),
+                            icon: const Icon(
+                              Icons.close_rounded,
+                              color: Colors.white54,
+                              size: 18,
+                            ),
                             onPressed: () {
                               _searchController.clear();
                               setState(() => _selectedIndex = 0);
@@ -2976,8 +3256,11 @@ int _compareSongs(
         const SizedBox(height: 6),
         Row(
           children: [
-            const Icon(Icons.folder_rounded,
-                color: Color(0xFF38BDF8), size: 14),
+            const Icon(
+              Icons.folder_rounded,
+              color: Color(0xFF38BDF8),
+              size: 14,
+            ),
             const SizedBox(width: 6),
             Expanded(
               child: Text(
@@ -2997,7 +3280,8 @@ int _compareSongs(
                   color: const Color(0xFFEC4899).withValues(alpha: 0.22),
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
-                      color: const Color(0xFFEC4899).withValues(alpha: 0.5)),
+                    color: const Color(0xFFEC4899).withValues(alpha: 0.5),
+                  ),
                 ),
                 child: Text(
                   '${songs.length} encontrada(s)',
@@ -3018,50 +3302,42 @@ int _compareSongs(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.music_off_rounded,
-                            color: Colors.white38, size: 44),
+                        const Icon(
+                          Icons.music_off_rounded,
+                          color: Colors.white38,
+                          size: 44,
+                        ),
                         const SizedBox(height: 8),
-                        const Text(
-                          'Nenhuma música encontrada para este filtro ou pasta.',
+                        Text(
+                          widget.catalog.isEmpty
+                              ? 'Seu acervo está vazio.'
+                              : 'Nenhuma música encontrada com estes filtros.',
                           textAlign: TextAlign.center,
-                          style: TextStyle(color: Colors.white70),
+                          style: const TextStyle(color: Colors.white70),
                         ),
                         const SizedBox(height: 12),
                         ExcludeFocus(
-                          child: Wrap(
-                            alignment: WrapAlignment.center,
-                            spacing: 8,
-                            runSpacing: 8,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
                               if (_hasActiveFilters)
-                                ElevatedButton.icon(
-                                  onPressed: _clearAllFilters,
-                                  style: ElevatedButton.styleFrom(
-                                    side: const BorderSide(
-                                        color: Color(0xFF38BDF8), width: 1.2),
-                                    backgroundColor: const Color(0xFF9333EA),
-                                    foregroundColor: Colors.white,
-                                  ),
-                                  icon:
-                                      const Icon(Icons.filter_alt_off_rounded),
-                                  label: const Text('Limpar Filtros'),
+                                _emptyAction(
+                                  0,
+                                  'Limpar filtros',
+                                  Icons.filter_alt_off_rounded,
+                                  _clearAllFilters,
                                 ),
-                              ElevatedButton.icon(
-                                onPressed: _openServerCatalogModal,
-                                style: ElevatedButton.styleFrom(
-                                  side: const BorderSide(
-                                      color: Color(0xFF38BDF8), width: 1.2),
-                                  backgroundColor: const Color(0xFF9333EA),
-                                  foregroundColor: Colors.white,
-                                ),
-                                icon: const Icon(Icons.cloud_download_rounded),
-                                label: const Text('Baixar Músicas'),
+                              _emptyAction(
+                                _hasActiveFilters ? 1 : 0,
+                                'Baixar músicas',
+                                Icons.cloud_download_rounded,
+                                _openServerCatalogModal,
                               ),
-                              OutlinedButton.icon(
-                                onPressed: _openSettingsDialog,
-                                icon: const Icon(Icons.folder_open_rounded),
-                                label: const Text('Escolher Pasta SD',
-                                    style: TextStyle(color: Colors.white)),
+                              _emptyAction(
+                                _hasActiveFilters ? 2 : 1,
+                                'Escolher armazenamento',
+                                Icons.folder_open_rounded,
+                                _openSettingsDialog,
                               ),
                             ],
                           ),
@@ -3097,36 +3373,42 @@ int _compareSongs(
                           child: AnimatedContainer(
                             duration: const Duration(milliseconds: 140),
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 12, vertical: 5),
+                              horizontal: 12,
+                              vertical: 5,
+                            ),
                             decoration: BoxDecoration(
                               gradient: isSelected
                                   ? LinearGradient(
                                       colors: [
-                                        const Color(0xFF9333EA)
-                                            .withValues(alpha: 0.52),
-                                        const Color(0xFFEC4899)
-                                            .withValues(alpha: 0.28),
+                                        const Color(
+                                          0xFF9333EA,
+                                        ).withValues(alpha: 0.52),
+                                        const Color(
+                                          0xFFEC4899,
+                                        ).withValues(alpha: 0.28),
                                       ],
                                     )
                                   : null,
                               color: isSelected
                                   ? null
-                                  : const Color(0xFF0E0B26)
-                                      .withValues(alpha: 0.62),
+                                  : const Color(
+                                      0xFF0E0B26,
+                                    ).withValues(alpha: 0.62),
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(
                                 color: isSelected
                                     ? (_focusZone == 1
-                                        ? const Color(0xFF38BDF8)
-                                        : const Color(0xFFEC4899))
+                                          ? const Color(0xFF38BDF8)
+                                          : const Color(0xFFEC4899))
                                     : Colors.white.withValues(alpha: 0.08),
                                 width: isSelected ? 1.8 : 1.0,
                               ),
                               boxShadow: isSelected
                                   ? [
                                       BoxShadow(
-                                        color: const Color(0xFFEC4899)
-                                            .withValues(alpha: 0.32),
+                                        color: const Color(
+                                          0xFFEC4899,
+                                        ).withValues(alpha: 0.32),
                                         blurRadius: 14,
                                       ),
                                     ]
@@ -3144,14 +3426,17 @@ int _compareSongs(
                                           cacheWidth: 150,
                                           fit: BoxFit.cover,
                                           errorBuilder: (_, __, ___) =>
-                                              _defaultCoverThumb(song.slug,
-                                                  width: isNarrowList ? 38 : 44,
-                                                  height:
-                                                      isNarrowList ? 38 : 44),
+                                              _defaultCoverThumb(
+                                                song.slug,
+                                                width: isNarrowList ? 38 : 44,
+                                                height: isNarrowList ? 38 : 44,
+                                              ),
                                         )
-                                      : _defaultCoverThumb(song.slug,
+                                      : _defaultCoverThumb(
+                                          song.slug,
                                           width: isNarrowList ? 38 : 44,
-                                          height: isNarrowList ? 38 : 44),
+                                          height: isNarrowList ? 38 : 44,
+                                        ),
                                 ),
                                 const SizedBox(width: 10),
                                 Expanded(
@@ -3194,8 +3479,9 @@ int _compareSongs(
                                 Text(
                                   _formatDuration(song.durationSec),
                                   style: TextStyle(
-                                      color: Colors.white70,
-                                      fontSize: scale.sp(13)),
+                                    color: Colors.white70,
+                                    fontSize: scale.sp(13),
+                                  ),
                                 ),
                                 if (!isNarrowList) ...[
                                   const SizedBox(width: 10),
@@ -3209,10 +3495,12 @@ int _compareSongs(
                                         decoration: BoxDecoration(
                                           color: activeBar
                                               ? const Color(0xFFA855F7)
-                                              : Colors.white
-                                                  .withValues(alpha: 0.12),
-                                          borderRadius:
-                                              BorderRadius.circular(2),
+                                              : Colors.white.withValues(
+                                                  alpha: 0.12,
+                                                ),
+                                          borderRadius: BorderRadius.circular(
+                                            2,
+                                          ),
                                         ),
                                       );
                                     }),
@@ -3222,7 +3510,9 @@ int _compareSongs(
                                 IconButton(
                                   padding: EdgeInsets.zero,
                                   constraints: const BoxConstraints(
-                                      minWidth: 32, minHeight: 32),
+                                    minWidth: 32,
+                                    minHeight: 32,
+                                  ),
                                   visualDensity: VisualDensity.compact,
                                   icon: Icon(
                                     isFav
@@ -3270,9 +3560,10 @@ int _compareSongs(
                     'Fila de Músicas (${widget.queue.length})',
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                        color: Colors.white,
-                        fontSize: scale.sp(19),
-                        fontWeight: FontWeight.w700),
+                      color: Colors.white,
+                      fontSize: scale.sp(19),
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
                 TextButton.icon(
@@ -3299,7 +3590,9 @@ int _compareSongs(
                         final entry = widget.queue[i];
                         return Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 10),
+                            horizontal: 14,
+                            vertical: 10,
+                          ),
                           decoration: BoxDecoration(
                             color: Colors.white.withValues(alpha: 0.06),
                             borderRadius: BorderRadius.circular(14),
@@ -3310,9 +3603,13 @@ int _compareSongs(
                               CircleAvatar(
                                 radius: 14,
                                 backgroundColor: const Color(0xFF9333EA),
-                                child: Text('${i + 1}',
-                                    style: const TextStyle(
-                                        color: Colors.white, fontSize: 12)),
+                                child: Text(
+                                  '${i + 1}',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12,
+                                  ),
+                                ),
                               ),
                               const SizedBox(width: 12),
                               Expanded(
@@ -3324,30 +3621,36 @@ int _compareSongs(
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.w600,
-                                          fontSize: scale.sp(15)),
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: scale.sp(15),
+                                      ),
                                     ),
                                     Text(
                                       _formatDuration(entry.song.durationSec),
                                       style: TextStyle(
-                                          color: const Color(0xFF38BDF8),
-                                          fontSize: scale.sp(12.5)),
+                                        color: const Color(0xFF38BDF8),
+                                        fontSize: scale.sp(12.5),
+                                      ),
                                     ),
                                   ],
                                 ),
                               ),
                               IconButton(
-                                icon: const Icon(Icons.play_arrow_rounded,
-                                    color: Color(0xFFEC4899)),
+                                icon: const Icon(
+                                  Icons.play_arrow_rounded,
+                                  color: Color(0xFFEC4899),
+                                ),
                                 onPressed: () {
                                   widget.onRemoveQueueAt(i);
                                   _pauseLobbyForSinging(entry.song);
                                 },
                               ),
                               IconButton(
-                                icon: const Icon(Icons.delete_outline_rounded,
-                                    color: Colors.white54),
+                                icon: const Icon(
+                                  Icons.delete_outline_rounded,
+                                  color: Colors.white54,
+                                ),
                                 onPressed: () => widget.onRemoveQueueAt(i),
                               ),
                             ],
@@ -3372,8 +3675,10 @@ int _compareSongs(
           border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
         ),
         child: const Center(
-          child: Text('Selecione uma música',
-              style: TextStyle(color: Colors.white70)),
+          child: Text(
+            'Selecione uma música',
+            style: TextStyle(color: Colors.white70),
+          ),
         ),
       );
     }
@@ -3510,8 +3815,10 @@ int _compareSongs(
                 ),
                 const SizedBox(height: 10),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 7,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.05),
                     borderRadius: BorderRadius.circular(14),
@@ -3525,8 +3832,11 @@ int _compareSongs(
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.access_time_rounded,
-                              size: 16, color: Colors.white70),
+                          const Icon(
+                            Icons.access_time_rounded,
+                            size: 16,
+                            color: Colors.white70,
+                          ),
                           const SizedBox(width: 5),
                           Text(
                             _formatDuration(song.durationSec),
@@ -3547,7 +3857,15 @@ int _compareSongs(
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: List.generate(7, (b) {
-                          final heights = [6.0, 12.0, 15.0, 9.0, 14.0, 8.0, 11.0];
+                          final heights = [
+                            6.0,
+                            12.0,
+                            15.0,
+                            9.0,
+                            14.0,
+                            8.0,
+                            11.0,
+                          ];
                           final activeBar = b < bars;
                           return Container(
                             width: 3,
@@ -3581,13 +3899,16 @@ int _compareSongs(
                           padding: const EdgeInsets.all(5),
                           decoration: BoxDecoration(
                             color: isFavFocused
-                                ? const Color(0xFFEC4899)
-                                    .withValues(alpha: 0.35)
+                                ? const Color(
+                                    0xFFEC4899,
+                                  ).withValues(alpha: 0.35)
                                 : Colors.transparent,
                             borderRadius: BorderRadius.circular(8),
                             border: isFavFocused
                                 ? Border.all(
-                                    color: const Color(0xFF38BDF8), width: 1.5)
+                                    color: const Color(0xFF38BDF8),
+                                    width: 1.5,
+                                  )
                                 : null,
                           ),
                           child: Icon(
@@ -3598,8 +3919,8 @@ int _compareSongs(
                             color: isFav
                                 ? const Color(0xFFEC4899)
                                 : (isFavFocused
-                                    ? Colors.white
-                                    : Colors.white70),
+                                      ? Colors.white
+                                      : Colors.white70),
                           ),
                         ),
                       ),
@@ -3624,14 +3945,16 @@ int _compareSongs(
                             padding: const EdgeInsets.all(5),
                             decoration: BoxDecoration(
                               color: isDeleteFocused
-                                  ? const Color(0xFFBE123C)
-                                      .withValues(alpha: 0.45)
+                                  ? const Color(
+                                      0xFFBE123C,
+                                    ).withValues(alpha: 0.45)
                                   : Colors.transparent,
                               borderRadius: BorderRadius.circular(8),
                               border: isDeleteFocused
                                   ? Border.all(
                                       color: const Color(0xFF38BDF8),
-                                      width: 1.5)
+                                      width: 1.5,
+                                    )
                                   : null,
                             ),
                             child: Icon(
@@ -3675,7 +3998,8 @@ int _compareSongs(
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(28)),
+                        borderRadius: BorderRadius.circular(28),
+                      ),
                     ),
                     icon: const Icon(Icons.play_arrow_rounded, size: 24),
                     label: Text(
@@ -3707,7 +4031,8 @@ int _compareSongs(
                     ),
                     padding: const EdgeInsets.symmetric(vertical: 13),
                     shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(28)),
+                      borderRadius: BorderRadius.circular(28),
+                    ),
                   ),
                   icon: const Icon(Icons.add_rounded, size: 20),
                   label: Text(
@@ -3779,7 +4104,11 @@ int _compareSongs(
             ),
           ),
           const Center(
-            child: Icon(Icons.graphic_eq_rounded, size: 64, color: Colors.white),
+            child: Icon(
+              Icons.graphic_eq_rounded,
+              size: 64,
+              color: Colors.white,
+            ),
           ),
         ],
       ),
@@ -3795,15 +4124,19 @@ int _compareSongs(
           color: const Color(0xFF0C0922).withValues(alpha: 0.82),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-              color: const Color(0xFFA855F7).withValues(alpha: 0.35)),
+            color: const Color(0xFFA855F7).withValues(alpha: 0.35),
+          ),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Row(
               children: [
-                const Icon(Icons.music_note_rounded,
-                    color: Color(0xFFEC4899), size: 20),
+                const Icon(
+                  Icons.music_note_rounded,
+                  color: Color(0xFFEC4899),
+                  size: 20,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -3811,20 +4144,22 @@ int _compareSongs(
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14),
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14,
+                    ),
                   ),
                 ),
                 if (song != null)
                   IconButton(
                     padding: EdgeInsets.zero,
-                    constraints:
-                        const BoxConstraints(minWidth: 34, minHeight: 34),
+                    constraints: const BoxConstraints(
+                      minWidth: 34,
+                      minHeight: 34,
+                    ),
                     icon: Icon(
                       isFav ? Icons.star_rounded : Icons.star_border_rounded,
-                      color:
-                          isFav ? const Color(0xFFEC4899) : Colors.white70,
+                      color: isFav ? const Color(0xFFEC4899) : Colors.white70,
                       size: 21,
                     ),
                     onPressed: () => _toggleFavorite(song),
@@ -3832,19 +4167,29 @@ int _compareSongs(
                   ),
                 IconButton(
                   padding: EdgeInsets.zero,
-                  constraints:
-                      const BoxConstraints(minWidth: 34, minHeight: 34),
-                  icon: const Icon(Icons.cloud_download_rounded,
-                      color: Color(0xFF38BDF8), size: 20),
+                  constraints: const BoxConstraints(
+                    minWidth: 34,
+                    minHeight: 34,
+                  ),
+                  icon: const Icon(
+                    Icons.cloud_download_rounded,
+                    color: Color(0xFF38BDF8),
+                    size: 20,
+                  ),
                   onPressed: _openServerCatalogModal,
                   tooltip: 'Baixar Músicas',
                 ),
                 IconButton(
                   padding: EdgeInsets.zero,
-                  constraints:
-                      const BoxConstraints(minWidth: 34, minHeight: 34),
-                  icon: const Icon(Icons.settings_rounded,
-                      color: Colors.white70, size: 20),
+                  constraints: const BoxConstraints(
+                    minWidth: 34,
+                    minHeight: 34,
+                  ),
+                  icon: const Icon(
+                    Icons.settings_rounded,
+                    color: Colors.white70,
+                    size: 20,
+                  ),
                   onPressed: _openSettingsDialog,
                   tooltip: 'Configurações',
                 ),
@@ -3859,14 +4204,18 @@ int _compareSongs(
                       onPressed: () => _pauseLobbyForSinging(song),
                       style: ElevatedButton.styleFrom(
                         side: const BorderSide(
-                            color: Color(0xFF38BDF8), width: 1.2),
+                          color: Color(0xFF38BDF8),
+                          width: 1.2,
+                        ),
                         backgroundColor: const Color(0xFFEC4899),
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 10),
                       ),
                       icon: const Icon(Icons.play_arrow_rounded, size: 19),
-                      label: const Text('CANTAR',
-                          style: TextStyle(fontWeight: FontWeight.w800)),
+                      label: const Text(
+                        'CANTAR',
+                        style: TextStyle(fontWeight: FontWeight.w800),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -3879,18 +4228,267 @@ int _compareSongs(
                       style: OutlinedButton.styleFrom(
                         foregroundColor: Colors.white,
                         side: BorderSide(
-                            color: Colors.white.withValues(alpha: 0.3)),
+                          color: Colors.white.withValues(alpha: 0.3),
+                        ),
                         padding: const EdgeInsets.symmetric(vertical: 10),
                       ),
                       icon: const Icon(Icons.add_rounded, size: 17),
-                      label: Text('FILA (${widget.queue.length})',
-                          style: const TextStyle(fontWeight: FontWeight.w700)),
+                      label: Text(
+                        'FILA (${widget.queue.length})',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
                     ),
                   ),
                 ],
               ),
             ],
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _KaraogoStoragePicker extends StatefulWidget {
+  const _KaraogoStoragePicker();
+  @override
+  State<_KaraogoStoragePicker> createState() => _KaraogoStoragePickerState();
+}
+
+class _KaraogoStoragePickerState extends State<_KaraogoStoragePicker> {
+  final _focus = FocusNode();
+  final _scroll = ScrollController();
+  final List<Directory> _roots = [];
+  final List<Directory> _history = [];
+  List<Directory> _folders = [];
+  int _index = 0;
+  bool _loading = true;
+  String? _error;
+  Directory? get _current => _history.isEmpty ? null : _history.last;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _index = 0;
+      _error = null;
+    });
+    final current = _current;
+    final folders = <Directory>[];
+    String? error;
+    try {
+      if (current == null) {
+        _roots.clear();
+        final internal = Directory('/storage/emulated/0');
+        if (await internal.exists()) _roots.add(internal);
+        try {
+          await for (final item in Directory(
+            '/storage',
+          ).list(followLinks: false)) {
+            final name = item.path.split('/').last;
+            if (item is Directory &&
+                name != 'emulated' &&
+                name != 'self' &&
+                !name.startsWith('.')) {
+              _roots.add(item);
+            }
+          }
+        } on FileSystemException {
+          error =
+              'Não foi possível listar todos os dispositivos. Confira as permissões de armazenamento.';
+        }
+        folders.addAll(_roots);
+      } else {
+        await for (final item in current.list(followLinks: false)) {
+          final name = item.path.split('/').last;
+          if (item is Directory &&
+              !name.startsWith('.') &&
+              name != 'Android' &&
+              name.toLowerCase() != 'zips') {
+            folders.add(item);
+          }
+        }
+        folders.sort(
+          (a, b) => a.path.toLowerCase().compareTo(b.path.toLowerCase()),
+        );
+      }
+    } catch (_) {
+      error =
+          'Não foi possível acessar esta pasta. Confira as permissões ou reconecte o dispositivo.';
+    }
+    if (!mounted) return;
+    setState(() {
+      _folders = folders;
+      _error = error;
+      _loading = false;
+    });
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+    _focus.requestFocus();
+  }
+
+  void _back() {
+    if (_loading) return;
+    if (_history.isEmpty) {
+      Navigator.of(context).pop();
+      return;
+    }
+    _history.removeLast();
+    _load();
+  }
+
+  List<({String label, IconData icon, VoidCallback action})> get _items => [
+    if (_current == null)
+      (
+        label: 'Usar armazenamento padrão do aplicativo',
+        icon: Icons.phone_android,
+        action: () => Navigator.of(context).pop(''),
+      ),
+    if (_current != null && _error == null)
+      (
+        label: 'Usar esta pasta',
+        icon: Icons.check_circle_outline,
+        action: () => Navigator.of(context).pop(_current!.path),
+      ),
+    for (final folder in _folders)
+      (
+        label: folder.path == '/storage/emulated/0'
+            ? 'Armazenamento interno'
+            : _current == null
+            ? 'USB / cartão SD (${folder.path.split('/').last})'
+            : folder.path.split('/').last,
+        icon: _current == null ? Icons.storage_rounded : Icons.folder_rounded,
+        action: () {
+          _history.add(folder);
+          _load();
+        },
+      ),
+    (
+      label: _current == null ? 'Cancelar' : 'Voltar',
+      icon: Icons.arrow_back_rounded,
+      action: _back,
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final items = _items;
+    return Focus(
+      focusNode: _focus,
+      autofocus: true,
+      onKeyEvent: (_, event) {
+        if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+          return KeyEventResult.handled;
+        }
+        if (_loading) return KeyEventResult.handled;
+        final key = event.logicalKey;
+        if (key == LogicalKeyboardKey.arrowDown ||
+            key == LogicalKeyboardKey.arrowUp) {
+          setState(
+            () => _index =
+                (_index + (key == LogicalKeyboardKey.arrowDown ? 1 : -1)).clamp(
+                  0,
+                  items.length - 1,
+                ),
+          );
+          if (_scroll.hasClients) {
+            _scroll.jumpTo(
+              (_index * 56.0 - 56).clamp(0.0, _scroll.position.maxScrollExtent),
+            );
+          }
+        } else if (event is KeyDownEvent) {
+          if (key == LogicalKeyboardKey.escape ||
+              key == LogicalKeyboardKey.goBack ||
+              key == LogicalKeyboardKey.arrowLeft) {
+            _back();
+          } else if (key == LogicalKeyboardKey.enter ||
+              key == LogicalKeyboardKey.select ||
+              key == LogicalKeyboardKey.numpadEnter ||
+              key == LogicalKeyboardKey.gameButtonA ||
+              key == LogicalKeyboardKey.space ||
+              key == LogicalKeyboardKey.arrowRight) {
+            items[_index].action();
+          }
+        }
+        return KeyEventResult.handled;
+      },
+      child: AlertDialog(
+        backgroundColor: const Color(0xFF151034),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: Color(0xFFA855F7)),
+        ),
+        title: Text(
+          _current == null ? 'Onde estão suas músicas?' : 'Escolher pasta',
+          style: const TextStyle(color: Colors.white),
+        ),
+        content: SizedBox(
+          width: 460,
+          height: (MediaQuery.sizeOf(context).height * .48).clamp(120.0, 350.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                _current?.path ?? 'Selecione um dispositivo com o acervo.',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: Colors.white70),
+              ),
+              if (_error != null)
+                Text(
+                  _error!,
+                  style: const TextStyle(color: Colors.orangeAccent),
+                ),
+              const SizedBox(height: 8),
+              Expanded(
+                child: _loading
+                    ? const Center(child: CircularProgressIndicator())
+                    : ExcludeFocus(
+                        child: ListView.builder(
+                          controller: _scroll,
+                          itemExtent: 56,
+                          itemCount: items.length,
+                          itemBuilder: (_, i) => Padding(
+                            padding: const EdgeInsets.only(bottom: 5),
+                            child: OutlinedButton.icon(
+                              onPressed: items[i].action,
+                              style: OutlinedButton.styleFrom(
+                                alignment: Alignment.centerLeft,
+                                foregroundColor: Colors.white,
+                                backgroundColor: i == _index
+                                    ? const Color(0xFF9333EA)
+                                    : Colors.transparent,
+                                side: BorderSide(
+                                  color: i == _index
+                                      ? const Color(0xFF38BDF8)
+                                      : Colors.white24,
+                                  width: i == _index ? 2 : 1,
+                                ),
+                              ),
+                              icon: Icon(items[i].icon),
+                              label: Text(
+                                items[i].label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+              ),
+            ],
+          ),
         ),
       ),
     );

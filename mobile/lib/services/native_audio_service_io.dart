@@ -1,5 +1,6 @@
-﻿import 'dart:ffi';
+import 'dart:ffi';
 import 'dart:io';
+import 'package:ffi/ffi.dart';
 import 'package:flutter/services.dart';
 
 typedef _StartEngineC = Int32 Function();
@@ -38,7 +39,39 @@ class NativeAudioService {
   late final _SetCustomParamsDart _setCustomAutotuneParams;
   late final _SetFloatDart _setVocalGain;
 
+  static int inputDevice = -1;
+  static int outputDevice = -1;
   bool _initialized = false;
+  bool running = false;
+
+  Future<List<Map<String, dynamic>>> audioDevices() async {
+    if (Platform.isAndroid) {
+      final items = await _channel.invokeListMethod<dynamic>('audioDevices') ?? [];
+      return items.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    }
+    if (!Platform.isWindows) return [];
+    init();
+    final count = _lib.lookupFunction<Int32 Function(Int32), int Function(int)>('audio_device_count');
+    final name = _lib.lookupFunction<Pointer<Utf8> Function(Int32, Int32), Pointer<Utf8> Function(int, int)>('audio_device_name');
+    return [for (final input in [true, false])
+      for (int i = 0; i < count(input ? 1 : 0); i++)
+        {'id': i, 'name': name(input ? 1 : 0, i).toDartString(), 'input': input, 'output': !input}];
+  }
+
+  Future<bool> selectDevices(int input, int output) async {
+    final oldInput = inputDevice;
+    final oldOutput = outputDevice;
+    final wasRunning = running;
+    stop();
+    inputDevice = input;
+    outputDevice = output;
+    if (!wasRunning || await start()) return true;
+    inputDevice = oldInput;
+    outputDevice = oldOutput;
+    await start();
+    return false;
+  }
+
 
  void init() {
     if (_initialized || (!Platform.isAndroid && !Platform.isWindows)) return;
@@ -68,12 +101,17 @@ class NativeAudioService {
     }
 
     init();
-    return _startEngine() == 0;
+    final select = _lib.lookupFunction<Void Function(Int32, Int32), void Function(int, int)>('set_audio_devices');
+    select(Platform.isAndroid && inputDevice < 0 ? 0 : inputDevice,
+        Platform.isAndroid && outputDevice < 0 ? 0 : outputDevice);
+    running = _startEngine() == 0;
+    return running;
   }
 
   void stop() {
     if (!_initialized) return;
     _stopEngine();
+    running = false;
   }
 
   double getCurrentMidi() => _initialized ? _getCurrentMidi() : -1.0;

@@ -1,9 +1,12 @@
-﻿#include <oboe/Oboe.h>
+#include <oboe/Oboe.h>
 #include <cmath>
 #include <vector>
 #include <atomic>
 #include <algorithm>
 #include <array>
+#include "microphone_processor.h"
+
+static MicrophoneProcessor g_microphoneProcessor;
 
 using namespace oboe;
 
@@ -82,10 +85,10 @@ public:
         int wIdx = g_write_idx.load(std::memory_order_relaxed);
 
         for (int i = 0; i < numFrames; ++i) {
-            float sample = input[i];
+            float sample = g_microphoneProcessor.applyInputGain(input[i]);
             sumSq += sample * sample;
 
-            g_audio_ring[wIdx] = sample;
+            g_audio_ring[wIdx] = g_microphoneProcessor.processInput(sample);
             wIdx = (wIdx + 1) % kAudioRingSize;
 
             analysisBuffer[analysisPos] = sample;
@@ -98,7 +101,7 @@ public:
 
         int mode = g_autotune_mode.load(std::memory_order_relaxed);
 
-        if (rms < 0.010f) {
+        if (rms < g_microphoneProcessor.getDetectionThreshold()) {
             g_current_midi.store(-1.0f, std::memory_order_relaxed);
             float cur = g_pitch_ratio.load(std::memory_order_relaxed);
             float decay = (mode == 2) ? 0.94f : 0.85f;
@@ -262,7 +265,7 @@ public:
     float smoothedCarrierFreq = 196.0f;
     float lastValidMidi = 55.0f;
     float prevModSample = 0.0f;
-    float gateGain = 0.0f;
+    
 
     VocalOutputCallback()
         : delayBuf1(kDelay1, 0.0f),
@@ -379,11 +382,11 @@ public:
         bool usesPitchShifter = (mode == 1 || mode == 2 || mode == 4);
         float ratio = usesPitchShifter ? g_pitch_ratio.load(std::memory_order_relaxed) : 1.0f;
         float targetMidi = g_target_midi.load(std::memory_order_relaxed);
-        float currentRms = g_current_rms.load(std::memory_order_relaxed);
+        
 
-        // Noise Gate suave
-        float gateThreshold = (mode == 3) ? 0.013f : 0.008f;
-        float targetGate = (currentRms >= gateThreshold) ? 1.0f : 0.0f;
+        
+        
+        
 
         float revMix = 0.08f;
         int activeGrain = 1408;
@@ -436,9 +439,9 @@ public:
                 continue;
             }
 
-            float gateAlpha = (targetGate > gateGain) ? 0.0020f : 0.0006f;
-            gateGain += gateAlpha * (targetGate - gateGain);
-            float gatedSample = rawSample * gateGain;
+            
+            
+            float gatedSample = rawSample;
 
             grainBuf[grainWrite] = gatedSample;
             grainWrite = (grainWrite + 1) % kMaxGrainSize;
@@ -484,8 +487,8 @@ public:
             dPos2 = (dPos2 + 1) % kDelay2;
 
             float wet = (lpState1 + lpState2) * 0.5f;
-            float finalSample = (processed * (1.0f - revMix) + wet * revMix) * g_vocal_gain.load(std::memory_order_relaxed);
-            output[i] = std::clamp(finalSample, -0.95f, 0.95f);
+            float finalSample = g_microphoneProcessor.processCompressor(processed * (1.0f - revMix) + wet * revMix) * g_vocal_gain.load(std::memory_order_relaxed);
+            output[i] = g_microphoneProcessor.processLimiter(finalSample);
         }
 
         g_read_idx.store(rIdx, std::memory_order_release);
@@ -506,16 +509,68 @@ static std::shared_ptr<AudioStream> g_outStream;
 static VocalInputCallback g_inCallback;
 static VocalOutputCallback g_outCallback;
 
+static int g_inputDevice = 0, g_outputDevice = 0;
 extern "C" {
+__attribute__((visibility("default"))) __attribute__((used))
+void set_audio_devices(int input, int output) { g_inputDevice = input; g_outputDevice = output; }
+
+__attribute__((visibility("default"))) __attribute__((used))
+void set_input_gain(float gain) {
+    g_microphoneProcessor.setInputGain(gain);
+}
+
+__attribute__((visibility("default"))) __attribute__((used))
+void set_mic_sensitivity(float sensitivity) {
+    g_microphoneProcessor.setMicSensitivity(sensitivity);
+}
+
+__attribute__((visibility("default"))) __attribute__((used))
+void set_noise_suppression_enabled(bool enabled) {
+    g_microphoneProcessor.setNoiseSuppressionEnabled(enabled);
+}
+
+__attribute__((visibility("default"))) __attribute__((used))
+void set_noise_suppression_strength(float strength) {
+    g_microphoneProcessor.setNoiseSuppressionStrength(strength);
+}
+
+__attribute__((visibility("default"))) __attribute__((used))
+void set_noise_gate_enabled(bool enabled) {
+    g_microphoneProcessor.setNoiseGateEnabled(enabled);
+}
+
+__attribute__((visibility("default"))) __attribute__((used))
+void set_noise_gate_threshold(float threshold) {
+    g_microphoneProcessor.setNoiseGateThreshold(threshold);
+}
+
+__attribute__((visibility("default"))) __attribute__((used))
+void set_compressor_enabled(bool enabled) {
+    g_microphoneProcessor.setCompressorEnabled(enabled);
+}
+
+__attribute__((visibility("default"))) __attribute__((used))
+void set_compressor_strength(float strength) {
+    g_microphoneProcessor.setCompressorStrength(strength);
+}
+
+__attribute__((visibility("default"))) __attribute__((used))
+void set_limiter_enabled(bool enabled) {
+    g_microphoneProcessor.setLimiterEnabled(enabled);
+}
+
 
 __attribute__((visibility("default"))) __attribute__((used))
 int start_audio_engine() {
     if (g_is_running.load()) return 0;
 
+    g_microphoneProcessor.initialize();
+
     g_write_idx.store(0);
     g_read_idx.store(0);
 
     AudioStreamBuilder inBuilder;
+    inBuilder.setDeviceId(g_inputDevice);
     inBuilder.setDirection(Direction::Input)
              ->setPerformanceMode(PerformanceMode::LowLatency)
              ->setSharingMode(SharingMode::Shared)
@@ -530,6 +585,7 @@ int start_audio_engine() {
     }
 
     AudioStreamBuilder outBuilder;
+    outBuilder.setDeviceId(g_outputDevice);
     outBuilder.setDirection(Direction::Output)
               ->setUsage(Usage::Media)
               ->setContentType(ContentType::Music)

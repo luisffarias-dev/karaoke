@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
@@ -38,7 +38,8 @@ class KaraokeStageScreen extends StatefulWidget {
     required double drive,
     required double reverb,
     required int grain,
-  }) onMixerChanged;
+  })
+  onMixerChanged;
   final VoidCallback onNextQueue;
   final VoidCallback onBackToMenu;
 
@@ -287,12 +288,14 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                 n.time <= line.end + 0.15,
           );
           if (!hasNote) {
-            filtered.add(MelodyNote(
-              time: line.start,
-              duration: (line.end - line.start).clamp(0.25, 4.0),
-              midi: contour[step++ % contour.length],
-              note: 'C4',
-            ));
+            filtered.add(
+              MelodyNote(
+                time: line.start,
+                duration: (line.end - line.start).clamp(0.25, 4.0),
+                midi: contour[step++ % contour.length],
+                note: 'C4',
+              ),
+            );
           }
         }
       } else {
@@ -304,12 +307,14 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                 n.time <= w.end + 0.10,
           );
           if (!hasNote) {
-            filtered.add(MelodyNote(
-              time: w.start,
-              duration: (w.end - w.start).clamp(0.18, 2.5),
-              midi: contour[step++ % contour.length],
-              note: 'C4',
-            ));
+            filtered.add(
+              MelodyNote(
+                time: w.start,
+                duration: (w.end - w.start).clamp(0.18, 2.5),
+                midi: contour[step++ % contour.length],
+                note: 'C4',
+              ),
+            );
           }
         }
       }
@@ -321,8 +326,10 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
 
   Future<void> _loadAndAutoStart() async {
     try {
-      final bundle = await widget.repository
-          .loadSongData(widget.songMeta.slug, widget.serverUrl);
+      final bundle = await widget.repository.loadSongData(
+        widget.songMeta.slug,
+        widget.serverUrl,
+      );
       final lyricsDecoded = jsonDecode(bundle.lyricsRaw);
       final List<dynamic> linesJson = lyricsDecoded is Map<String, dynamic>
           ? (lyricsDecoded['lines'] as List<dynamic>)
@@ -335,8 +342,10 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
       if (bundle.isAsset) {
         await _player.setAsset(bundle.audioUri);
       } else if (bundle.audioBytes != null) {
-        final dataUri =
-            Uri.dataFromBytes(bundle.audioBytes!, mimeType: 'audio/ogg');
+        final dataUri = Uri.dataFromBytes(
+          bundle.audioBytes!,
+          mimeType: 'audio/ogg',
+        );
         await _player.setAudioSource(AudioSource.uri(dataUri));
       } else {
         await _player.setFilePath(bundle.audioUri);
@@ -365,7 +374,9 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
         SnackBar(
           duration: const Duration(seconds: 4),
           backgroundColor: const Color(0xFFBE123C),
-          content: Text('Não foi possível abrir "${widget.songMeta.title}": $e'),
+          content: Text(
+            'Não foi possível abrir "${widget.songMeta.title}": $e',
+          ),
         ),
       );
       widget.onBackToMenu();
@@ -466,7 +477,7 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
         precisionLabel: 'Incrível!',
         badgeTitle: 'Você arrasou!',
         badgeMessage: 'Até o microfone ficou impressionado!',
-        assetPath: 'assets/images/feedback_high.png',
+        assetPath: 'assets/images/feedback_high.webp',
         accentColor: Color(0xFF38BDF8),
         fallbackIcon: Icons.star_rounded,
       );
@@ -477,7 +488,7 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
         precisionLabel: 'Muito bom!',
         badgeTitle: 'Mandou muito bem!',
         badgeMessage: 'Mais um ensaio e você gabarita essa faixa!',
-        assetPath: 'assets/images/feedback_mid.png',
+        assetPath: 'assets/images/feedback_mid.webp',
         accentColor: Color(0xFFA855F7),
         fallbackIcon: Icons.music_note_rounded,
       );
@@ -488,7 +499,7 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
         precisionLabel: 'Na trave!',
         badgeTitle: 'Valeu a energia!',
         badgeMessage: 'Que tal uma revanche para subir esse placar?',
-        assetPath: 'assets/images/feedback_low.png',
+        assetPath: 'assets/images/feedback_low.webp',
         accentColor: Color(0xFFEC4899),
         fallbackIcon: Icons.mic_rounded,
       );
@@ -619,20 +630,23 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                           ),
                           borderRadius: BorderRadius.circular(28),
                           border: Border.all(
-                            color:
-                                const Color(0xFFEC4899).withValues(alpha: 0.72),
+                            color: const Color(
+                              0xFFEC4899,
+                            ).withValues(alpha: 0.72),
                             width: 1.8,
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color: const Color(0xFFEC4899)
-                                  .withValues(alpha: 0.28),
+                              color: const Color(
+                                0xFFEC4899,
+                              ).withValues(alpha: 0.28),
                               blurRadius: 32,
                               offset: const Offset(-8, 4),
                             ),
                             BoxShadow(
-                              color: const Color(0xFF38BDF8)
-                                  .withValues(alpha: 0.25),
+                              color: const Color(
+                                0xFF38BDF8,
+                              ).withValues(alpha: 0.25),
                               blurRadius: 32,
                               offset: const Offset(8, 4),
                             ),
@@ -645,12 +659,12 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                               ShaderMask(
                                 shaderCallback: (bounds) =>
                                     const LinearGradient(
-                                  colors: [
-                                    Color(0xFFFF4DA6),
-                                    Color(0xFFEC4899),
-                                    Color(0xFFC084FC),
-                                  ],
-                                ).createShader(bounds),
+                                      colors: [
+                                        Color(0xFFFF4DA6),
+                                        Color(0xFFEC4899),
+                                        Color(0xFFC084FC),
+                                      ],
+                                    ).createShader(bounds),
                                 child: Text(
                                   tier.headline,
                                   textAlign: TextAlign.center,
@@ -674,8 +688,9 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                                       gradient: LinearGradient(
                                         colors: [
                                           Colors.transparent,
-                                          const Color(0xFFEC4899)
-                                              .withValues(alpha: 0.8),
+                                          const Color(
+                                            0xFFEC4899,
+                                          ).withValues(alpha: 0.8),
                                         ],
                                       ),
                                     ),
@@ -687,8 +702,9 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
-                                        color:
-                                            Colors.white.withValues(alpha: 0.9),
+                                        color: Colors.white.withValues(
+                                          alpha: 0.9,
+                                        ),
                                         fontSize: isCompact ? 13.5 : 16,
                                         fontWeight: FontWeight.w500,
                                       ),
@@ -701,8 +717,9 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                                     decoration: BoxDecoration(
                                       gradient: LinearGradient(
                                         colors: [
-                                          const Color(0xFF38BDF8)
-                                              .withValues(alpha: 0.8),
+                                          const Color(
+                                            0xFF38BDF8,
+                                          ).withValues(alpha: 0.8),
                                           Colors.transparent,
                                         ],
                                       ),
@@ -720,11 +737,11 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                                   );
                                   final precisionCard =
                                       _buildPrecisionMetricCard(
-                                    isCompact: isCompact,
-                                    accuracy: accuracy,
-                                    label: tier.precisionLabel,
-                                    accentColor: tier.accentColor,
-                                  );
+                                        isCompact: isCompact,
+                                        accuracy: accuracy,
+                                        label: tier.precisionLabel,
+                                        accentColor: tier.accentColor,
+                                      );
 
                                   if (stackCards) {
                                     return Column(
@@ -751,8 +768,9 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                                   vertical: isCompact ? 10 : 12,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFF0E0B29)
-                                      .withValues(alpha: 0.72),
+                                  color: const Color(
+                                    0xFF0E0B29,
+                                  ).withValues(alpha: 0.72),
                                   borderRadius: BorderRadius.circular(20),
                                   border: Border.all(
                                     color: Colors.white.withValues(alpha: 0.14),
@@ -779,8 +797,9 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                                             ),
                                             boxShadow: [
                                               BoxShadow(
-                                                color: const Color(0xFFFACC15)
-                                                    .withValues(alpha: 0.45),
+                                                color: const Color(
+                                                  0xFFFACC15,
+                                                ).withValues(alpha: 0.45),
                                                 blurRadius: 12,
                                               ),
                                             ],
@@ -797,8 +816,9 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                                     Container(
                                       width: 1.2,
                                       height: isCompact ? 80 : 120,
-                                      color:
-                                          Colors.white.withValues(alpha: 0.14),
+                                      color: Colors.white.withValues(
+                                        alpha: 0.14,
+                                      ),
                                     ),
                                     const SizedBox(width: 14),
                                     Expanded(
@@ -822,8 +842,9 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                                             maxLines: 2,
                                             overflow: TextOverflow.ellipsis,
                                             style: TextStyle(
-                                              color: Colors.white
-                                                  .withValues(alpha: 0.85),
+                                              color: Colors.white.withValues(
+                                                alpha: 0.85,
+                                              ),
                                               fontSize: isCompact ? 12.5 : 14,
                                               fontWeight: FontWeight.w500,
                                             ),
@@ -857,27 +878,33 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                                         style: OutlinedButton.styleFrom(
                                           foregroundColor: Colors.white,
                                           backgroundColor: dialogFocus == 1
-                                              ? const Color(0xFF38BDF8)
-                                                  .withValues(alpha: 0.22)
-                                              : const Color(0xFF0E0B29)
-                                                  .withValues(alpha: 0.65),
+                                              ? const Color(
+                                                  0xFF38BDF8,
+                                                ).withValues(alpha: 0.22)
+                                              : const Color(
+                                                  0xFF0E0B29,
+                                                ).withValues(alpha: 0.65),
                                           side: BorderSide(
                                             color: dialogFocus == 1
                                                 ? const Color(0xFF38BDF8)
-                                                : const Color(0xFFA855F7)
-                                                    .withValues(alpha: 0.65),
+                                                : const Color(
+                                                    0xFFA855F7,
+                                                  ).withValues(alpha: 0.65),
                                             width: dialogFocus == 1 ? 2.2 : 1.5,
                                           ),
                                           padding: EdgeInsets.symmetric(
-                                              vertical: isCompact ? 13 : 16),
+                                            vertical: isCompact ? 13 : 16,
+                                          ),
                                           shape: RoundedRectangleBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(30),
+                                            borderRadius: BorderRadius.circular(
+                                              30,
+                                            ),
                                           ),
                                         ),
                                         icon: const Icon(
-                                            Icons.menu_book_rounded,
-                                            size: 20),
+                                          Icons.menu_book_rounded,
+                                          size: 20,
+                                        ),
                                         label: Text(
                                           'Biblioteca',
                                           style: TextStyle(
@@ -899,17 +926,20 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                                               Color(0xFF38BDF8),
                                             ],
                                           ),
-                                          borderRadius:
-                                              BorderRadius.circular(30),
+                                          borderRadius: BorderRadius.circular(
+                                            30,
+                                          ),
                                           border: dialogFocus == 2
                                               ? Border.all(
                                                   color: Colors.white,
-                                                  width: 2.2)
+                                                  width: 2.2,
+                                                )
                                               : null,
                                           boxShadow: [
                                             BoxShadow(
-                                              color: const Color(0xFFEC4899)
-                                                  .withValues(alpha: 0.45),
+                                              color: const Color(
+                                                0xFFEC4899,
+                                              ).withValues(alpha: 0.45),
                                               blurRadius: 16,
                                               offset: const Offset(0, 4),
                                             ),
@@ -922,7 +952,8 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                                             shadowColor: Colors.transparent,
                                             foregroundColor: Colors.white,
                                             padding: EdgeInsets.symmetric(
-                                                vertical: isCompact ? 13 : 16),
+                                              vertical: isCompact ? 13 : 16,
+                                            ),
                                             shape: RoundedRectangleBorder(
                                               borderRadius:
                                                   BorderRadius.circular(30),
@@ -968,8 +999,9 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 color: dialogFocus == 0
-                                    ? const Color(0xFF38BDF8)
-                                        .withValues(alpha: 0.30)
+                                    ? const Color(
+                                        0xFF38BDF8,
+                                      ).withValues(alpha: 0.30)
                                     : Colors.white.withValues(alpha: 0.08),
                                 border: Border.all(
                                   color: dialogFocus == 0
@@ -978,8 +1010,11 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                                   width: dialogFocus == 0 ? 2.0 : 1.0,
                                 ),
                               ),
-                              child: const Icon(Icons.close_rounded,
-                                  color: Colors.white, size: 19),
+                              child: const Icon(
+                                Icons.close_rounded,
+                                color: Colors.white,
+                                size: 19,
+                              ),
                             ),
                           ),
                         ),
@@ -1010,8 +1045,9 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                                 ),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: const Color(0xFFEC4899)
-                                        .withValues(alpha: 0.55),
+                                    color: const Color(
+                                      0xFFEC4899,
+                                    ).withValues(alpha: 0.55),
                                     blurRadius: 20,
                                   ),
                                 ],
@@ -1064,10 +1100,7 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
     );
   }
 
-  Widget _buildScoreMetricCard({
-    required bool isCompact,
-    required int score,
-  }) {
+  Widget _buildScoreMetricCard({required bool isCompact, required int score}) {
     return Container(
       padding: EdgeInsets.symmetric(
         horizontal: isCompact ? 10 : 14,
@@ -1204,6 +1237,191 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
   }
 
   /// Painel flutuante no canto inferior direito para ajustar ao vivo sem tampar a letra
+  Future<void> _openAudioDevices() async {
+    if (kIsWeb) return;
+    try {
+      var devices = await _audioEngine.audioDevices();
+      if (!mounted) return;
+      var input = NativeAudioService.inputDevice;
+      var output = NativeAudioService.outputDevice;
+      var busy = false;
+      String? error;
+      final applied = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, update) {
+            List<DropdownMenuItem<int>> options(String kind) => [
+              const DropdownMenuItem(
+                value: -1,
+                child: Text('Padrão do sistema'),
+              ),
+              for (final d in devices.where((d) => d[kind] == true))
+                DropdownMenuItem(
+                  value: d['id'] as int,
+                  child: Text(
+                    d['name'].toString(),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+            ];
+            final inputs = options('input');
+            final outputs = options('output');
+            if (!inputs.any((d) => d.value == input)) input = -1;
+            if (!outputs.any((d) => d.value == output)) output = -1;
+            return PopScope(
+              canPop: !busy,
+              child: AlertDialog(
+                backgroundColor: const Color(0xFF141132),
+                title: const Text(
+                  'Dispositivos de áudio',
+                  style: TextStyle(color: Colors.white),
+                ),
+                content: SizedBox(
+                  width: 420,
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const Text(
+                          'Entrada — Microfone',
+                          style: TextStyle(color: Colors.white70),
+                        ),
+                        DropdownButton<int>(
+                          autofocus: true,
+                          isExpanded: true,
+                          dropdownColor: const Color(0xFF231147),
+                          style: const TextStyle(color: Colors.white),
+                          value: input,
+                          items: inputs,
+                          onChanged: busy
+                              ? null
+                              : (v) => update(() => input = v ?? -1),
+                        ),
+                        const SizedBox(height: 12),
+                        const Text(
+                          'Saída — Retorno vocal',
+                          style: TextStyle(color: Colors.white70),
+                        ),
+                        DropdownButton<int>(
+                          isExpanded: true,
+                          dropdownColor: const Color(0xFF231147),
+                          style: const TextStyle(color: Colors.white),
+                          value: output,
+                          items: outputs,
+                          onChanged: busy
+                              ? null
+                              : (v) => update(() => output = v ?? -1),
+                        ),
+                        const Text(
+                          'O instrumental utiliza a saída padrão do sistema.',
+                          style: TextStyle(color: Colors.white70),
+                        ),
+                        StreamBuilder<int>(
+                          stream: Stream.periodic(
+                            const Duration(milliseconds: 150),
+                            (i) => i,
+                          ),
+                          builder: (_, snapshot) => LinearProgressIndicator(
+                            value: (_audioEngine.getCurrentRms() * 5)
+                                .clamp(0.0, 1.0)
+                                .toDouble(),
+                          ),
+                        ),
+                        TextButton.icon(
+                          onPressed: busy
+                              ? null
+                              : () async {
+                                  try {
+                                    final next = await _audioEngine
+                                        .audioDevices();
+                                    if (ctx.mounted)
+                                      update(() => devices = next);
+                                  } catch (e) {
+                                    if (ctx.mounted)
+                                      update(() => error = e.toString());
+                                  }
+                                },
+                          icon: const Icon(Icons.refresh),
+                          label: const Text('Atualizar dispositivos'),
+                        ),
+                        if (error != null)
+                          Text(
+                            error!,
+                            style: const TextStyle(color: Colors.redAccent),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: busy ? null : () => Navigator.of(ctx).pop(),
+                    child: const Text('Fechar'),
+                  ),
+                  FilledButton(
+                    onPressed: busy
+                        ? null
+                        : () async {
+                            if (busy) return;
+                            update(() {
+                              busy = true;
+                              error = null;
+                            });
+                            try {
+                              final ok = await _audioEngine.selectDevices(
+                                input,
+                                output,
+                              );
+                              if (!mounted || !ctx.mounted) return;
+                              _syncNativeEngineParams();
+                              if (ok) {
+                                Navigator.of(ctx).pop(true);
+                              } else {
+                                update(() {
+                                  busy = false;
+                                  error =
+                                      'Falha ao abrir dispositivo. Seleção anterior restaurada.';
+                                });
+                              }
+                            } catch (e) {
+                              if (ctx.mounted) {
+                                update(() {
+                                  busy = false;
+                                  error = 'Erro ao aplicar dispositivos: $e';
+                                });
+                              }
+                            }
+                          },
+                    child: Text(busy ? 'Aplicando...' : 'Aplicar'),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      );
+      if (applied == true && mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            const SnackBar(
+              content: Text('Dispositivos de áudio atualizados!'),
+              backgroundColor: Color(0xFF15803D),
+              behavior: SnackBarBehavior.floating,
+              duration: Duration(seconds: 3),
+            ),
+          );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Erro ao listar dispositivos: $e')),
+      );
+    }
+  }
+
   void _openMixerModal() {
     int mixerCursor = 1;
     final mixerScrollCtrl = ScrollController();
@@ -1217,8 +1435,9 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
           'speed',
           'drive',
           'reverb',
-          'grain'
+          'grain',
         ],
+        if (!kIsWeb) 'devices',
         'music_vol',
         if (!kIsWeb) 'vocal_gain',
         'latency',
@@ -1243,8 +1462,10 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
       barrierColor: Colors.transparent, // Mantem a letra 100% nitida no palco
       transitionDuration: const Duration(milliseconds: 180),
       transitionBuilder: (ctx, anim, secondaryAnim, child) {
-        final curved =
-            CurvedAnimation(parent: anim, curve: Curves.easeOutCubic);
+        final curved = CurvedAnimation(
+          parent: anim,
+          curve: Curves.easeOutCubic,
+        );
         return FadeTransition(
           opacity: curved,
           child: SlideTransition(
@@ -1271,8 +1492,10 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
           void adjustActiveRow(int dir) {
             switch (activeRow) {
               case 'presets':
-                final nextMode =
-                    (_autotuneMode + dir).clamp(0, _modeLabels.length - 1);
+                final nextMode = (_autotuneMode + dir).clamp(
+                  0,
+                  _modeLabels.length - 1,
+                );
                 setModalState(() => _autotuneMode = nextMode);
                 setState(() => _autotuneMode = nextMode);
                 _syncNativeEngineParams();
@@ -1312,6 +1535,9 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                 setState(() => _customGrain = g);
                 _syncNativeEngineParams();
                 _notifyMixerChanged();
+                break;
+              case 'devices':
+                _openAudioDevices();
                 break;
               case 'music_vol':
                 final v = (_musicVolume + dir * 0.05).clamp(0.0, 1.0);
@@ -1378,16 +1604,20 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                       }
                       if (key == LogicalKeyboardKey.arrowDown) {
                         final currentRows = getMixerRows();
-                        final next =
-                            (safeCursor + 1).clamp(0, currentRows.length - 1);
+                        final next = (safeCursor + 1).clamp(
+                          0,
+                          currentRows.length - 1,
+                        );
                         setModalState(() => mixerCursor = next);
                         ensureMixerVisible(next, currentRows.length);
                         return KeyEventResult.handled;
                       }
                       if (key == LogicalKeyboardKey.arrowUp) {
                         final currentRows = getMixerRows();
-                        final prev =
-                            (safeCursor - 1).clamp(0, currentRows.length - 1);
+                        final prev = (safeCursor - 1).clamp(
+                          0,
+                          currentRows.length - 1,
+                        );
                         setModalState(() => mixerCursor = prev);
                         ensureMixerVisible(prev, currentRows.length);
                         return KeyEventResult.handled;
@@ -1406,6 +1636,8 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                           key == LogicalKeyboardKey.gameButtonA) {
                         if (activeRow == 'close') {
                           Navigator.of(ctx).pop();
+                        } else if (activeRow == 'devices') {
+                          _openAudioDevices();
                         } else if (activeRow == 'presets') {
                           final nextMode =
                               (_autotuneMode + 1) % _modeLabels.length;
@@ -1435,8 +1667,9 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                             offset: const Offset(0, 8),
                           ),
                           BoxShadow(
-                            color:
-                                const Color(0xFFEC4899).withValues(alpha: 0.22),
+                            color: const Color(
+                              0xFFEC4899,
+                            ).withValues(alpha: 0.22),
                             blurRadius: 18,
                           ),
                         ],
@@ -1450,8 +1683,11 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                           children: [
                             Row(
                               children: [
-                                const Icon(Icons.tune_rounded,
-                                    color: Color(0xFFEC4899), size: 19),
+                                const Icon(
+                                  Icons.tune_rounded,
+                                  color: Color(0xFFEC4899),
+                                  size: 19,
+                                ),
                                 const SizedBox(width: 8),
                                 const Expanded(
                                   child: Text(
@@ -1469,8 +1705,9 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
                                     color: activeRow == 'close'
-                                        ? const Color(0xFF38BDF8)
-                                            .withValues(alpha: 0.25)
+                                        ? const Color(
+                                            0xFF38BDF8,
+                                          ).withValues(alpha: 0.25)
                                         : Colors.white.withValues(alpha: 0.08),
                                     border: Border.all(
                                       color: activeRow == 'close'
@@ -1481,8 +1718,11 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                                   ),
                                   child: IconButton(
                                     padding: EdgeInsets.zero,
-                                    icon: const Icon(Icons.close_rounded,
-                                        color: Colors.white, size: 18),
+                                    icon: const Icon(
+                                      Icons.close_rounded,
+                                      color: Colors.white,
+                                      size: 18,
+                                    ),
                                     onPressed: () => Navigator.of(ctx).pop(),
                                   ),
                                 ),
@@ -1497,45 +1737,51 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                                   const Text(
                                     'Preset (Setas Esq/Dir)',
                                     style: TextStyle(
-                                        color: Colors.white70, fontSize: 11.5),
+                                      color: Colors.white70,
+                                      fontSize: 11.5,
+                                    ),
                                   ),
                                   const SizedBox(height: 6),
                                   Wrap(
                                     spacing: 6,
                                     runSpacing: 6,
-                                    children: List.generate(_modeLabels.length,
-                                        (idx) {
-                                      final selected = _autotuneMode == idx;
-                                      return ChoiceChip(
-                                        materialTapTargetSize:
-                                            MaterialTapTargetSize.shrinkWrap,
-                                        visualDensity: VisualDensity.compact,
-                                        label: Text(
-                                          _modeLabels[idx],
-                                          style:
-                                              const TextStyle(fontSize: 11.5),
-                                        ),
-                                        selected: selected,
-                                        selectedColor:
-                                            const Color(0xFFEC4899),
-                                        backgroundColor: Colors.white10,
-                                        labelStyle: TextStyle(
-                                          color: Colors.white,
-                                          fontWeight: selected
-                                              ? FontWeight.w800
-                                              : FontWeight.w500,
-                                        ),
-                                        onSelected: (_) {
-                                          setModalState(() {
-                                            mixerCursor = 1;
-                                            _autotuneMode = idx;
-                                          });
-                                          setState(() => _autotuneMode = idx);
-                                          _syncNativeEngineParams();
-                                          _notifyMixerChanged();
-                                        },
-                                      );
-                                    }),
+                                    children: List.generate(
+                                      _modeLabels.length,
+                                      (idx) {
+                                        final selected = _autotuneMode == idx;
+                                        return ChoiceChip(
+                                          materialTapTargetSize:
+                                              MaterialTapTargetSize.shrinkWrap,
+                                          visualDensity: VisualDensity.compact,
+                                          label: Text(
+                                            _modeLabels[idx],
+                                            style: const TextStyle(
+                                              fontSize: 11.5,
+                                            ),
+                                          ),
+                                          selected: selected,
+                                          selectedColor: const Color(
+                                            0xFFEC4899,
+                                          ),
+                                          backgroundColor: Colors.white10,
+                                          labelStyle: TextStyle(
+                                            color: Colors.white,
+                                            fontWeight: selected
+                                                ? FontWeight.w800
+                                                : FontWeight.w500,
+                                          ),
+                                          onSelected: (_) {
+                                            setModalState(() {
+                                              mixerCursor = 1;
+                                              _autotuneMode = idx;
+                                            });
+                                            setState(() => _autotuneMode = idx);
+                                            _syncNativeEngineParams();
+                                            _notifyMixerChanged();
+                                          },
+                                        );
+                                      },
+                                    ),
                                   ),
                                 ],
                               ),
@@ -1548,17 +1794,20 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                                   color: Colors.white.withValues(alpha: 0.04),
                                   borderRadius: BorderRadius.circular(12),
                                   border: Border.all(
-                                    color: const Color(0xFFEC4899)
-                                        .withValues(alpha: 0.45),
+                                    color: const Color(
+                                      0xFFEC4899,
+                                    ).withValues(alpha: 0.45),
                                   ),
                                 ),
                                 child: SliderTheme(
                                   data: SliderTheme.of(ctx).copyWith(
                                     trackHeight: 3.0,
                                     thumbShape: const RoundSliderThumbShape(
-                                        enabledThumbRadius: 7),
+                                      enabledThumbRadius: 7,
+                                    ),
                                     overlayShape: const RoundSliderOverlayShape(
-                                        overlayRadius: 12),
+                                      overlayRadius: 12,
+                                    ),
                                   ),
                                   child: Column(
                                     crossAxisAlignment:
@@ -1582,20 +1831,24 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                                             Text(
                                               'Força da Afinação: ${(_customStrength * 100).round()}%',
                                               style: const TextStyle(
-                                                  color: Colors.white70,
-                                                  fontSize: 11.5),
+                                                color: Colors.white70,
+                                                fontSize: 11.5,
+                                              ),
                                             ),
                                             Slider(
                                               value: _customStrength,
                                               min: 0.0,
                                               max: 1.0,
-                                              activeColor:
-                                                  const Color(0xFFEC4899),
+                                              activeColor: const Color(
+                                                0xFFEC4899,
+                                              ),
                                               onChanged: (v) {
                                                 setModalState(
-                                                    () => _customStrength = v);
+                                                  () => _customStrength = v,
+                                                );
                                                 setState(
-                                                    () => _customStrength = v);
+                                                  () => _customStrength = v,
+                                                );
                                                 _syncNativeEngineParams();
                                                 _notifyMixerChanged();
                                               },
@@ -1612,20 +1865,24 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                                             Text(
                                               'Velocidade do Tune (Snap): ${(_customSpeed * 100).round()}%',
                                               style: const TextStyle(
-                                                  color: Colors.white70,
-                                                  fontSize: 11.5),
+                                                color: Colors.white70,
+                                                fontSize: 11.5,
+                                              ),
                                             ),
                                             Slider(
                                               value: _customSpeed,
                                               min: 0.05,
                                               max: 0.95,
-                                              activeColor:
-                                                  const Color(0xFFA855F7),
+                                              activeColor: const Color(
+                                                0xFFA855F7,
+                                              ),
                                               onChanged: (v) {
                                                 setModalState(
-                                                    () => _customSpeed = v);
+                                                  () => _customSpeed = v,
+                                                );
                                                 setState(
-                                                    () => _customSpeed = v);
+                                                  () => _customSpeed = v,
+                                                );
                                                 _syncNativeEngineParams();
                                                 _notifyMixerChanged();
                                               },
@@ -1642,20 +1899,24 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                                             Text(
                                               'Distorção / Brilho: ${(_customDrive * 100).round()}%',
                                               style: const TextStyle(
-                                                  color: Colors.white70,
-                                                  fontSize: 11.5),
+                                                color: Colors.white70,
+                                                fontSize: 11.5,
+                                              ),
                                             ),
                                             Slider(
                                               value: _customDrive,
                                               min: 0.0,
                                               max: 1.0,
-                                              activeColor:
-                                                  const Color(0xFFF59E0B),
+                                              activeColor: const Color(
+                                                0xFFF59E0B,
+                                              ),
                                               onChanged: (v) {
                                                 setModalState(
-                                                    () => _customDrive = v);
+                                                  () => _customDrive = v,
+                                                );
                                                 setState(
-                                                    () => _customDrive = v);
+                                                  () => _customDrive = v,
+                                                );
                                                 _syncNativeEngineParams();
                                                 _notifyMixerChanged();
                                               },
@@ -1672,20 +1933,24 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                                             Text(
                                               'Reverb / Ambiência: ${((_customReverb / 0.60) * 100).round()}%',
                                               style: const TextStyle(
-                                                  color: Colors.white70,
-                                                  fontSize: 11.5),
+                                                color: Colors.white70,
+                                                fontSize: 11.5,
+                                              ),
                                             ),
                                             Slider(
                                               value: _customReverb,
                                               min: 0.0,
                                               max: 0.60,
-                                              activeColor:
-                                                  const Color(0xFF38BDF8),
+                                              activeColor: const Color(
+                                                0xFF38BDF8,
+                                              ),
                                               onChanged: (v) {
                                                 setModalState(
-                                                    () => _customReverb = v);
+                                                  () => _customReverb = v,
+                                                );
                                                 setState(
-                                                    () => _customReverb = v);
+                                                  () => _customReverb = v,
+                                                );
                                                 _syncNativeEngineParams();
                                                 _notifyMixerChanged();
                                               },
@@ -1702,21 +1967,25 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                                             Text(
                                               'Formante / Grão: $_customGrain samples',
                                               style: const TextStyle(
-                                                  color: Colors.white70,
-                                                  fontSize: 11.5),
+                                                color: Colors.white70,
+                                                fontSize: 11.5,
+                                              ),
                                             ),
                                             Slider(
                                               value: _customGrain.toDouble(),
                                               min: 640,
                                               max: 2048,
-                                              activeColor:
-                                                  const Color(0xFF10B981),
+                                              activeColor: const Color(
+                                                0xFF10B981,
+                                              ),
                                               onChanged: (v) {
                                                 final g = v.round();
                                                 setModalState(
-                                                    () => _customGrain = g);
+                                                  () => _customGrain = g,
+                                                );
                                                 setState(
-                                                    () => _customGrain = g);
+                                                  () => _customGrain = g,
+                                                );
                                                 _syncNativeEngineParams();
                                                 _notifyMixerChanged();
                                               },
@@ -1729,14 +1998,25 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                                 ),
                               ),
                             ],
+                            if (!kIsWeb)
+                              focusWrap(
+                                'devices',
+                                OutlinedButton.icon(
+                                  onPressed: _openAudioDevices,
+                                  icon: const Icon(Icons.headset_mic),
+                                  label: const Text('Dispositivos de áudio'),
+                                ),
+                              ),
                             const SizedBox(height: 6),
                             SliderTheme(
                               data: SliderTheme.of(ctx).copyWith(
                                 trackHeight: 3.0,
                                 thumbShape: const RoundSliderThumbShape(
-                                    enabledThumbRadius: 7),
+                                  enabledThumbRadius: 7,
+                                ),
                                 overlayShape: const RoundSliderOverlayShape(
-                                    overlayRadius: 12),
+                                  overlayRadius: 12,
+                                ),
                               ),
                               child: Column(
                                 children: [
@@ -1749,18 +2029,19 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                                         Text(
                                           'Volume Instrumental: ${(_musicVolume * 100).round()}%',
                                           style: const TextStyle(
-                                              color: Colors.white70,
-                                              fontSize: 12),
+                                            color: Colors.white70,
+                                            fontSize: 12,
+                                          ),
                                         ),
                                         Slider(
                                           value: _musicVolume,
                                           min: 0.0,
                                           max: 1.0,
-                                          activeColor:
-                                              const Color(0xFFEC4899),
+                                          activeColor: const Color(0xFFEC4899),
                                           onChanged: (v) {
                                             setModalState(
-                                                () => _musicVolume = v);
+                                              () => _musicVolume = v,
+                                            );
                                             setState(() => _musicVolume = v);
                                             _player.setVolume(v);
                                             _notifyMixerChanged();
@@ -1779,18 +2060,21 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                                           Text(
                                             'Volume Retorno Vocal: ${(_vocalGain * 100).round()}%',
                                             style: const TextStyle(
-                                                color: Colors.white70,
-                                                fontSize: 12),
+                                              color: Colors.white70,
+                                              fontSize: 12,
+                                            ),
                                           ),
                                           Slider(
                                             value: _vocalGain,
                                             min: 0.0,
                                             max: 2.5,
-                                            activeColor:
-                                                const Color(0xFFA855F7),
+                                            activeColor: const Color(
+                                              0xFFA855F7,
+                                            ),
                                             onChanged: (v) {
                                               setModalState(
-                                                  () => _vocalGain = v);
+                                                () => _vocalGain = v,
+                                              );
                                               setState(() => _vocalGain = v);
                                               _syncNativeEngineParams();
                                               _notifyMixerChanged();
@@ -1808,21 +2092,23 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                                         Text(
                                           'Latência HDMI/TV: ${_latencyOffsetMs.round()} ms',
                                           style: const TextStyle(
-                                              color: Colors.white70,
-                                              fontSize: 12),
+                                            color: Colors.white70,
+                                            fontSize: 12,
+                                          ),
                                         ),
                                         Slider(
                                           value: _latencyOffsetMs,
                                           min: -300.0,
                                           max: 300.0,
                                           divisions: 60,
-                                          activeColor:
-                                              const Color(0xFF38BDF8),
+                                          activeColor: const Color(0xFF38BDF8),
                                           onChanged: (v) {
                                             setModalState(
-                                                () => _latencyOffsetMs = v);
+                                              () => _latencyOffsetMs = v,
+                                            );
                                             setState(
-                                                () => _latencyOffsetMs = v);
+                                              () => _latencyOffsetMs = v,
+                                            );
                                             _notifyMixerChanged();
                                           },
                                         ),
@@ -1885,8 +2171,11 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
               colors: [Color(0xFF9333EA), Color(0xFFEC4899)],
             ),
           ),
-          child: Icon(Icons.music_note_rounded,
-              color: Colors.white, size: size * 0.52),
+          child: Icon(
+            Icons.music_note_rounded,
+            color: Colors.white,
+            size: size * 0.52,
+          ),
         ),
       );
     }
@@ -1988,7 +2277,8 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                             _buildSongCoverArt(size: 88, radius: 18),
                             const SizedBox(height: 16),
                             const CircularProgressIndicator(
-                                color: Color(0xFFEC4899)),
+                              color: Color(0xFFEC4899),
+                            ),
                             const SizedBox(height: 14),
                             Text(
                               'Carregando "${widget.songMeta.title}"...',
@@ -2008,10 +2298,14 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: Colors.white,
                                 side: const BorderSide(
-                                    color: Color(0xFF38BDF8), width: 1.4),
+                                  color: Color(0xFF38BDF8),
+                                  width: 1.4,
+                                ),
                               ),
-                              icon: const Icon(Icons.arrow_back_rounded,
-                                  size: 18),
+                              icon: const Icon(
+                                Icons.arrow_back_rounded,
+                                size: 18,
+                              ),
                               label: const Text('Cancelar'),
                             ),
                           ],
@@ -2023,8 +2317,9 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                   final pitchHeight = isPhonePortrait
                       ? 92.0
                       : (isShortHeight ? 98.0 : (isLargeStage ? 136.0 : 114.0));
-                  final horizMargin =
-                      isPhonePortrait ? 10.0 : (isLargeStage ? 22.0 : 16.0);
+                  final horizMargin = isPhonePortrait
+                      ? 10.0
+                      : (isLargeStage ? 22.0 : 16.0);
                   final eqHeight = isShortHeight ? 42.0 : 62.0;
 
                   return StreamBuilder<Duration>(
@@ -2044,24 +2339,28 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                           SizedBox(height: isShortHeight ? 6 : 10),
                           Container(
                             height: pitchHeight,
-                            margin:
-                                EdgeInsets.symmetric(horizontal: horizMargin),
+                            margin: EdgeInsets.symmetric(
+                              horizontal: horizMargin,
+                            ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF0C0922)
-                                  .withValues(alpha: 0.55),
+                              color: const Color(
+                                0xFF0C0922,
+                              ).withValues(alpha: 0.55),
                               borderRadius: BorderRadius.circular(18),
                               border: Border.all(
                                 color: _isPitchMatch
                                     ? const Color(0xFFEC4899)
-                                    : const Color(0xFFA855F7)
-                                        .withValues(alpha: 0.28),
+                                    : const Color(
+                                        0xFFA855F7,
+                                      ).withValues(alpha: 0.28),
                                 width: _isPitchMatch ? 2.0 : 1.2,
                               ),
                               boxShadow: _isPitchMatch
                                   ? [
                                       BoxShadow(
-                                        color: const Color(0xFFEC4899)
-                                            .withValues(alpha: 0.32),
+                                        color: const Color(
+                                          0xFFEC4899,
+                                        ).withValues(alpha: 0.32),
                                         blurRadius: 18,
                                       ),
                                     ]
@@ -2083,9 +2382,10 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                           const Spacer(),
                           Padding(
                             padding: EdgeInsets.symmetric(
-                                horizontal: isPhonePortrait
-                                    ? 14
-                                    : (isLargeStage ? 40 : 24)),
+                              horizontal: isPhonePortrait
+                                  ? 14
+                                  : (isLargeStage ? 40 : 24),
+                            ),
                             child: lineIdx >= 0 && lineIdx < _lyrics.length
                                 ? Column(
                                     mainAxisSize: MainAxisSize.min,
@@ -2187,15 +2487,16 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                   color: dpadFocused
                       ? const Color(0xFF38BDF8)
                       : (active
-                          ? Colors.white.withValues(alpha: 0.85)
-                          : Colors.white.withValues(alpha: 0.22)),
+                            ? Colors.white.withValues(alpha: 0.85)
+                            : Colors.white.withValues(alpha: 0.22)),
                   width: dpadFocused ? 2.0 : (active ? 1.4 : 1.0),
                 ),
                 boxShadow: active
                     ? [
                         BoxShadow(
-                          color:
-                              const Color(0xFFEC4899).withValues(alpha: 0.42),
+                          color: const Color(
+                            0xFFEC4899,
+                          ).withValues(alpha: 0.42),
                           blurRadius: 10,
                         ),
                       ]
@@ -2244,8 +2545,8 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
             color: dpadFocused
                 ? const Color(0xFF38BDF8)
                 : (_monitorEnabled
-                    ? const Color(0xFFEC4899)
-                    : Colors.white.withValues(alpha: 0.22)),
+                      ? const Color(0xFFEC4899)
+                      : Colors.white.withValues(alpha: 0.22)),
             width: dpadFocused ? 2.0 : 1.2,
           ),
         ),
@@ -2298,8 +2599,11 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.stars_rounded,
-              color: Colors.white, size: compact ? 14 : 17),
+          Icon(
+            Icons.stars_rounded,
+            color: Colors.white,
+            size: compact ? 14 : 17,
+          ),
           const SizedBox(width: 5),
           Text(
             '$_score pts',
@@ -2500,8 +2804,11 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.arrow_back_rounded,
-                      color: Colors.white, size: isLargeStage ? 20 : 18),
+                  Icon(
+                    Icons.arrow_back_rounded,
+                    color: Colors.white,
+                    size: isLargeStage ? 20 : 18,
+                  ),
                   if (isLargeStage) ...[
                     const SizedBox(width: 8),
                     Text(
@@ -2675,14 +2982,14 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
           color: highlight
               ? null
               : (dpadFocused
-                  ? const Color(0xFF38BDF8).withValues(alpha: 0.28)
-                  : Colors.white.withValues(alpha: 0.10)),
+                    ? const Color(0xFF38BDF8).withValues(alpha: 0.28)
+                    : Colors.white.withValues(alpha: 0.10)),
           border: Border.all(
             color: dpadFocused
                 ? const Color(0xFF38BDF8)
                 : (highlight
-                    ? Colors.white.withValues(alpha: 0.7)
-                    : Colors.white.withValues(alpha: 0.28)),
+                      ? Colors.white.withValues(alpha: 0.7)
+                      : Colors.white.withValues(alpha: 0.28)),
             width: dpadFocused ? 2.2 : 1.2,
           ),
           boxShadow: highlight
@@ -2736,9 +3043,7 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
           fontSize: lyricFontSize,
           fontWeight: FontWeight.w800,
           color: const Color(0xFFEC4899),
-          shadows: const [
-            Shadow(color: Color(0xFFEC4899), blurRadius: 16),
-          ],
+          shadows: const [Shadow(color: Color(0xFFEC4899), blurRadius: 16)],
         ),
       );
     }
@@ -2879,8 +3184,10 @@ class PitchTrackPainter extends CustomPainter {
           ((note.time - (currentTime - pastWindow)) / totalWindow) * size.width;
       final rawWidth = (note.duration / totalWindow) * size.width;
       final startX = rawStartX.clamp(0.0, size.width);
-      final endX =
-          (rawStartX + rawWidth.clamp(10.0, size.width)).clamp(0.0, size.width);
+      final endX = (rawStartX + rawWidth.clamp(10.0, size.width)).clamp(
+        0.0,
+        size.width,
+      );
       final drawWidth = (endX - startX).clamp(6.0, size.width);
       final y = midiToY(note.midi.toDouble());
 
@@ -2907,16 +3214,21 @@ class PitchTrackPainter extends CustomPainter {
       ..color = const Color(0xFFEC4899)
       ..strokeWidth = 2.2;
     canvas.drawLine(
-        Offset(playheadX, 0), Offset(playheadX, size.height), playheadGlow);
+      Offset(playheadX, 0),
+      Offset(playheadX, size.height),
+      playheadGlow,
+    );
     canvas.drawLine(
-        Offset(playheadX, 0), Offset(playheadX, size.height), playheadPaint);
+      Offset(playheadX, 0),
+      Offset(playheadX, size.height),
+      playheadPaint,
+    );
 
     if (userMidi > 0) {
       final userY = midiToY(userMidi);
       final glowPaint = Paint()
-        ..color =
-            (isMatch ? const Color(0xFFEC4899) : const Color(0xFF38BDF8))
-                .withValues(alpha: 0.45)
+        ..color = (isMatch ? const Color(0xFFEC4899) : const Color(0xFF38BDF8))
+            .withValues(alpha: 0.45)
         ..style = PaintingStyle.fill;
       final dotPaint = Paint()
         ..color = isMatch ? const Color(0xFFEC4899) : const Color(0xFF38BDF8)
@@ -2953,8 +3265,10 @@ class _EqualizerPainter extends CustomPainter {
       final centerDist = (i - 23.5).abs() / 24.0;
       final envelope = 1.0 - (centerDist * 0.55);
       final wave = playing ? math.sin(phase + (i * 0.38)).abs() : 0.12;
-      final barHeight =
-          (8.0 + wave * (size.height - 10.0) * envelope).clamp(6.0, size.height);
+      final barHeight = (8.0 + wave * (size.height - 10.0) * envelope).clamp(
+        6.0,
+        size.height,
+      );
       final segments = (barHeight / 6.0).ceil();
 
       for (int s = 0; s < segments; s++) {
@@ -2963,8 +3277,7 @@ class _EqualizerPainter extends CustomPainter {
           const Color(0xFF6D28D9),
           const Color(0xFFEC4899),
           ratio,
-        )!
-            .withValues(alpha: playing ? 0.85 : 0.35);
+        )!.withValues(alpha: playing ? 0.85 : 0.35);
 
         final y = size.height - ((s + 1) * 6.0) + 2.0;
         if (y < 0) break;

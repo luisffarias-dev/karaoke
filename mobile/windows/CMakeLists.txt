@@ -4,7 +4,7 @@ project(mobile LANGUAGES CXX)
 
 # The name of the executable created for the application. Change this to change
 # the on-disk name of your application.
-set(BINARY_NAME "mobile")
+set(BINARY_NAME "KaraoGo")
 
 # Explicitly opt in to modern CMake behaviors to avoid warnings with recent
 # versions of CMake.
@@ -69,6 +69,16 @@ set_target_properties(karaoke_audio_engine PROPERTIES
 )
 target_compile_features(karaoke_audio_engine PUBLIC cxx_std_17)
 target_link_libraries(karaoke_audio_engine PRIVATE winmm)
+
+include("${CMAKE_CURRENT_SOURCE_DIR}/../rnnoise.cmake")
+
+target_include_directories(karaoke_audio_engine PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/.."
+)
+
+target_link_libraries(karaoke_audio_engine PRIVATE
+    karaogo_rnnoise
+)
 
 # === Installation ===
 # Support files are copied into place next to the executable, so that it can

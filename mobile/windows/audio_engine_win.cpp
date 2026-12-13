@@ -7,6 +7,9 @@
 #include <atomic>
 #include <algorithm>
 #include <cstring>
+#include "microphone_processor.h"
+
+static MicrophoneProcessor g_microphoneProcessor;
 
 #pragma comment(lib, "winmm.lib")
 
@@ -117,10 +120,10 @@ static void processInputBlock(const short *pcm, int numFrames) {
     int wIdx = g_write_idx.load(std::memory_order_relaxed);
 
     for (int i = 0; i < numFrames; ++i) {
-        float sample = static_cast<float>(pcm[i]) / 32768.0f;
+        float sample = g_microphoneProcessor.applyInputGain(static_cast<float>(pcm[i]) / 32768.0f);
         sumSq += sample * sample;
 
-        g_audio_ring[wIdx] = sample;
+        g_audio_ring[wIdx] = g_microphoneProcessor.processInput(sample);
         wIdx = (wIdx + 1) % kAudioRingSize;
 
         g_analysisBuffer[g_analysisPos] = sample;
@@ -131,7 +134,7 @@ static void processInputBlock(const short *pcm, int numFrames) {
     float rms = std::sqrt(sumSq / std::max(1, numFrames));
     g_current_rms.store(rms, std::memory_order_relaxed);
 
-    if (rms < 0.010f) {
+    if (rms < g_microphoneProcessor.getDetectionThreshold()) {
         g_current_midi.store(-1.0f, std::memory_order_relaxed);
         float cur = g_pitch_ratio.load(std::memory_order_relaxed);
         g_pitch_ratio.store(cur * 0.85f + 0.15f, std::memory_order_relaxed);
@@ -283,8 +286,8 @@ static void renderOutputBlock(short *pcmOut, int numFrames) {
         g_dPos2 = (g_dPos2 + 1) % kDelay2;
 
         float wet = (g_lpState1 + g_lpState2) * 0.5f;
-        float finalSample = (pitched * (1.0f - revMix) + wet * revMix) * g_vocal_gain.load(std::memory_order_relaxed);
-        finalSample = std::clamp(finalSample, -0.95f, 0.95f);
+        float finalSample = g_microphoneProcessor.processCompressor(pitched * (1.0f - revMix) + wet * revMix) * g_vocal_gain.load(std::memory_order_relaxed);
+        finalSample = g_microphoneProcessor.processLimiter(finalSample);
         pcmOut[i] = static_cast<short>(finalSample * 32767.0f);
     }
 
@@ -315,10 +318,30 @@ static void CALLBACK waveOutProc(HWAVEOUT hwo, UINT uMsg, DWORD_PTR, DWORD_PTR d
     }
 }
 
+static int g_inputDevice = -1, g_outputDevice = -1;
 extern "C" {
+__declspec(dllexport) void set_audio_devices(int input, int output) { g_inputDevice = input; g_outputDevice = output; }
+__declspec(dllexport) int audio_device_count(int input) { return input ? waveInGetNumDevs() : waveOutGetNumDevs(); }
+__declspec(dllexport) const char* audio_device_name(int input, int id) {
+    static char name[256];
+    name[0] = 0;
+    if (input) {
+        WAVEINCAPSW caps{};
+        if (waveInGetDevCapsW(id, &caps, sizeof(caps)) == MMSYSERR_NOERROR)
+            WideCharToMultiByte(CP_UTF8, 0, caps.szPname, -1, name, sizeof(name), nullptr, nullptr);
+    } else {
+        WAVEOUTCAPSW caps{};
+        if (waveOutGetDevCapsW(id, &caps, sizeof(caps)) == MMSYSERR_NOERROR)
+            WideCharToMultiByte(CP_UTF8, 0, caps.szPname, -1, name, sizeof(name), nullptr, nullptr);
+    }
+    return name;
+}
+
 
 __declspec(dllexport) int start_audio_engine() {
     if (g_is_running.load()) return 0;
+
+    g_microphoneProcessor.initialize();
 
     g_write_idx.store(0);
     g_read_idx.store(0);
@@ -335,11 +358,11 @@ __declspec(dllexport) int start_audio_engine() {
     wfx.nBlockAlign = (wfx.nChannels * wfx.wBitsPerSample) / 8;
     wfx.nAvgBytesPerSec = wfx.nSamplesPerSec * wfx.nBlockAlign;
 
-    if (waveInOpen(&g_hWaveIn, WAVE_MAPPER, &wfx, reinterpret_cast<DWORD_PTR>(waveInProc), 0, CALLBACK_FUNCTION) != MMSYSERR_NOERROR) {
+    if (waveInOpen(&g_hWaveIn, g_inputDevice < 0 ? WAVE_MAPPER : static_cast<UINT>(g_inputDevice), &wfx, reinterpret_cast<DWORD_PTR>(waveInProc), 0, CALLBACK_FUNCTION) != MMSYSERR_NOERROR) {
         return -1;
     }
 
-    if (waveOutOpen(&g_hWaveOut, WAVE_MAPPER, &wfx, reinterpret_cast<DWORD_PTR>(waveOutProc), 0, CALLBACK_FUNCTION) != MMSYSERR_NOERROR) {
+    if (waveOutOpen(&g_hWaveOut, g_outputDevice < 0 ? WAVE_MAPPER : static_cast<UINT>(g_outputDevice), &wfx, reinterpret_cast<DWORD_PTR>(waveOutProc), 0, CALLBACK_FUNCTION) != MMSYSERR_NOERROR) {
         waveInClose(g_hWaveIn);
         g_hWaveIn = nullptr;
         return -2;
@@ -391,6 +414,42 @@ __declspec(dllexport) void stop_audio_engine() {
 
     g_current_midi.store(-1.0f);
     g_current_rms.store(0.0f);
+}
+
+__declspec(dllexport) void set_noise_suppression_enabled(bool enabled) {
+    g_microphoneProcessor.setNoiseSuppressionEnabled(enabled);
+}
+
+__declspec(dllexport) void set_noise_suppression_strength(float strength) {
+    g_microphoneProcessor.setNoiseSuppressionStrength(strength);
+}
+
+__declspec(dllexport) void set_input_gain(float gain) {
+    g_microphoneProcessor.setInputGain(gain);
+}
+
+__declspec(dllexport) void set_mic_sensitivity(float sensitivity) {
+    g_microphoneProcessor.setMicSensitivity(sensitivity);
+}
+
+__declspec(dllexport) void set_noise_gate_enabled(bool enabled) {
+    g_microphoneProcessor.setNoiseGateEnabled(enabled);
+}
+
+__declspec(dllexport) void set_noise_gate_threshold(float threshold) {
+    g_microphoneProcessor.setNoiseGateThreshold(threshold);
+}
+
+__declspec(dllexport) void set_compressor_enabled(bool enabled) {
+    g_microphoneProcessor.setCompressorEnabled(enabled);
+}
+
+__declspec(dllexport) void set_compressor_strength(float strength) {
+    g_microphoneProcessor.setCompressorStrength(strength);
+}
+
+__declspec(dllexport) void set_limiter_enabled(bool enabled) {
+    g_microphoneProcessor.setLimiterEnabled(enabled);
 }
 
 __declspec(dllexport) float get_current_midi() {

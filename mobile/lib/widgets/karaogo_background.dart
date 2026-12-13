@@ -57,9 +57,9 @@ class _KaraogoBackgroundState extends State<KaraogoBackground>
   String get _assetPath {
     switch (widget.variant) {
       case KaraogoBgVariant.stage:
-        return 'assets/images/bg_stage.jpeg';
+        return 'assets/images/bg_stage.webp';
       case KaraogoBgVariant.catalog:
-        return 'assets/images/bg_catalog.jpeg';
+        return 'assets/images/bg_catalog.webp';
     }
   }
 

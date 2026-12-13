@@ -1,0 +1,66 @@
+{
+  "language": "pt",
+  "source": "microphone_test",
+  "lines": [
+    {
+      "start": 0.0,
+      "end": 5.0,
+      "text": "Bem-vindo ao teste de microfone!"
+    },
+    {
+      "start": 5.0,
+      "end": 10.0,
+      "text": "Segure o microfone próximo à boca."
+    },
+    {
+      "start": 10.0,
+      "end": 15.0,
+      "text": "Fale normalmente: Alô, som, testando!"
+    },
+    {
+      "start": 15.0,
+      "end": 20.0,
+      "text": "Você consegue ouvir sua própria voz?"
+    },
+    {
+      "start": 20.0,
+      "end": 25.0,
+      "text": "Agora fale baixinho: Um, dois, três..."
+    },
+    {
+      "start": 25.0,
+      "end": 30.0,
+      "text": "Aumente um pouco a intensidade da voz."
+    },
+    {
+      "start": 30.0,
+      "end": 35.0,
+      "text": "Solte a voz: Lá, lá, lá, lá..."
+    },
+    {
+      "start": 35.0,
+      "end": 40.0,
+      "text": "Sustente uma nota confortável: Aaaaa..."
+    },
+    {
+      "start": 40.0,
+      "end": 45.0,
+      "text": "Fique em silêncio e observe se há chiados."
+    },
+    {
+      "start": 45.0,
+      "end": 50.0,
+      "text": "Experimente os efeitos vocais nas opções de áudio."
+    },
+    {
+      "start": 50.0,
+      "end": 55.0,
+      "text": "Ajuste o volume até ouvir sua voz com clareza."
+    },
+    {
+      "start": 55.0,
+      "end": 60.0,
+      "text": "Teste finalizado! Preparado para soltar a voz?"
+    }
+  ]
+}

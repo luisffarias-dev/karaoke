@@ -1,4 +1,8 @@
-﻿class NativeAudioService {
+class NativeAudioService {
+  static int inputDevice = -1;
+  static int outputDevice = -1;
+  Future<List<Map<String, dynamic>>> audioDevices() async => [];
+  Future<bool> selectDevices(int input, int output) async => false;
   void init() {}
   Future<bool> start() async => false;
   void stop() {}

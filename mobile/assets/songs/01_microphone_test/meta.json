@@ -1,0 +1,13 @@
+{
+  "slug": "01_microphone_test",
+  "title": "01 - Teste de microfone",
+  "artist": "Teste",
+  "requested_by": "KaraoGoTeste",
+  "genre": "Teste",
+  "language": "pt",
+  "duration_sec": 60.0,
+  "source": "initial",
+  "has_cover": false,
+  "chorus_immersion": false,
+  "chorus_mult": 0.0
+}
