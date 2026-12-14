@@ -1,0 +1,19 @@
+fastapi
+opentelemetry-api>=1.39.0
+opentelemetry-sdk>=1.39.0
+uvicorn
+python-multipart
+supabase
+yt-dlp[default] @ https://github.com/yt-dlp/yt-dlp-nightly-builds/releases/latest/download/yt-dlp.tar.gz
+yt-dlp-ejs
+demucs
+faster-whisper
+nvidia-cublas-cu12
+nvidia-cudnn-cu12
+openai-whisper
+librosa
+soundfile
+numpy
+scipy
+spacy
+pt-core-news-sm @ https://github.com/explosion/spacy-models/releases/download/pt_core_news_sm-3.8.0/pt_core_news_sm-3.8.0-py3-none-any.whl

@@ -1,0 +1,15 @@
+{
+  "slug": "sandy_e_junior_a_lenda",
+  "title": "Sandy e Junior - A Lenda",
+  "requested_by": "Sistema",
+  "genre": "Pop",
+  "language": "pt",
+  "duration_sec": 271.3,
+  "source": "initial",
+  "has_cover": true,
+  "lyrics_source": "lrclib_synced_lrc",
+  "chorus_immersion": true,
+  "chorus_mult": 1.0,
+  "created_at": "2026-12-11T17:37:29.760027+00:00",
+  "size_mb": 4.97
+}
