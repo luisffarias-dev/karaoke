@@ -1,4 +1,10 @@
 class NativeAudioService {
+  static int capturePreset = 0;
+  static bool captureOnly = false;
+  int startStatus = 0;
+  bool running = false;
+  bool get supportsCaptureDiagnostics => false;
+  int diagnostic(String symbol) => -1;
   static int inputDevice = -1;
   static int outputDevice = -1;
   Future<List<Map<String, dynamic>>> audioDevices() async => [];

@@ -721,9 +721,10 @@ def run_youtube_pipeline(
     try:
         update_job(job_id, status="downloading", progress=10, message="Obtendo metadados, capa e áudio do YouTube...")
         cookie_args = _get_cookies_args()
+        client_args = ["--extractor-args", "youtube:player_client=android_vr,ios,mweb"]
 
         info_proc = subprocess.run(
-            [sys.executable, "-m", "yt_dlp", *cookie_args, "--dump-json", "--no-playlist", url],
+            [sys.executable, "-m", "yt_dlp", *cookie_args, *client_args, "--dump-json", "--no-playlist", url],
             capture_output=True,
             text=True,
             check=True,
@@ -741,6 +742,7 @@ def run_youtube_pipeline(
             [
                 sys.executable, "-m", "yt_dlp",
                 *cookie_args,
+                *client_args,
                 "--no-playlist",
                 "--write-thumbnail",
                 "--convert-thumbnails", "jpg",
@@ -1180,5 +1182,3 @@ if __name__ == "__main__":
     import uvicorn
     port = int(os.getenv("PORT", "3000"))
     uvicorn.run(app, host="0.0.0.0", port=port)
-
-

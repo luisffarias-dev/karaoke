@@ -9,6 +9,11 @@ import 'services/song_repository.dart';
 import 'services/remote_server.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+    PaintingBinding.instance.imageCache.maximumSize = 100;
+    PaintingBinding.instance.imageCache.maximumSizeBytes = 24 * 1024 * 1024;
+  }
   runApp(const KaraokeApp());
 }
 
@@ -75,11 +80,31 @@ class _KaraokeHomeControllerState extends State<KaraokeHomeController> {
   int _customGrain = 1200;
 
   RemoteServer? _remoteServer;
+  String? _remoteUrl;
+  Timer? _remoteAddressTimer;
+  bool _checkingRemoteAddress = false;
+
+  Future<void> _refreshRemoteAddress() async {
+    if (_checkingRemoteAddress || !mounted) return;
+    _checkingRemoteAddress = true;
+    String? url;
+    try {
+      url = await _remoteServer?.localUrl();
+    } catch (_) {
+      url = null;
+    } finally {
+      _checkingRemoteAddress = false;
+    }
+    if (mounted && url != _remoteUrl) {
+      setState(() => _remoteUrl = url);
+    }
+  }
+
   int _stageSession = 0;
   SongMetadata? _activeStageSong;
 
   Future<void> _startRemote() async {
-    if (kIsWeb || !mounted) return;
+    if (kIsWeb || !mounted || _remoteServer != null) return;
     final server = RemoteServer(
       catalog: () => _catalog,
       status: () => {
@@ -90,16 +115,32 @@ class _KaraokeHomeControllerState extends State<KaraokeHomeController> {
       queue: () => _queue
           .map(
             (q) => <String, dynamic>{
+              'id': q.id,
               'song': {'slug': q.song.slug, 'title': q.song.title},
               'singer': q.singerName,
             },
           )
           .toList(),
       submit: _remoteSubmit,
+      remove: (id) {
+        if (!mounted) return false;
+        final index = _queue.indexWhere((q) => q.id == id);
+        if (index < 0) return false;
+        setState(() => _queue.removeAt(index));
+        return true;
+      },
     );
     _remoteServer = server;
     try {
       await server.start();
+      if (!mounted) return;
+      await _refreshRemoteAddress();
+      if (!mounted) return;
+      _remoteAddressTimer?.cancel();
+      _remoteAddressTimer = Timer.periodic(
+        const Duration(seconds: 10),
+        (_) => unawaited(_refreshRemoteAddress()),
+      );
       debugPrint('KaraoGo Remote: porta 8080');
     } catch (e) {
       debugPrint('KaraoGo Remote: $e');
@@ -123,7 +164,9 @@ class _KaraokeHomeControllerState extends State<KaraokeHomeController> {
     }
     if (_queue.length >= 200)
       return {'success': false, 'message': 'Fila cheia.'};
-    _enqueueSong(song, singer);
+    if (!_enqueueSong(song, singer)) {
+      return {'success': false, 'message': 'Esta música já está na fila para este cantor.'};
+    }
     return {
       'success': true,
       'action': 'queued',
@@ -134,6 +177,7 @@ class _KaraokeHomeControllerState extends State<KaraokeHomeController> {
 
   @override
   void dispose() {
+    _remoteAddressTimer?.cancel();
     final server = _remoteServer;
     if (server != null) unawaited(server.close());
     super.dispose();
@@ -145,10 +189,24 @@ class _KaraokeHomeControllerState extends State<KaraokeHomeController> {
   @override
   void initState() {
     super.initState();
-    _bootstrap();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_bootstrap());
+    });
   }
 
+  String? _startupError;
+  String _startupStatus = 'Lendo configurações...';
+  bool _loadingCatalog = false;
+
   Future<void> _bootstrap() async {
+    try {
+      await _loadStartup();
+    } catch (e) {
+      if (mounted) setState(() { _startupError = e.toString(); });
+    }
+  }
+
+  Future<void> _loadStartup() async {
     final cfg = await _repository.loadAppConfig();
     if (cfg['user_name'] is String && (cfg['user_name'] as String).isNotEmpty) {
       _currentUser = cfg['user_name'] as String;
@@ -188,6 +246,7 @@ class _KaraokeHomeControllerState extends State<KaraokeHomeController> {
       _customGrain = (cfg['custom_grain'] as int).clamp(640, 2048);
     }
 
+    if (mounted) setState(() => _startupStatus = 'Carregando catálogo de músicas...');
     await _refreshCatalog();
     if (mounted) {
       setState(() => _isBootstrapping = false);
@@ -196,9 +255,13 @@ class _KaraokeHomeControllerState extends State<KaraokeHomeController> {
   }
 
   Future<void> _refreshCatalog({String? selectSlug}) async {
-    final list = await _repository.listLocalSongsMeta();
-    if (mounted) {
-      setState(() => _catalog = list);
+    if (_loadingCatalog) return;
+    _loadingCatalog = true;
+    try {
+      final list = await _repository.listLocalSongsMeta();
+      if (mounted) setState(() => _catalog = list);
+    } finally {
+      _loadingCatalog = false;
     }
   }
 
@@ -210,7 +273,8 @@ class _KaraokeHomeControllerState extends State<KaraokeHomeController> {
     });
   }
 
-  void _enqueueSong(SongMetadata song, String singer) {
+  bool _enqueueSong(SongMetadata song, String singer) {
+    if (_queue.length >= 200 || _queue.any((q) => q.song.slug == song.slug && q.singerName.trim().toLowerCase() == singer.trim().toLowerCase())) return false;
     setState(() {
       _queue.add(QueueEntry(song: song, singerName: singer));
     });
@@ -220,6 +284,7 @@ class _KaraokeHomeControllerState extends State<KaraokeHomeController> {
         content: Text('Adicionada à fila: ${song.title} (Cantor: $singer)'),
       ),
     );
+    return true;
   }
 
   void _playNextInQueue() {
@@ -238,17 +303,41 @@ class _KaraokeHomeControllerState extends State<KaraokeHomeController> {
   @override
   Widget build(BuildContext context) {
     if (_isBootstrapping) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return Scaffold(body: Center(child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Text('KaraoGo', style: TextStyle(fontSize: 36, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 24),
+          if (_startupError == null) ...[
+            const CircularProgressIndicator(),
+            const SizedBox(height: 16),
+            Text(_startupStatus),
+          ] else ...[
+            Text('Não foi possível carregar o acervo: $_startupError', textAlign: TextAlign.center),
+            const SizedBox(height: 16),
+            ElevatedButton(autofocus: true, onPressed: () {
+              setState(() => _startupError = null);
+              unawaited(_bootstrap());
+            }, child: const Text('Tentar novamente')),
+            TextButton(onPressed: () {
+              setState(() => _isBootstrapping = false);
+              unawaited(_startRemote());
+            }, child: const Text('Abrir biblioteca e configurar armazenamento')),
+          ],
+        ]),
+      )));
     }
 
     if (_activeStageSong != null) {
       return KaraokeStageScreen(
+        remoteUrl: _remoteUrl,
         key: ValueKey(_stageSession),
         repository: _repository,
         songMeta: _activeStageSong!,
         singerName: _activeStageSinger,
         serverUrl: _serverUrl,
         nextInQueue: _queue.isNotEmpty ? _queue.first : null,
+        liveNextInQueue: () => _queue.isNotEmpty ? _queue.first : null,
         initialMusicVolume: _musicVolume,
         initialVocalGain: _vocalGain,
         initialLatencyMs: _latencyOffsetMs,
@@ -292,6 +381,7 @@ class _KaraokeHomeControllerState extends State<KaraokeHomeController> {
     }
 
     return SongSelectScreen(
+      remoteUrl: _remoteUrl,
       repository: _repository,
       catalog: _catalog,
       currentUser: _currentUser,

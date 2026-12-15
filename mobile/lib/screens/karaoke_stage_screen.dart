@@ -11,6 +11,7 @@ import '../services/native_audio_service.dart';
 import '../services/song_repository.dart';
 import '../widgets/karaogo_background.dart';
 import '../widgets/karaogo_scale.dart';
+import '../widgets/remote_qr_card.dart';
 import 'song_select_screen.dart';
 
 class KaraokeStageScreen extends StatefulWidget {
@@ -18,7 +19,9 @@ class KaraokeStageScreen extends StatefulWidget {
   final SongMetadata songMeta;
   final String singerName;
   final String serverUrl;
+  final String? remoteUrl;
   final QueueEntry? nextInQueue;
+  final QueueEntry? Function() liveNextInQueue;
   final double initialMusicVolume;
   final double initialVocalGain;
   final double initialLatencyMs;
@@ -49,7 +52,9 @@ class KaraokeStageScreen extends StatefulWidget {
     required this.songMeta,
     required this.singerName,
     required this.serverUrl,
+    this.remoteUrl,
     required this.nextInQueue,
+    required this.liveNextInQueue,
     required this.initialMusicVolume,
     required this.initialVocalGain,
     required this.initialLatencyMs,
@@ -71,6 +76,7 @@ class KaraokeStageScreen extends StatefulWidget {
 class _KaraokeStageScreenState extends State<KaraokeStageScreen>
     with SingleTickerProviderStateMixin {
   final AudioPlayer _player = AudioPlayer();
+  static int _instrumentalOutput = -1;
   final NativeAudioService _audioEngine = NativeAudioService();
   final FocusNode _stageFocusNode = FocusNode();
 
@@ -85,6 +91,12 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
   int _topFocusIndex = 0;
 
   Timer? _pitchTimer;
+  Timer? _resultTimer;
+  bool get _lowPower => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+  late final Stream<Duration> _visualPosition = _lowPower
+      ? _player.createPositionStream(minPeriod: const Duration(milliseconds: 50), maxPeriod: const Duration(milliseconds: 50))
+      : _player.positionStream;
+  int _visualTick = 0;
   StreamSubscription<PlayerState>? _playerStateSub;
   double _userMidi = -1.0;
   bool _isPitchMatch = false;
@@ -129,13 +141,13 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
     _eqController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1100),
-    )..repeat();
+    );
+    if (!_lowPower) _eqController.repeat();
 
     _playerStateSub = _player.playerStateStream.listen((state) {
       if (state.processingState == ProcessingState.completed && !_resultShown) {
         _resultShown = true;
-        _pausePlayback();
-        _showEndScoreDialog();
+        unawaited(_finishPlayback());
       }
     });
     _loadAndAutoStart();
@@ -339,6 +351,15 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
           jsonDecode(bundle.melodyRaw) as List<dynamic>;
 
       await _player.stop();
+      if (!kIsWeb && Platform.isAndroid && _instrumentalOutput >= 0) {
+        final devices = await _audioEngine.audioDevices();
+        if (!devices.any(
+          (d) => d['output'] == true && d['id'] == _instrumentalOutput,
+        )) {
+          _instrumentalOutput = -1;
+        }
+        await _player.setPreferredOutputDevice(_instrumentalOutput);
+      }
       if (bundle.isAsset) {
         await _player.setAsset(bundle.audioUri);
       } else if (bundle.audioBytes != null) {
@@ -399,7 +420,7 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
       _syncNativeEngineParams();
     }
 
-    await _player.play();
+    unawaited(_player.play());
     _pitchTimer?.cancel();
     _pitchTimer = Timer.periodic(const Duration(milliseconds: 25), (_) {
       if (!mounted) return;
@@ -412,7 +433,7 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
 
       final match = _evaluatePitchMatch(midi, target);
 
-      setState(() {
+      void updatePitch() {
         _userMidi = midi;
         _isPitchMatch = match;
         if (_player.playing && target > 0) {
@@ -422,7 +443,12 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
             _score += 10;
           }
         }
-      });
+      }
+      if (!_lowPower || ++_visualTick % 4 == 0) {
+        setState(updatePitch);
+      } else {
+        updatePitch();
+      }
     });
     setState(() {});
   }
@@ -506,6 +532,11 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
     }
   }
 
+  Future<void> _finishPlayback() async {
+    await _pausePlayback();
+    if (mounted) _showEndScoreDialog();
+  }
+
   void _showEndScoreDialog() {
     final accuracy = _activeNoteTicks > 0
         ? ((_matchedTicks / _activeNoteTicks) * 100).clamp(0, 100).round()
@@ -513,7 +544,14 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
     final tier = _resolveFeedbackTier(accuracy, _score);
 
     // 0 = Fechar (X), 1 = Biblioteca, 2 = Cantar de Novo / Proxima da Fila
-    int dialogFocus = 2;
+    int dialogFocus = widget.liveNextInQueue() != null ? 3 : 2;
+    QueueEntry? next = widget.liveNextInQueue();
+    final countdown = Stopwatch();
+    if (next != null) countdown.start();
+    int remaining = 20;
+    bool leaving = false;
+    _resultTimer?.cancel();
+    _resultTimer = null;
     final modalScopeNode = FocusScopeNode();
     final modalKeyNode = FocusNode();
 
@@ -533,19 +571,37 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
             }
           });
 
-          void goLibrary() {
+          void finish(VoidCallback action) {
+            if (leaving || !mounted || !ctx.mounted || ModalRoute.of(ctx)?.isCurrent != true) return;
+            leaving = true;
+            _resultTimer?.cancel();
             Navigator.of(ctx).pop();
-            widget.onBackToMenu();
+            action();
           }
 
-          Future<void> goPrimaryAction() async {
-            Navigator.of(ctx).pop();
-            if (widget.nextInQueue != null) {
-              widget.onNextQueue();
-            } else {
-              await _restartSong();
-            }
+          void goLibrary() => finish(widget.onBackToMenu);
+          void goPrimaryAction() => finish(() => unawaited(_restartSong()));
+          void goNext() {
+            if (widget.liveNextInQueue() != null) finish(widget.onNextQueue);
           }
+
+          _resultTimer ??= Timer.periodic(const Duration(milliseconds: 200), (_) {
+            if (!mounted || !ctx.mounted || leaving) return;
+            final latest = widget.liveNextInQueue();
+            if (latest?.id != next?.id) {
+              countdown.reset();
+              if (latest == null) { countdown.stop(); } else { countdown.start(); }
+            }
+            final seconds = (20 - countdown.elapsed.inSeconds).clamp(0, 20).toInt();
+            if (latest?.id != next?.id || seconds != remaining) {
+              setModalState(() {
+                next = latest;
+                remaining = seconds;
+                if (next == null && dialogFocus == 3) dialogFocus = 2;
+              });
+            }
+            if (next != null && remaining == 0) goNext();
+          });
 
           return FocusScope(
             node: modalScopeNode,
@@ -564,13 +620,13 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                 }
                 if (key == LogicalKeyboardKey.arrowLeft) {
                   setModalState(() {
-                    dialogFocus = dialogFocus == 2 ? 1 : 0;
+                    dialogFocus = (dialogFocus - 1).clamp(0, 3).toInt();
                   });
                   return KeyEventResult.handled;
                 }
                 if (key == LogicalKeyboardKey.arrowRight) {
                   setModalState(() {
-                    dialogFocus = dialogFocus == 0 ? 1 : 2;
+                    dialogFocus = (dialogFocus + 1).clamp(0, next == null ? 2 : 3).toInt();
                   });
                   return KeyEventResult.handled;
                 }
@@ -580,7 +636,7 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                 }
                 if (key == LogicalKeyboardKey.arrowDown) {
                   setModalState(() {
-                    if (dialogFocus == 0) dialogFocus = 2;
+                    dialogFocus = next == null ? 2 : 3;
                   });
                   return KeyEventResult.handled;
                 }
@@ -591,6 +647,8 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                     key == LogicalKeyboardKey.space) {
                   if (dialogFocus == 0 || dialogFocus == 1) {
                     goLibrary();
+                  } else if (dialogFocus == 3) {
+                    goNext();
                   } else {
                     goPrimaryAction();
                   }
@@ -832,20 +890,20 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                                             overflow: TextOverflow.ellipsis,
                                             style: TextStyle(
                                               color: const Color(0xFFFDE047),
-                                              fontSize: isCompact ? 15 : 17,
+                                              fontSize: isCompact ? 19 : 24,
                                               fontWeight: FontWeight.w800,
                                             ),
                                           ),
                                           const SizedBox(height: 3),
                                           Text(
                                             tier.badgeMessage,
-                                            maxLines: 2,
+                                            maxLines: 4,
                                             overflow: TextOverflow.ellipsis,
                                             style: TextStyle(
                                               color: Colors.white.withValues(
                                                 alpha: 0.85,
                                               ),
-                                              fontSize: isCompact ? 12.5 : 14,
+                                              fontSize: isCompact ? 16 : 20,
                                               fontWeight: FontWeight.w500,
                                             ),
                                           ),
@@ -855,10 +913,10 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                                   ],
                                 ),
                               ),
-                              if (widget.nextInQueue != null) ...[
+                              if (next != null) ...[
                                 const SizedBox(height: 10),
                                 Text(
-                                  'A seguir na fila: ${widget.nextInQueue!.song.title}',
+                                  'A seguir: ${next!.song.title} • ${next!.singerName} • ${remaining}s',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
@@ -867,6 +925,17 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
+                              ],
+                              if (next != null) ...[
+                                const SizedBox(height: 8),
+                                LinearProgressIndicator(value: remaining / 20),
+                                const SizedBox(height: 8),
+                                ExcludeFocus(child: SizedBox(width: double.infinity, child: FilledButton.icon(
+                                  onPressed: goNext,
+                                  style: FilledButton.styleFrom(side: BorderSide(color: dialogFocus == 3 ? Colors.white : Colors.transparent, width: 2)),
+                                  icon: const Icon(Icons.skip_next_rounded),
+                                  label: Text('Próxima música ($remaining s)'),
+                                ))),
                               ],
                               SizedBox(height: isCompact ? 16 : 20),
                               Row(
@@ -960,15 +1029,11 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                                             ),
                                           ),
                                           icon: Icon(
-                                            widget.nextInQueue != null
-                                                ? Icons.skip_next_rounded
-                                                : Icons.replay_rounded,
+                                            Icons.replay_rounded,
                                             size: 22,
                                           ),
                                           label: Text(
-                                            widget.nextInQueue != null
-                                                ? 'Próxima da Fila'
-                                                : 'Cantar de Novo',
+                                            'Cantar de Novo',
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: TextStyle(
@@ -1072,6 +1137,9 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
         },
       ),
     ).whenComplete(() {
+      leaving = true;
+      _resultTimer?.cancel();
+      _resultTimer = null;
       modalKeyNode.dispose();
       modalScopeNode.dispose();
     });
@@ -1244,7 +1312,10 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
       if (!mounted) return;
       var input = NativeAudioService.inputDevice;
       var output = NativeAudioService.outputDevice;
+      var instrumental = _instrumentalOutput;
       var busy = false;
+      var preset = NativeAudioService.capturePreset;
+      var captureOnly = NativeAudioService.captureOnly;
       String? error;
       final applied = await showDialog<bool>(
         context: context,
@@ -1269,6 +1340,7 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
             final outputs = options('output');
             if (!inputs.any((d) => d.value == input)) input = -1;
             if (!outputs.any((d) => d.value == output)) output = -1;
+            if (!outputs.any((d) => d.value == instrumental)) instrumental = -1;
             return PopScope(
               canPop: !busy,
               child: AlertDialog(
@@ -1314,20 +1386,156 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                               ? null
                               : (v) => update(() => output = v ?? -1),
                         ),
-                        const Text(
-                          'O instrumental utiliza a saída padrão do sistema.',
-                          style: TextStyle(color: Colors.white70),
-                        ),
+                        if (!kIsWeb && Platform.isAndroid) ...[
+                          const Text(
+                            'Saída — Instrumental',
+                            style: TextStyle(color: Colors.white70),
+                          ),
+                          DropdownButton<int>(
+                            isExpanded: true,
+                            dropdownColor: const Color(0xFF231147),
+                            style: const TextStyle(color: Colors.white),
+                            value: instrumental,
+                            items: outputs,
+                            onChanged: busy
+                                ? null
+                                : (v) => update(() => instrumental = v ?? -1),
+                          ),
+                          TextButton(
+                            onPressed: busy
+                                ? null
+                                : () async {
+                                    update(() {
+                                      busy = true;
+                                      error = null;
+                                    });
+                                    try {
+                                      await _player.setPreferredOutputDevice(
+                                        instrumental,
+                                      );
+                                      _instrumentalOutput = instrumental;
+                                      if (ctx.mounted)
+                                        update(() {
+                                          busy = false;
+                                          error =
+                                              'Preferência enviada ao player. Confira o som na TV.';
+                                        });
+                                    } catch (e) {
+                                      if (ctx.mounted)
+                                        update(() {
+                                          busy = false;
+                                          error = 'Falha no instrumental: $e';
+                                        });
+                                    }
+                                  },
+                            child: const Text('Aplicar somente instrumental'),
+                          ),
+                        ] else
+                          const Text(
+                            'Instrumental: saída padrão do sistema.',
+                            style: TextStyle(color: Colors.white70),
+                          ),
+                        if (_audioEngine.supportsCaptureDiagnostics) ...[
+                          const Text(
+                            'Modo de captura',
+                            style: TextStyle(color: Colors.white70),
+                          ),
+                          DropdownButton<int>(
+                            isExpanded: true,
+                            value: preset,
+                            items: const [
+                              DropdownMenuItem(
+                                value: 0,
+                                child: Text('Sem processamento'),
+                              ),
+                              DropdownMenuItem(
+                                value: 1,
+                                child: Text('Microfone padrão (Generic)'),
+                              ),
+                              DropdownMenuItem(
+                                value: 2,
+                                child: Text('Reconhecimento de voz'),
+                              ),
+                            ],
+                            onChanged: busy
+                                ? null
+                                : (v) => update(() => preset = v ?? 0),
+                          ),
+                          SwitchListTile(
+                            title: const Text(
+                              'Testar somente entrada',
+                              style: TextStyle(color: Colors.white),
+                            ),
+                            value: captureOnly,
+                            onChanged: busy
+                                ? null
+                                : (v) => update(() => captureOnly = v),
+                          ),
+                          TextButton(
+                            onPressed: busy
+                                ? null
+                                : () async {
+                                    update(() {
+                                      busy = true;
+                                      error = null;
+                                    });
+                                    try {
+                                      _audioEngine.stop();
+                                      NativeAudioService.capturePreset = preset;
+                                      NativeAudioService.captureOnly =
+                                          captureOnly;
+                                      await _audioEngine.selectDevices(
+                                        input,
+                                        output,
+                                      );
+                                      final ok = await _audioEngine.start();
+                                      if (!ctx.mounted || !mounted) return;
+                                      _syncNativeEngineParams();
+                                      update(() {
+                                        busy = false;
+                                        if (!ok)
+                                          error =
+                                              'Falha na captura: ${_audioEngine.startStatus}';
+                                      });
+                                    } catch (e) {
+                                      if (ctx.mounted)
+                                        update(() {
+                                          busy = false;
+                                          error = e.toString();
+                                        });
+                                    }
+                                  },
+                            child: const Text('Testar dispositivos sem fechar'),
+                          ),
+                        ],
                         StreamBuilder<int>(
                           stream: Stream.periodic(
                             const Duration(milliseconds: 150),
                             (i) => i,
                           ),
-                          builder: (_, snapshot) => LinearProgressIndicator(
-                            value: (_audioEngine.getCurrentRms() * 5)
-                                .clamp(0.0, 1.0)
-                                .toDouble(),
-                          ),
+                          builder: (_, snapshot) {
+                            final rms = _audioEngine.getCurrentRms();
+                            final midi = _audioEngine.getCurrentMidi();
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                LinearProgressIndicator(
+                                  value: (rms * 5).clamp(0.0, 1.0).toDouble(),
+                                ),
+                                Text(
+                                  'RMS: ${rms.toStringAsFixed(5)} | Hz: ${midi > 0 ? (440 * math.pow(2, (midi - 69) / 12)).toStringAsFixed(1) : "--"}',
+                                  style: const TextStyle(color: Colors.white),
+                                ),
+                                if (_audioEngine.supportsCaptureDiagnostics)
+                                  Text(
+                                    'Entrada: ${_audioEngine.diagnostic("get_input_device_actual")} | Saída: ${_audioEngine.diagnostic("get_output_device_actual")}\nCallbacks: ${_audioEngine.diagnostic("get_input_callbacks")} | Status saída: ${_audioEngine.diagnostic("get_output_status")}',
+                                    style: const TextStyle(
+                                      color: Colors.white70,
+                                    ),
+                                  ),
+                              ],
+                            );
+                          },
                         ),
                         TextButton.icon(
                           onPressed: busy
@@ -1370,6 +1578,14 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                               error = null;
                             });
                             try {
+                              if (!kIsWeb && Platform.isAndroid) {
+                                await _player.setPreferredOutputDevice(
+                                  instrumental,
+                                );
+                                _instrumentalOutput = instrumental;
+                              }
+                              NativeAudioService.capturePreset = preset;
+                              NativeAudioService.captureOnly = captureOnly;
                               final ok = await _audioEngine.selectDevices(
                                 input,
                                 output,
@@ -2134,6 +2350,7 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
 
   @override
   void dispose() {
+    _resultTimer?.cancel();
     _eqController.dispose();
     _stageFocusNode.dispose();
     _playerStateSub?.cancel();
@@ -2253,6 +2470,7 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
           backgroundColor: const Color(0xFF090A18),
           body: KaraogoBackground(
             variant: KaraogoBgVariant.stage,
+            animate: kIsWeb || defaultTargetPlatform != TargetPlatform.android,
             scrimOpacity: 0.30,
             child: SafeArea(
               child: LayoutBuilder(
@@ -2320,10 +2538,13 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                   final horizMargin = isPhonePortrait
                       ? 10.0
                       : (isLargeStage ? 22.0 : 16.0);
+                  final showRemote = !kIsWeb && isLargeStage && h >= 520;
+                  final remoteWidth = (w * 0.16).clamp(164.0, 250.0).toDouble();
+                  const remoteMargin = 8.0;
                   final eqHeight = isShortHeight ? 42.0 : 62.0;
 
                   return StreamBuilder<Duration>(
-                    stream: _player.positionStream,
+                    stream: _visualPosition,
                     builder: (context, snapshot) {
                       final position = snapshot.data ?? Duration.zero;
                       final currentSec =
@@ -2368,7 +2589,7 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                             ),
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(18),
-                              child: CustomPaint(
+                              child: RepaintBoundary(child: CustomPaint(
                                 size: Size.infinite,
                                 painter: PitchTrackPainter(
                                   notes: _melody,
@@ -2376,70 +2597,135 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                                   userMidi: _userMidi,
                                   isMatch: _isPitchMatch,
                                 ),
-                              ),
+                              )),
                             ),
                           ),
-                          const Spacer(),
-                          Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: isPhonePortrait
-                                  ? 14
-                                  : (isLargeStage ? 40 : 24),
-                            ),
-                            child: lineIdx >= 0 && lineIdx < _lyrics.length
-                                ? Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      _buildHighlightedLine(
-                                        _lyrics[lineIdx],
-                                        currentSec,
-                                        isPhonePortrait: isPhonePortrait,
+                          Expanded(
+                            child: Row(
+                              children: [
+                                if (showRemote)
+                                  Padding(
+                                    padding: const EdgeInsets.only(
+                                      left: remoteMargin,
+                                    ),
+                                    child: SizedBox(
+                                      width: remoteWidth,
+                                      child: Center(
+                                        child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          child: SizedBox(
+                                            width: remoteWidth,
+                                            child: RemoteQrCard(
+                                              serverUrl: widget.remoteUrl,
+                                              vertical: true,
+                                              qrSize: (remoteWidth - 24)
+                                                  .clamp(100.0, 226.0)
+                                                  .toDouble(),
+                                            ),
+                                          ),
+                                        ),
                                       ),
-                                      SizedBox(height: isShortHeight ? 8 : 14),
-                                      if (lineIdx + 1 < _lyrics.length)
-                                        Text(
-                                          _lyrics[lineIdx + 1].text,
-                                          textAlign: TextAlign.center,
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            fontSize: isPhonePortrait
-                                                ? 18
-                                                : scale.sp(23),
-                                            fontWeight: FontWeight.w600,
-                                            color: Colors.white70,
-                                          ),
-                                        ),
-                                      const SizedBox(height: 6),
-                                      if (lineIdx + 2 < _lyrics.length)
-                                        Text(
-                                          _lyrics[lineIdx + 2].text,
-                                          textAlign: TextAlign.center,
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            fontSize: isPhonePortrait
-                                                ? 15.5
-                                                : scale.sp(19.5),
-                                            fontWeight: FontWeight.w500,
-                                            color: Colors.white38,
-                                          ),
-                                        ),
-                                    ],
-                                  )
-                                : Text(
-                                    '♪ Instrumental ♪',
-                                    style: TextStyle(
-                                      fontSize: isPhonePortrait
-                                          ? 24
-                                          : scale.sp(30),
-                                      fontWeight: FontWeight.w800,
-                                      color: Colors.white60,
-                                      letterSpacing: 1.4,
                                     ),
                                   ),
+                                Expanded(
+                                  child: Center(
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: SizedBox(
+                                        width: showRemote
+                                            ? w -
+                                                  2 *
+                                                      (remoteWidth +
+                                                          remoteMargin)
+                                            : w,
+                                        child: Padding(
+                                          padding: EdgeInsets.symmetric(
+                                            horizontal: isPhonePortrait
+                                                ? 14
+                                                : (isLargeStage ? 40 : 24),
+                                          ),
+                                          child:
+                                              lineIdx >= 0 &&
+                                                  lineIdx < _lyrics.length
+                                              ? Column(
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
+                                                  children: [
+                                                    _buildHighlightedLine(
+                                                      _lyrics[lineIdx],
+                                                      currentSec,
+                                                      isPhonePortrait:
+                                                          isPhonePortrait,
+                                                    ),
+                                                    SizedBox(
+                                                      height: isShortHeight
+                                                          ? 8
+                                                          : 14,
+                                                    ),
+                                                    if (lineIdx + 1 <
+                                                        _lyrics.length)
+                                                      Text(
+                                                        _lyrics[lineIdx + 1]
+                                                            .text,
+                                                        textAlign:
+                                                            TextAlign.center,
+                                                        maxLines: 2,
+                                                        overflow: TextOverflow
+                                                            .ellipsis,
+                                                        style: TextStyle(
+                                                          fontSize:
+                                                              isPhonePortrait
+                                                              ? 18
+                                                              : scale.sp(23),
+                                                          fontWeight:
+                                                              FontWeight.w600,
+                                                          color: Colors.white70,
+                                                        ),
+                                                      ),
+                                                    const SizedBox(height: 6),
+                                                    if (lineIdx + 2 <
+                                                        _lyrics.length)
+                                                      Text(
+                                                        _lyrics[lineIdx + 2]
+                                                            .text,
+                                                        textAlign:
+                                                            TextAlign.center,
+                                                        maxLines: 2,
+                                                        overflow: TextOverflow
+                                                            .ellipsis,
+                                                        style: TextStyle(
+                                                          fontSize:
+                                                              isPhonePortrait
+                                                              ? 15.5
+                                                              : scale.sp(19.5),
+                                                          fontWeight:
+                                                              FontWeight.w500,
+                                                          color: Colors.white38,
+                                                        ),
+                                                      ),
+                                                  ],
+                                                )
+                                              : Text(
+                                                  '♪ Instrumental ♪',
+                                                  style: TextStyle(
+                                                    fontSize: isPhonePortrait
+                                                        ? 24
+                                                        : scale.sp(30),
+                                                    fontWeight: FontWeight.w800,
+                                                    color: Colors.white60,
+                                                    letterSpacing: 1.4,
+                                                  ),
+                                                ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                if (showRemote)
+                                  SizedBox(width: remoteWidth + remoteMargin),
+                              ],
+                            ),
                           ),
-                          const Spacer(),
                           _buildBottomEqualizer(height: eqHeight),
                         ],
                       );
@@ -3017,7 +3303,7 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: CustomPaint(
               painter: _EqualizerPainter(
-                phase: _eqController.value * 2 * math.pi,
+                phase: _lowPower ? 0.0 : _eqController.value * 2 * math.pi,
                 playing: _player.playing,
               ),
             ),
@@ -3068,7 +3354,7 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                 ? [
                     Shadow(
                       color: const Color(0xFFEC4899).withValues(alpha: 0.8),
-                      blurRadius: 18,
+                      blurRadius: _lowPower ? 4 : 18,
                     ),
                   ]
                 : [
@@ -3107,6 +3393,7 @@ class _ScoreFeedbackTier {
 }
 
 class PitchTrackPainter extends CustomPainter {
+  static final Expando<List<double>> _ranges = Expando<List<double>>();
   final List<MelodyNote> notes;
   final double currentTime;
   final double userMidi;
@@ -3128,10 +3415,17 @@ class PitchTrackPainter extends CustomPainter {
 
     double minMidi = 48.0;
     double maxMidi = 84.0;
-    if (notes.isNotEmpty) {
+    double maxDuration = 0.0;
+    final cached = _ranges[notes];
+    if (cached != null) {
+      minMidi = cached[0];
+      maxMidi = cached[1];
+      maxDuration = cached[2];
+    } else if (notes.isNotEmpty) {
       double lo = 127.0;
       double hi = 0.0;
       for (final n in notes) {
+        if (n.duration > maxDuration) maxDuration = n.duration.toDouble();
         if (n.midi > 0) {
           if (n.midi < lo) lo = n.midi.toDouble();
           if (n.midi > hi) hi = n.midi.toDouble();
@@ -3141,6 +3435,7 @@ class PitchTrackPainter extends CustomPainter {
         minMidi = (lo - 4.0).clamp(24.0, 96.0);
         maxMidi = (hi + 4.0).clamp(minMidi + 12.0, 108.0);
       }
+      _ranges[notes] = [minMidi, maxMidi, maxDuration];
     }
 
     double midiToY(double midi) {
@@ -3174,7 +3469,14 @@ class PitchTrackPainter extends CustomPainter {
       ..color = const Color(0xFFEC4899).withValues(alpha: 0.45)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10);
 
-    for (final note in notes) {
+    int lo = 0, hi = notes.length;
+    final earliest = currentTime - pastWindow - maxDuration;
+    while (lo < hi) {
+      final mid = (lo + hi) ~/ 2;
+      if (notes[mid].time < earliest) { lo = mid + 1; } else { hi = mid; }
+    }
+    for (int i = lo; i < notes.length; i++) {
+      final note = notes[i];
       if (note.midi <= 0) continue;
       final noteEnd = note.time + note.duration;
       if (noteEnd < currentTime - pastWindow) continue;

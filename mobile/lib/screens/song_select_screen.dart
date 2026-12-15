@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 import 'package:audioplayers/audioplayers.dart';
@@ -10,8 +10,11 @@ import '../models/song_models.dart';
 import '../services/song_repository.dart';
 import '../widgets/karaogo_background.dart';
 import '../widgets/karaogo_scale.dart';
+import '../widgets/remote_qr_card.dart';
 
 class QueueEntry {
+  static int _nextId = 0;
+  final String id = (++_nextId).toString();
   final SongMetadata song;
   final String singerName;
 
@@ -23,13 +26,14 @@ class SongSelectScreen extends StatefulWidget {
   final List<SongMetadata> catalog;
   final String currentUser;
   final String serverUrl;
+  final String? remoteUrl;
   final String sdCardPath;
   final List<QueueEntry> queue;
   final ValueChanged<String> onUserChanged;
   final Future<void> Function(String url, String sdPath) onSettingsSaved;
   final Future<void> Function({String? selectSlug}) onCatalogRefresh;
   final void Function(SongMetadata song, String singer) onStartSing;
-  final void Function(SongMetadata song, String singer) onEnqueue;
+  final bool Function(SongMetadata song, String singer) onEnqueue;
   final void Function(int index) onRemoveQueueAt;
   final Future<void> Function(String slug) onDeleteSong;
 
@@ -39,6 +43,7 @@ class SongSelectScreen extends StatefulWidget {
     required this.catalog,
     required this.currentUser,
     required this.serverUrl,
+    this.remoteUrl,
     required this.sdCardPath,
     required this.queue,
     required this.onUserChanged,
@@ -63,7 +68,43 @@ class _SongSelectScreenState extends State<SongSelectScreen>
   final AudioPlayer _lobbyPlayer = AudioPlayer();
 
   late final AnimationController _waveController;
+  bool get _lowPower => !kIsWeb && Platform.isAndroid;
+  List<SongMetadata>? _sortedCatalog;
+  List<String>? _genresCache;
+  List<String>? _requestersCache;
+  List<SongMetadata>? _filteredCache;
+  (String, String, String, bool, int)? _filterCacheKey;
+  int _favoritesRevision = 0;
+  bool _scrollScheduled = false;
+  bool _scrollImmediate = false;
 
+  @override
+  void didUpdateWidget(covariant SongSelectScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _sortedCatalog = null;
+    _genresCache = null;
+    _requestersCache = null;
+    _filteredCache = null;
+    _filterCacheKey = null;
+  }
+
+  List<SongMetadata> get _orderedCatalog {
+    final cached = _sortedCatalog;
+    if (cached != null) return cached;
+    final titles = <SongMetadata, String>{
+      for (final song in widget.catalog) song: _normalizeForSort(song.title),
+    };
+    final sorted = List<SongMetadata>.of(widget.catalog)
+      ..sort((a, b) {
+        final result = titles[a]!.compareTo(titles[b]!);
+        return result != 0 ? result : a.slug.compareTo(b.slug);
+      });
+    return _sortedCatalog = sorted;
+  }
+
+  int _queueIndex = 0;
+  int _queueAction = 0;
+  final ScrollController _queueScroll = ScrollController();
   int _navIndex = 0; // 0 = Biblioteca, 1 = Fila
   // 0 = Sidebar esquerda (Menu + Filtros), 1 = Lista central, 2 = Acoes direita, 3 = Busca topo
   int _focusZone = 1;
@@ -102,7 +143,8 @@ class _SongSelectScreenState extends State<SongSelectScreen>
     _waveController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1400),
-    )..repeat();
+    );
+    if (!_lowPower) _waveController.repeat();
     _initLobbyMusic();
   }
 
@@ -147,19 +189,20 @@ class _SongSelectScreenState extends State<SongSelectScreen>
     await widget.repository.saveAppConfig(lobbyVolume: clamped);
   }
 
-  Future<void> _pauseLobbyForSinging(SongMetadata song) async {
+  Future<void> _pauseLobbyForSinging(SongMetadata song, {String? singer}) async {
     if (_lobbyAudioReady) {
       try {
         await _lobbyPlayer.pause();
       } catch (_) {}
     }
-    widget.onStartSing(song, widget.currentUser);
+    widget.onStartSing(song, singer ?? 'KaraoGo');
   }
 
   @override
   void dispose() {
     _lobbyPlayer.dispose();
     _waveController.dispose();
+    _queueScroll.dispose();
     _listScrollController.dispose();
     _searchController.dispose();
     _keyboardFocusNode.dispose();
@@ -184,6 +227,7 @@ class _SongSelectScreenState extends State<SongSelectScreen>
   int get _maxSidebarIndex => _hasActiveFilters ? 8 : 7;
 
   List<String> get _availableGenres {
+    if (_genresCache != null) return _genresCache!;
     final map = <String, String>{};
     for (final s in widget.catalog) {
       final raw = s.genre.trim();
@@ -193,10 +237,11 @@ class _SongSelectScreenState extends State<SongSelectScreen>
     }
     final list = map.values.toList()
       ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
-    return ['TODOS', ...list];
+    return _genresCache = ['TODOS', ...list];
   }
 
   List<String> get _availableRequesters {
+    if (_requestersCache != null) return _requestersCache!;
     final map = <String, String>{};
     for (final s in widget.catalog) {
       final raw = s.requestedBy.trim();
@@ -206,7 +251,7 @@ class _SongSelectScreenState extends State<SongSelectScreen>
     }
     final list = map.values.toList()
       ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
-    return ['TODOS', ...list];
+    return _requestersCache = ['TODOS', ...list];
   }
 
   String _normalizeForSort(String value) {
@@ -246,16 +291,18 @@ class _SongSelectScreenState extends State<SongSelectScreen>
     return text;
   }
 
-  int _compareSongs(String titleA, String slugA, String titleB, String slugB) {
-    final result = _normalizeForSort(
-      titleA,
-    ).compareTo(_normalizeForSort(titleB));
-
-    return result != 0 ? result : slugA.compareTo(slugB);
-  }
-
   List<SongMetadata> get _filteredSongs {
     final q = _searchController.text.trim().toLowerCase();
+    final key = (
+      q,
+      _selectedGenre,
+      _selectedRequester,
+      _onlyFavorites,
+      _onlyFavorites ? _favoritesRevision : 0,
+    );
+    if (_filterCacheKey == key && _filteredCache != null) {
+      return _filteredCache!;
+    }
     final genres = _availableGenres;
     final requesters = _availableRequesters;
 
@@ -267,7 +314,7 @@ class _SongSelectScreenState extends State<SongSelectScreen>
         ? _selectedRequester
         : 'TODOS';
 
-    final songs = widget.catalog.where((song) {
+    final songs = _orderedCatalog.where((song) {
       if (_onlyFavorites && !_favorites.contains(song.slug)) {
         return false;
       }
@@ -296,14 +343,14 @@ class _SongSelectScreenState extends State<SongSelectScreen>
       return true;
     }).toList();
 
-    songs.sort((a, b) => _compareSongs(a.title, a.slug, b.title, b.slug));
-
-    return songs;
+    _filterCacheKey = key;
+    return _filteredCache = songs;
   }
 
   void _toggleFavorite(SongMetadata song) {
     final wasFav = _favorites.contains(song.slug);
     setState(() {
+      _favoritesRevision++;
       if (wasFav) {
         _favorites.remove(song.slug);
       } else {
@@ -754,13 +801,19 @@ class _SongSelectScreenState extends State<SongSelectScreen>
     } else if (_actionFocusIndex == singIdx) {
       _pauseLobbyForSinging(song);
     } else if (_actionFocusIndex == queueIdx) {
-      widget.onEnqueue(song, widget.currentUser);
-      _showSnack('"${song.title}" adicionada à fila!');
+      final added = widget.onEnqueue(song, 'KaraoGo');
+      _showSnack(added ? '"${song.title}" adicionada à fila!' : 'Música já na fila para este cantor ou fila cheia.');
     }
   }
 
   void _scrollToSelectedCenter({bool immediate = false}) {
+    _scrollImmediate = _scrollImmediate || immediate;
+    if (_scrollScheduled) return;
+    _scrollScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      _scrollScheduled = false;
+      final immediate = _scrollImmediate;
+      _scrollImmediate = false;
       if (!mounted || !_listScrollController.hasClients) return;
 
       final scale = KaraogoScale.of(context);
@@ -795,7 +848,7 @@ class _SongSelectScreenState extends State<SongSelectScreen>
       } else {
         _listScrollController.animateTo(
           targetOffset,
-          duration: const Duration(milliseconds: 240),
+          duration: Duration(milliseconds: _lowPower ? 100 : 240),
           curve: Curves.easeOutCubic,
         );
       }
@@ -860,7 +913,7 @@ class _SongSelectScreenState extends State<SongSelectScreen>
               'assets/images/logo-karaogo2.webp',
               height: height,
               fit: BoxFit.contain,
-              filterQuality: FilterQuality.high,
+              filterQuality: _lowPower ? FilterQuality.low : FilterQuality.high,
               errorBuilder: (_, __, ___) => Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -1843,6 +1896,21 @@ class _SongSelectScreenState extends State<SongSelectScreen>
     String selectedFolder = widget.sdCardPath;
     double tempLobbyVol = _lobbyVolume;
     int cfgFocus = 0;
+    final android = !kIsWeb && Platform.isAndroid;
+    const deviceChannel = MethodChannel('karaoke/permissions');
+    Future<void> deviceAction(String method) async {
+      try {
+        if (method == 'diagnostics') {
+          final data = await deviceChannel.invokeMapMethod<String, dynamic>(method);
+          if (!mounted || data == null) return;
+          _showSnack('RAM livre: ${data['ramAvailableMb']} MB / ${data['ramTotalMb']} MB | App: ${data['appPssMb']} MB | Estado térmico: ${data['thermalStatus']} | Arquivos: ${data['storageAllowed'] == true ? 'autorizado' : 'verificar'}');
+        } else {
+          await deviceChannel.invokeMethod<void>(method);
+        }
+      } catch (e) {
+        if (mounted) _showSnack('Configuração indisponível: $e', isError: true);
+      }
+    }
     final modalScopeNode = FocusScopeNode();
     final modalFocus = FocusNode();
 
@@ -1862,43 +1930,43 @@ class _SongSelectScreenState extends State<SongSelectScreen>
 
     bool isSaving = false;
 
-Future<void> saveAndClose(BuildContext ctx) async {
-  if (isSaving) return;
+    Future<void> saveAndClose(BuildContext ctx) async {
+      if (isSaving) return;
 
-  isSaving = true;
+      isSaving = true;
 
-  final effectiveUrl = widget.serverUrl.trim().isNotEmpty
-      ? widget.serverUrl.trim()
-      : SongRepository.defaultServerUrl;
+      final effectiveUrl = widget.serverUrl.trim().isNotEmpty
+          ? widget.serverUrl.trim()
+          : SongRepository.defaultServerUrl;
 
-  final folder = selectedFolder;
+      final folder = selectedFolder;
 
-  try {
-    await widget.repository.saveAppConfig(
-      serverUrl: effectiveUrl,
-      sdPath: folder,
-      lobbyVolume: tempLobbyVol,
-    );
+      try {
+        await widget.repository.saveAppConfig(
+          serverUrl: effectiveUrl,
+          sdPath: folder,
+          lobbyVolume: tempLobbyVol,
+        );
 
-    if (!ctx.mounted || !mounted) return;
+        if (!ctx.mounted || !mounted) return;
 
-    Navigator.of(ctx).pop();
+        Navigator.of(ctx).pop();
 
-    _showSnack('Atualizando biblioteca de músicas...');
+        _showSnack('Atualizando biblioteca de músicas...');
 
-    await widget.onSettingsSaved(effectiveUrl, folder);
+        await widget.onSettingsSaved(effectiveUrl, folder);
 
-    if (mounted) {
-      _showSnack('Configurações salvas!');
+        if (mounted) {
+          _showSnack('Configurações salvas!');
+        }
+      } catch (e) {
+        if (mounted) {
+          _showSnack('Erro ao salvar: $e', isError: true);
+        }
+      } finally {
+        isSaving = false;
+      }
     }
-  } catch (e) {
-    if (mounted) {
-      _showSnack('Erro ao salvar: $e', isError: true);
-    }
-  } finally {
-    isSaving = false;
-  }
-}
 
     _keyboardFocusNode.unfocus();
     setState(() => _isModalOpen = true);
@@ -1944,11 +2012,11 @@ Future<void> saveAndClose(BuildContext ctx) async {
                     return KeyEventResult.handled;
                   }
                   if (key == LogicalKeyboardKey.arrowDown) {
-                    setModalState(() => cfgFocus = (cfgFocus + 1).clamp(0, 3));
+                    setModalState(() => cfgFocus = (cfgFocus + 1).clamp(0, android ? 6 : 3));
                     return KeyEventResult.handled;
                   }
                   if (key == LogicalKeyboardKey.arrowUp) {
-                    setModalState(() => cfgFocus = (cfgFocus - 1).clamp(0, 3));
+                    setModalState(() => cfgFocus = (cfgFocus - 1).clamp(0, android ? 6 : 3));
                     return KeyEventResult.handled;
                   }
                   if (key == LogicalKeyboardKey.arrowLeft) {
@@ -1977,7 +2045,13 @@ Future<void> saveAndClose(BuildContext ctx) async {
                           key == LogicalKeyboardKey.numpadEnter ||
                           key == LogicalKeyboardKey.gameButtonA ||
                           key == LogicalKeyboardKey.space)) {
-                    if (cfgFocus == 0) {
+                    if (cfgFocus == 4) {
+                      unawaited(deviceAction('wifiSettings'));
+                    } else if (cfgFocus == 5) {
+                      unawaited(deviceAction('storageSettings'));
+                    } else if (cfgFocus == 6) {
+                      unawaited(deviceAction('diagnostics'));
+                    } else if (cfgFocus == 0) {
                       pickFolder(ctx, setModalState);
                     } else if (cfgFocus == 1) {
                       final next = tempLobbyVol > 0 ? 0.0 : 0.45;
@@ -2210,6 +2284,15 @@ Future<void> saveAndClose(BuildContext ctx) async {
                     ),
                   ),
                   actions: [
+                    if (android)
+                      for (final item in [(4, 'Wi-Fi', 'wifiSettings'), (5, 'Permissões', 'storageSettings'), (6, 'Diagnóstico', 'diagnostics')])
+                        ExcludeFocus(child: OutlinedButton(
+                          style: OutlinedButton.styleFrom(
+                            side: BorderSide(color: cfgFocus == item.$1 ? const Color(0xFF38BDF8) : Colors.white24, width: cfgFocus == item.$1 ? 2 : 1),
+                          ),
+                          onPressed: () => unawaited(deviceAction(item.$3)),
+                          child: Text(item.$2),
+                        )),
                     ExcludeFocus(
                       child: OutlinedButton(
                         style: OutlinedButton.styleFrom(
@@ -2283,6 +2366,31 @@ Future<void> saveAndClose(BuildContext ctx) async {
           return;
         }
         final key = event.logicalKey;
+
+        if (_navIndex == 1) {
+          if (key == LogicalKeyboardKey.escape || key == LogicalKeyboardKey.goBack) {
+            setState(() { _navIndex = 0; _focusZone = 1; });
+          } else if (widget.queue.isNotEmpty) {
+            final index = _queueIndex.clamp(0, widget.queue.length - 1).toInt();
+            if (key == LogicalKeyboardKey.arrowDown || key == LogicalKeyboardKey.arrowUp) {
+              setState(() => _queueIndex = (index + (key == LogicalKeyboardKey.arrowDown ? 1 : -1)).clamp(0, widget.queue.length - 1).toInt());
+              if (_queueScroll.hasClients) {
+                _queueScroll.jumpTo((_queueIndex * 84.0).clamp(0.0, _queueScroll.position.maxScrollExtent).toDouble());
+              }
+            } else if (key == LogicalKeyboardKey.arrowLeft || key == LogicalKeyboardKey.arrowRight) {
+              setState(() => _queueAction = key == LogicalKeyboardKey.arrowLeft ? 0 : 1);
+            } else if (event is KeyDownEvent && [LogicalKeyboardKey.enter, LogicalKeyboardKey.select, LogicalKeyboardKey.numpadEnter, LogicalKeyboardKey.gameButtonA].contains(key)) {
+              final entry = widget.queue[index];
+              if (_queueAction == 0) {
+                widget.onRemoveQueueAt(index);
+                _pauseLobbyForSinging(entry.song, singer: entry.singerName);
+              } else {
+                _removeQueueEntry(entry);
+              }
+            }
+          }
+          return;
+        }
 
         if (_isEditingSearch || _searchTextFocusNode.hasFocus) {
           if (key == LogicalKeyboardKey.arrowDown) {
@@ -2469,6 +2577,7 @@ Future<void> saveAndClose(BuildContext ctx) async {
         backgroundColor: const Color(0xFF0A0B1A),
         body: KaraogoBackground(
           variant: KaraogoBgVariant.catalog,
+          animate: !_lowPower,
           scrimOpacity: 0.25,
           child: SafeArea(
             child: LayoutBuilder(
@@ -2529,7 +2638,22 @@ Future<void> saveAndClose(BuildContext ctx) async {
                             const SizedBox(width: 16),
                             Expanded(
                               flex: 4,
-                              child: _buildRightPreviewCard(selectedSong),
+                              child: Column(
+                                children: [
+                                  Expanded(
+                                    child: _buildRightPreviewCard(selectedSong),
+                                  ),
+                                  if (!kIsWeb && h >= 560) ...[
+                                    const SizedBox(height: 12),
+                                    RemoteQrCard(
+                                      serverUrl: widget.remoteUrl,
+                                      qrSize: (h * 0.18)
+                                          .clamp(104.0, 176.0)
+                                          .toDouble(),
+                                    ),
+                                  ],
+                                ],
+                              ),
                             ),
                           ],
                         )
@@ -2781,35 +2905,37 @@ Future<void> saveAndClose(BuildContext ctx) async {
           ),
           if (!isShortHeight) ...[
             const SizedBox(height: 6),
-            AnimatedBuilder(
-              animation: _waveController,
-              builder: (_, __) {
-                return SizedBox(
-                  height: 22,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: List.generate(18, (i) {
-                      final phase =
-                          (_waveController.value * 2 * math.pi) + (i * 0.45);
-                      final h = 4.0 + (math.sin(phase).abs() * 16.0);
-                      return Expanded(
-                        child: Container(
-                          margin: const EdgeInsets.symmetric(horizontal: 1.2),
-                          height: h,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(3),
-                            gradient: const LinearGradient(
-                              begin: Alignment.bottomCenter,
-                              end: Alignment.topCenter,
-                              colors: [Color(0xFF7E22CE), Color(0xFF38BDF8)],
+            RepaintBoundary(
+              child: AnimatedBuilder(
+                animation: _waveController,
+                builder: (_, __) {
+                  return SizedBox(
+                    height: 22,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: List.generate(18, (i) {
+                        final phase =
+                            (_waveController.value * 2 * math.pi) + (i * 0.45);
+                        final h = 4.0 + (math.sin(phase).abs() * 16.0);
+                        return Expanded(
+                          child: Container(
+                            margin: const EdgeInsets.symmetric(horizontal: 1.2),
+                            height: h,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(3),
+                              gradient: const LinearGradient(
+                                begin: Alignment.bottomCenter,
+                                end: Alignment.topCenter,
+                                colors: [Color(0xFF7E22CE), Color(0xFF38BDF8)],
+                              ),
                             ),
                           ),
-                        ),
-                      );
-                    }),
-                  ),
-                );
-              },
+                        );
+                      }),
+                    ),
+                  );
+                },
+              ),
             ),
             const SizedBox(height: 4),
             Center(
@@ -2865,7 +2991,7 @@ Future<void> saveAndClose(BuildContext ctx) async {
           onTap: onTap,
           borderRadius: BorderRadius.circular(13),
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 160),
+            duration: Duration(milliseconds: _lowPower ? 0 : 160),
             padding: EdgeInsets.symmetric(
               horizontal: 11,
               vertical: compact ? 7 : 9,
@@ -2889,7 +3015,7 @@ Future<void> saveAndClose(BuildContext ctx) async {
                   ? [
                       BoxShadow(
                         color: const Color(0xFFA855F7).withValues(alpha: 0.45),
-                        blurRadius: 14,
+                        blurRadius: _lowPower ? 4 : 14,
                         offset: const Offset(0, 4),
                       ),
                     ]
@@ -2950,7 +3076,7 @@ Future<void> saveAndClose(BuildContext ctx) async {
           onTap: onTap,
           borderRadius: BorderRadius.circular(12),
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 140),
+            duration: Duration(milliseconds: _lowPower ? 0 : 140),
             padding: EdgeInsets.symmetric(
               horizontal: 10,
               vertical: compact ? 6 : 8,
@@ -3194,7 +3320,7 @@ Future<void> saveAndClose(BuildContext ctx) async {
                   onTap: _enterSearchEditMode,
                   borderRadius: BorderRadius.circular(14),
                   child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 140),
+                    duration: Duration(milliseconds: _lowPower ? 0 : 140),
                     height: 42,
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     decoration: BoxDecoration(
@@ -3371,7 +3497,9 @@ Future<void> saveAndClose(BuildContext ctx) async {
                           onDoubleTap: () => _pauseLobbyForSinging(song),
                           borderRadius: BorderRadius.circular(14),
                           child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 140),
+                            duration: Duration(
+                              milliseconds: _lowPower ? 0 : 140,
+                            ),
                             padding: const EdgeInsets.symmetric(
                               horizontal: 12,
                               vertical: 5,
@@ -3409,7 +3537,7 @@ Future<void> saveAndClose(BuildContext ctx) async {
                                         color: const Color(
                                           0xFFEC4899,
                                         ).withValues(alpha: 0.32),
-                                        blurRadius: 14,
+                                        blurRadius: _lowPower ? 4 : 14,
                                       ),
                                     ]
                                   : null,
@@ -3423,7 +3551,7 @@ Future<void> saveAndClose(BuildContext ctx) async {
                                           File(song.coverPath!),
                                           width: isNarrowList ? 38 : 44,
                                           height: isNarrowList ? 38 : 44,
-                                          cacheWidth: 150,
+                                          cacheWidth: _lowPower ? 96 : 150,
                                           fit: BoxFit.cover,
                                           errorBuilder: (_, __, ___) =>
                                               _defaultCoverThumb(
@@ -3538,6 +3666,21 @@ Future<void> saveAndClose(BuildContext ctx) async {
     );
   }
 
+  void _removeQueueEntry(QueueEntry entry) {
+    if (!mounted || _isModalOpen) return;
+    final index = widget.queue.indexWhere((q) => q.id == entry.id);
+    if (index < 0) return;
+    final remaining = widget.queue.length - 1;
+    widget.onRemoveQueueAt(index);
+    setState(() {
+      _queueIndex = remaining == 0
+          ? 0
+          : _queueIndex.clamp(0, remaining - 1).toInt();
+    });
+    _showSnack('"${entry.song.title}" removida da fila.');
+    _keyboardFocusNode.requestFocus();
+  }
+
   Widget _buildQueueCenterView() {
     final scale = KaraogoScale.of(context);
     return ExcludeFocus(
@@ -3584,10 +3727,12 @@ Future<void> saveAndClose(BuildContext ctx) async {
                       ),
                     )
                   : ListView.separated(
+                      controller: _queueScroll,
                       itemCount: widget.queue.length,
                       separatorBuilder: (_, __) => const SizedBox(height: 8),
                       itemBuilder: (_, i) {
                         final entry = widget.queue[i];
+                        final focused = i == _queueIndex.clamp(0, widget.queue.length - 1);
                         return Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 14,
@@ -3596,7 +3741,7 @@ Future<void> saveAndClose(BuildContext ctx) async {
                           decoration: BoxDecoration(
                             color: Colors.white.withValues(alpha: 0.06),
                             borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: Colors.white12),
+                            border: Border.all(color: focused ? const Color(0xFF38BDF8) : Colors.white12, width: focused ? 2 : 1),
                           ),
                           child: Row(
                             children: [
@@ -3627,7 +3772,7 @@ Future<void> saveAndClose(BuildContext ctx) async {
                                       ),
                                     ),
                                     Text(
-                                      _formatDuration(entry.song.durationSec),
+                                      '${entry.singerName} • ${_formatDuration(entry.song.durationSec)}',
                                       style: TextStyle(
                                         color: const Color(0xFF38BDF8),
                                         fontSize: scale.sp(12.5),
@@ -3637,21 +3782,21 @@ Future<void> saveAndClose(BuildContext ctx) async {
                                 ),
                               ),
                               IconButton(
-                                icon: const Icon(
+                                icon: Icon(
                                   Icons.play_arrow_rounded,
-                                  color: Color(0xFFEC4899),
+                                  color: focused && _queueAction == 0 ? const Color(0xFF38BDF8) : const Color(0xFFEC4899),
                                 ),
                                 onPressed: () {
                                   widget.onRemoveQueueAt(i);
-                                  _pauseLobbyForSinging(entry.song);
+                                  _pauseLobbyForSinging(entry.song, singer: entry.singerName);
                                 },
                               ),
                               IconButton(
-                                icon: const Icon(
+                                icon: Icon(
                                   Icons.delete_outline_rounded,
-                                  color: Colors.white54,
+                                  color: focused && _queueAction == 1 ? const Color(0xFF38BDF8) : Colors.white54,
                                 ),
-                                onPressed: () => widget.onRemoveQueueAt(i),
+                                onPressed: () => _removeQueueEntry(entry),
                               ),
                             ],
                           ),
@@ -3717,7 +3862,7 @@ Future<void> saveAndClose(BuildContext ctx) async {
           boxShadow: [
             BoxShadow(
               color: const Color(0xFF9333EA).withValues(alpha: 0.22),
-              blurRadius: 24,
+              blurRadius: _lowPower ? 4 : 24,
               offset: const Offset(0, 8),
             ),
           ],
@@ -3775,7 +3920,7 @@ Future<void> saveAndClose(BuildContext ctx) async {
                       boxShadow: [
                         BoxShadow(
                           color: Colors.black.withValues(alpha: 0.45),
-                          blurRadius: 18,
+                          blurRadius: _lowPower ? 4 : 18,
                           offset: const Offset(0, 8),
                         ),
                       ],
@@ -3895,7 +4040,7 @@ Future<void> saveAndClose(BuildContext ctx) async {
                         },
                         borderRadius: BorderRadius.circular(10),
                         child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 120),
+                          duration: Duration(milliseconds: _lowPower ? 0 : 120),
                           padding: const EdgeInsets.all(5),
                           decoration: BoxDecoration(
                             color: isFavFocused
@@ -3941,7 +4086,9 @@ Future<void> saveAndClose(BuildContext ctx) async {
                           },
                           borderRadius: BorderRadius.circular(10),
                           child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 120),
+                            duration: Duration(
+                              milliseconds: _lowPower ? 0 : 120,
+                            ),
                             padding: const EdgeInsets.all(5),
                             decoration: BoxDecoration(
                               color: isDeleteFocused
@@ -3985,7 +4132,7 @@ Future<void> saveAndClose(BuildContext ctx) async {
                         color: isSingFocused
                             ? const Color(0xFF38BDF8).withValues(alpha: 0.65)
                             : const Color(0xFFEC4899).withValues(alpha: 0.42),
-                        blurRadius: 16,
+                        blurRadius: _lowPower ? 4 : 16,
                         offset: const Offset(0, 5),
                       ),
                     ],
@@ -4015,8 +4162,8 @@ Future<void> saveAndClose(BuildContext ctx) async {
                 const SizedBox(height: 10),
                 OutlinedButton.icon(
                   onPressed: () {
-                    widget.onEnqueue(song, widget.currentUser);
-                    _showSnack('"${song.title}" adicionada à fila!');
+                    final added = widget.onEnqueue(song, 'KaraoGo');
+                    _showSnack(added ? '"${song.title}" adicionada à fila!' : 'Música já na fila para este cantor ou fila cheia.');
                   },
                   style: OutlinedButton.styleFrom(
                     foregroundColor: Colors.white,
@@ -4058,7 +4205,7 @@ Future<void> saveAndClose(BuildContext ctx) async {
         fit: BoxFit.contain,
         width: double.infinity,
         height: double.infinity,
-        cacheWidth: 640,
+        cacheWidth: _lowPower ? 384 : 640,
         errorBuilder: (_, __, ___) => _previewArtFallback(accent),
       );
     }
@@ -4087,7 +4234,7 @@ Future<void> saveAndClose(BuildContext ctx) async {
         boxShadow: [
           BoxShadow(
             color: accent.withValues(alpha: 0.35),
-            blurRadius: 20,
+            blurRadius: _lowPower ? 4 : 20,
             offset: const Offset(0, 8),
           ),
         ],
@@ -4222,8 +4369,8 @@ Future<void> saveAndClose(BuildContext ctx) async {
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: () {
-                        widget.onEnqueue(song, widget.currentUser);
-                        _showSnack('"${song.title}" adicionada à fila!');
+                        final added = widget.onEnqueue(song, 'KaraoGo');
+                        _showSnack(added ? '"${song.title}" adicionada à fila!' : 'Música já na fila para este cantor ou fila cheia.');
                       },
                       style: OutlinedButton.styleFrom(
                         foregroundColor: Colors.white,

@@ -38,7 +38,6 @@ flutter:
 
   assets:
     - assets/songs/01_microphone_test/
-    - assets/songs/07_sidoka/
     - assets/songs/catalog.json
     - assets/audio/
     - assets/images/

@@ -10,13 +10,17 @@ class RemoteServer {
     required this.status,
     required this.queue,
     required this.submit,
+    required this.remove,
   });
   final List<SongMetadata> Function() catalog;
   final Map<String, dynamic> Function() status;
   final List<Map<String, dynamic>> Function() queue;
   final Map<String, dynamic> Function(String, String, bool) submit;
+  final bool Function(String) remove;
   HttpServer? _server;
   bool _closed = false;
+  List<SongMetadata>? _cachedCatalog;
+  String? _cachedCatalogJson;
 
   Future<void> start() async {
     final server = await HttpServer.bind(InternetAddress.anyIPv4, 8080);
@@ -26,6 +30,39 @@ class RemoteServer {
     }
     _server = server;
     server.listen(_handle);
+  }
+
+  Future<String?> localUrl() async {
+    if (_server == null || _closed) return null;
+    final interfaces = await NetworkInterface.list(
+      type: InternetAddressType.IPv4,
+    );
+    final candidates = <String>[];
+    for (final interface in interfaces) {
+      final name = interface.name.toLowerCase();
+      if ([
+        'virtual',
+        'vethernet',
+        'docker',
+        'vmware',
+        'virtualbox',
+        'wsl',
+        'loopback',
+        'tun',
+        'tap',
+      ].any(name.contains))
+        continue;
+      for (final address in interface.addresses) {
+        final ip = address.rawAddress;
+        if (ip[0] == 10 ||
+            (ip[0] == 192 && ip[1] == 168) ||
+            (ip[0] == 172 && ip[1] >= 16 && ip[1] <= 31)) {
+          candidates.add(address.address);
+        }
+      }
+    }
+    if (candidates.isEmpty) return null;
+    return 'http://${candidates.first}:${_server!.port}/';
   }
 
   Future<void> close() async {
@@ -57,11 +94,26 @@ class RemoteServer {
     try {
       final path = req.uri.path;
       if (req.method == 'GET' && path == '/api/catalog') {
-        json({'songs': catalog().map(_song).toList()});
+        final songs = catalog();
+        if (!identical(songs, _cachedCatalog) || _cachedCatalogJson == null) {
+          _cachedCatalog = songs;
+          _cachedCatalogJson = jsonEncode({'songs': songs.map(_song).toList()});
+        }
+        res.headers.contentType = ContentType.json;
+        res.headers.set('Cache-Control', 'no-store');
+        res.write(_cachedCatalogJson!);
       } else if (req.method == 'GET' && path == '/api/status') {
         json(status());
       } else if (req.method == 'GET' && path == '/api/queue') {
         json({'queue': queue()});
+      } else if (req.method == 'DELETE' && req.uri.pathSegments.length == 3 && req.uri.pathSegments[0] == 'api' && req.uri.pathSegments[1] == 'queue') {
+        final origin = req.headers.value('origin');
+        if (origin != null && origin != 'http://${req.headers.value('host')}') {
+          json({'message': 'Origem não autorizada.'}, 403);
+          return;
+        }
+        final removed = remove(req.uri.pathSegments[2]);
+        json({'success': removed, 'message': removed ? 'Música removida.' : 'Música não está mais na fila.'}, removed ? 200 : 404);
       } else if (req.method == 'POST' &&
           (path == '/api/play' || path == '/api/queue')) {
         final origin = req.headers.value('origin');

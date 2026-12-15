@@ -1,0 +1,5872 @@
+{
+  "language": "pt",
+  "duration": 401.543,
+  "lines": [
+    {
+      "start": 25.0,
+      "end": 27.1,
+      "text": "O reflexo vira matéria, atinge a idade",
+      "words": [
+        {
+          "word": "O",
+          "start": 25.0,
+          "end": 25.3
+        },
+        {
+          "word": "reflexo",
+          "start": 25.3,
+          "end": 25.6
+        },
+        {
+          "word": "vira",
+          "start": 25.6,
+          "end": 25.9
+        },
+        {
+          "word": "matéria,",
+          "start": 25.9,
+          "end": 26.2
+        },
+        {
+          "word": "atinge",
+          "start": 26.2,
+          "end": 26.5
+        },
+        {
+          "word": "a",
+          "start": 26.5,
+          "end": 26.8
+        },
+        {
+          "word": "idade",
+          "start": 26.8,
+          "end": 27.1
+        }
+      ]
+    },
+    {
+      "start": 27.16,
+      "end": 30.9,
+      "text": "Da invisível grade a porta só abre por fora",
+      "words": [
+        {
+          "word": "Da",
+          "start": 27.16,
+          "end": 27.576
+        },
+        {
+          "word": "invisível",
+          "start": 27.576,
+          "end": 27.991
+        },
+        {
+          "word": "grade",
+          "start": 27.991,
+          "end": 28.407
+        },
+        {
+          "word": "a",
+          "start": 28.407,
+          "end": 28.822
+        },
+        {
+          "word": "porta",
+          "start": 28.822,
+          "end": 29.238
+        },
+        {
+          "word": "só",
+          "start": 29.238,
+          "end": 29.653
+        },
+        {
+          "word": "abre",
+          "start": 29.653,
+          "end": 30.069
+        },
+        {
+          "word": "por",
+          "start": 30.069,
+          "end": 30.484
+        },
+        {
+          "word": "fora",
+          "start": 30.484,
+          "end": 30.9
+        }
+      ]
+    },
+    {
+      "start": 30.96,
+      "end": 33.42,
+      "text": "São noites de Cabíria, sob o céu do enigma",
+      "words": [
+        {
+          "word": "São",
+          "start": 30.96,
+          "end": 31.233
+        },
+        {
+          "word": "noites",
+          "start": 31.233,
+          "end": 31.507
+        },
+        {
+          "word": "de",
+          "start": 31.507,
+          "end": 31.78
+        },
+        {
+          "word": "Cabíria,",
+          "start": 31.78,
+          "end": 32.053
+        },
+        {
+          "word": "sob",
+          "start": 32.053,
+          "end": 32.327
+        },
+        {
+          "word": "o",
+          "start": 32.327,
+          "end": 32.6
+        },
+        {
+          "word": "céu",
+          "start": 32.6,
+          "end": 32.873
+        },
+        {
+          "word": "do",
+          "start": 32.873,
+          "end": 33.147
+        },
+        {
+          "word": "enigma",
+          "start": 33.147,
+          "end": 33.42
+        }
+      ]
+    },
+    {
+      "start": 33.48,
+      "end": 36.3,
+      "text": "Escondo no planeta algumas soluções de fácil uso",
+      "words": [
+        {
+          "word": "Escondo",
+          "start": 33.48,
+          "end": 33.832
+        },
+        {
+          "word": "no",
+          "start": 33.832,
+          "end": 34.185
+        },
+        {
+          "word": "planeta",
+          "start": 34.185,
+          "end": 34.537
+        },
+        {
+          "word": "algumas",
+          "start": 34.537,
+          "end": 34.89
+        },
+        {
+          "word": "soluções",
+          "start": 34.89,
+          "end": 35.242
+        },
+        {
+          "word": "de",
+          "start": 35.242,
+          "end": 35.595
+        },
+        {
+          "word": "fácil",
+          "start": 35.595,
+          "end": 35.947
+        },
+        {
+          "word": "uso",
+          "start": 35.947,
+          "end": 36.3
+        }
+      ]
+    },
+    {
+      "start": 36.36,
+      "end": 39.45,
+      "text": "Esbarro nos lábios brutos, arranhados como fracos vinis",
+      "words": [
+        {
+          "word": "Esbarro",
+          "start": 36.36,
+          "end": 36.746
+        },
+        {
+          "word": "nos",
+          "start": 36.746,
+          "end": 37.133
+        },
+        {
+          "word": "lábios",
+          "start": 37.133,
+          "end": 37.519
+        },
+        {
+          "word": "brutos,",
+          "start": 37.519,
+          "end": 37.905
+        },
+        {
+          "word": "arranhados",
+          "start": 37.905,
+          "end": 38.291
+        },
+        {
+          "word": "como",
+          "start": 38.291,
+          "end": 38.678
+        },
+        {
+          "word": "fracos",
+          "start": 38.678,
+          "end": 39.064
+        },
+        {
+          "word": "vinis",
+          "start": 39.064,
+          "end": 39.45
+        }
+      ]
+    },
+    {
+      "start": 38.84,
+      "end": 42.0,
+      "text": "Cansados de só ver navios",
+      "words": [
+        {
+          "word": "Cansados",
+          "start": 38.84,
+          "end": 39.56
+        },
+        {
+          "word": "de",
+          "start": 39.56,
+          "end": 39.8
+        },
+        {
+          "word": "só",
+          "start": 39.8,
+          "end": 40.533
+        },
+        {
+          "word": "ver",
+          "start": 40.533,
+          "end": 41.267
+        },
+        {
+          "word": "navios",
+          "start": 41.267,
+          "end": 42.0
+        }
+      ]
+    },
+    {
+      "start": 41.17,
+      "end": 43.51,
+      "text": "Nas areias do templo, no sinal vermelho",
+      "words": [
+        {
+          "word": "Nas",
+          "start": 41.17,
+          "end": 41.504
+        },
+        {
+          "word": "areias",
+          "start": 41.504,
+          "end": 41.839
+        },
+        {
+          "word": "do",
+          "start": 41.839,
+          "end": 42.173
+        },
+        {
+          "word": "templo,",
+          "start": 42.173,
+          "end": 42.507
+        },
+        {
+          "word": "no",
+          "start": 42.507,
+          "end": 42.841
+        },
+        {
+          "word": "sinal",
+          "start": 42.841,
+          "end": 43.176
+        },
+        {
+          "word": "vermelho",
+          "start": 43.176,
+          "end": 43.51
+        }
+      ]
+    },
+    {
+      "start": 43.26,
+      "end": 47.84,
+      "text": "O parabrisa reflete, como posso me esconder de mim mesmo?",
+      "words": [
+        {
+          "word": "O",
+          "start": 43.26,
+          "end": 43.483
+        },
+        {
+          "word": "parabrisa",
+          "start": 43.483,
+          "end": 43.566
+        },
+        {
+          "word": "reflete,",
+          "start": 43.566,
+          "end": 43.649
+        },
+        {
+          "word": "como",
+          "start": 43.649,
+          "end": 43.731
+        },
+        {
+          "word": "posso",
+          "start": 43.731,
+          "end": 43.814
+        },
+        {
+          "word": "me",
+          "start": 43.814,
+          "end": 43.897
+        },
+        {
+          "word": "esconder",
+          "start": 43.897,
+          "end": 43.98
+        },
+        {
+          "word": "de",
+          "start": 43.98,
+          "end": 44.16
+        },
+        {
+          "word": "mim",
+          "start": 44.16,
+          "end": 46.0
+        },
+        {
+          "word": "mesmo?",
+          "start": 46.0,
+          "end": 47.84
+        }
+      ]
+    },
+    {
+      "start": 47.27,
+      "end": 50.06,
+      "text": "Sol mostarda, viver atrasa, sexta-feira em casa",
+      "words": [
+        {
+          "word": "Sol",
+          "start": 47.27,
+          "end": 47.669
+        },
+        {
+          "word": "mostarda,",
+          "start": 47.669,
+          "end": 48.067
+        },
+        {
+          "word": "viver",
+          "start": 48.067,
+          "end": 48.466
+        },
+        {
+          "word": "atrasa,",
+          "start": 48.466,
+          "end": 48.864
+        },
+        {
+          "word": "sexta-feira",
+          "start": 48.864,
+          "end": 49.263
+        },
+        {
+          "word": "em",
+          "start": 49.263,
+          "end": 49.661
+        },
+        {
+          "word": "casa",
+          "start": 49.661,
+          "end": 50.06
+        }
+      ]
+    },
+    {
+      "start": 50.12,
+      "end": 52.43,
+      "text": "Na cabeça \"Não Amarás\" e \"Decálogo\"",
+      "words": [
+        {
+          "word": "Na",
+          "start": 50.12,
+          "end": 50.505
+        },
+        {
+          "word": "cabeça",
+          "start": 50.505,
+          "end": 50.89
+        },
+        {
+          "word": "\"Não",
+          "start": 50.89,
+          "end": 51.275
+        },
+        {
+          "word": "Amarás\"",
+          "start": 51.275,
+          "end": 51.66
+        },
+        {
+          "word": "e",
+          "start": 51.66,
+          "end": 52.045
+        },
+        {
+          "word": "\"Decálogo\"",
+          "start": 52.045,
+          "end": 52.43
+        }
+      ]
+    },
+    {
+      "start": 56.42,
+      "end": 60.52,
+      "text": "Paredes falam muito sobre mim e sobre os vacilos que ando cometendo",
+      "words": [
+        {
+          "word": "Paredes",
+          "start": 56.42,
+          "end": 57.44
+        },
+        {
+          "word": "falam",
+          "start": 57.44,
+          "end": 57.72
+        },
+        {
+          "word": "muito",
+          "start": 57.72,
+          "end": 58.0
+        },
+        {
+          "word": "sobre",
+          "start": 58.0,
+          "end": 58.28
+        },
+        {
+          "word": "mim",
+          "start": 58.28,
+          "end": 58.56
+        },
+        {
+          "word": "e",
+          "start": 58.56,
+          "end": 58.84
+        },
+        {
+          "word": "sobre",
+          "start": 58.84,
+          "end": 59.12
+        },
+        {
+          "word": "os",
+          "start": 59.12,
+          "end": 59.4
+        },
+        {
+          "word": "vacilos",
+          "start": 59.4,
+          "end": 59.68
+        },
+        {
+          "word": "que",
+          "start": 59.68,
+          "end": 59.96
+        },
+        {
+          "word": "ando",
+          "start": 59.96,
+          "end": 60.24
+        },
+        {
+          "word": "cometendo",
+          "start": 60.24,
+          "end": 60.52
+        }
+      ]
+    },
+    {
+      "start": 56.63,
+      "end": 59.32,
+      "text": "A pureza decola no trânsito lento",
+      "words": [
+        {
+          "word": "A",
+          "start": 56.63,
+          "end": 57.078
+        },
+        {
+          "word": "pureza",
+          "start": 57.078,
+          "end": 57.527
+        },
+        {
+          "word": "decola",
+          "start": 57.527,
+          "end": 57.975
+        },
+        {
+          "word": "no",
+          "start": 57.975,
+          "end": 58.423
+        },
+        {
+          "word": "trânsito",
+          "start": 58.423,
+          "end": 58.872
+        },
+        {
+          "word": "lento",
+          "start": 58.872,
+          "end": 59.32
+        }
+      ]
+    },
+    {
+      "start": 59.38,
+      "end": 61.57,
+      "text": "E o pensamento no Ettore Scola",
+      "words": [
+        {
+          "word": "E",
+          "start": 59.38,
+          "end": 59.745
+        },
+        {
+          "word": "o",
+          "start": 59.745,
+          "end": 60.11
+        },
+        {
+          "word": "pensamento",
+          "start": 60.11,
+          "end": 60.475
+        },
+        {
+          "word": "no",
+          "start": 60.475,
+          "end": 60.84
+        },
+        {
+          "word": "Ettore",
+          "start": 60.84,
+          "end": 61.205
+        },
+        {
+          "word": "Scola",
+          "start": 61.205,
+          "end": 61.57
+        }
+      ]
+    },
+    {
+      "start": 61.63,
+      "end": 63.55,
+      "text": "As coisas perdem suas cores agora",
+      "words": [
+        {
+          "word": "As",
+          "start": 61.63,
+          "end": 61.95
+        },
+        {
+          "word": "coisas",
+          "start": 61.95,
+          "end": 62.27
+        },
+        {
+          "word": "perdem",
+          "start": 62.27,
+          "end": 62.59
+        },
+        {
+          "word": "suas",
+          "start": 62.59,
+          "end": 62.91
+        },
+        {
+          "word": "cores",
+          "start": 62.91,
+          "end": 63.23
+        },
+        {
+          "word": "agora",
+          "start": 63.23,
+          "end": 63.55
+        }
+      ]
+    },
+    {
+      "start": 63.61,
+      "end": 66.77,
+      "text": "Não fui e não vi, dos detalhes preferi nem saber",
+      "words": [
+        {
+          "word": "Não",
+          "start": 63.61,
+          "end": 63.926
+        },
+        {
+          "word": "fui",
+          "start": 63.926,
+          "end": 64.242
+        },
+        {
+          "word": "e",
+          "start": 64.242,
+          "end": 64.558
+        },
+        {
+          "word": "não",
+          "start": 64.558,
+          "end": 64.874
+        },
+        {
+          "word": "vi,",
+          "start": 64.874,
+          "end": 65.19
+        },
+        {
+          "word": "dos",
+          "start": 65.19,
+          "end": 65.506
+        },
+        {
+          "word": "detalhes",
+          "start": 65.506,
+          "end": 65.822
+        },
+        {
+          "word": "preferi",
+          "start": 65.822,
+          "end": 66.138
+        },
+        {
+          "word": "nem",
+          "start": 66.138,
+          "end": 66.454
+        },
+        {
+          "word": "saber",
+          "start": 66.454,
+          "end": 66.77
+        }
+      ]
+    },
+    {
+      "start": 66.83,
+      "end": 69.16,
+      "text": "Gastei uns minutos num bar e nem pensei em morrer",
+      "words": [
+        {
+          "word": "Gastei",
+          "start": 66.83,
+          "end": 67.063
+        },
+        {
+          "word": "uns",
+          "start": 67.063,
+          "end": 67.296
+        },
+        {
+          "word": "minutos",
+          "start": 67.296,
+          "end": 67.529
+        },
+        {
+          "word": "num",
+          "start": 67.529,
+          "end": 67.762
+        },
+        {
+          "word": "bar",
+          "start": 67.762,
+          "end": 67.995
+        },
+        {
+          "word": "e",
+          "start": 67.995,
+          "end": 68.228
+        },
+        {
+          "word": "nem",
+          "start": 68.228,
+          "end": 68.461
+        },
+        {
+          "word": "pensei",
+          "start": 68.461,
+          "end": 68.694
+        },
+        {
+          "word": "em",
+          "start": 68.694,
+          "end": 68.927
+        },
+        {
+          "word": "morrer",
+          "start": 68.927,
+          "end": 69.16
+        }
+      ]
+    },
+    {
+      "start": 69.22,
+      "end": 70.38,
+      "text": "Porque viver não se pensa",
+      "words": [
+        {
+          "word": "Porque",
+          "start": 69.22,
+          "end": 69.452
+        },
+        {
+          "word": "viver",
+          "start": 69.452,
+          "end": 69.684
+        },
+        {
+          "word": "não",
+          "start": 69.684,
+          "end": 69.916
+        },
+        {
+          "word": "se",
+          "start": 69.916,
+          "end": 70.148
+        },
+        {
+          "word": "pensa",
+          "start": 70.148,
+          "end": 70.38
+        }
+      ]
+    },
+    {
+      "start": 70.44,
+      "end": 71.91,
+      "text": "Ao menos não vale o esforço",
+      "words": [
+        {
+          "word": "Ao",
+          "start": 70.44,
+          "end": 70.685
+        },
+        {
+          "word": "menos",
+          "start": 70.685,
+          "end": 70.93
+        },
+        {
+          "word": "não",
+          "start": 70.93,
+          "end": 71.175
+        },
+        {
+          "word": "vale",
+          "start": 71.175,
+          "end": 71.42
+        },
+        {
+          "word": "o",
+          "start": 71.42,
+          "end": 71.665
+        },
+        {
+          "word": "esforço",
+          "start": 71.665,
+          "end": 71.91
+        }
+      ]
+    },
+    {
+      "start": 71.97,
+      "end": 73.45,
+      "text": "Vale o que expira",
+      "words": [
+        {
+          "word": "Vale",
+          "start": 71.97,
+          "end": 72.34
+        },
+        {
+          "word": "o",
+          "start": 72.34,
+          "end": 72.71
+        },
+        {
+          "word": "que",
+          "start": 72.71,
+          "end": 73.08
+        },
+        {
+          "word": "expira",
+          "start": 73.08,
+          "end": 73.45
+        }
+      ]
+    },
+    {
+      "start": 73.51,
+      "end": 74.54,
+      "text": "O que sobra do ser",
+      "words": [
+        {
+          "word": "O",
+          "start": 73.51,
+          "end": 73.716
+        },
+        {
+          "word": "que",
+          "start": 73.716,
+          "end": 73.922
+        },
+        {
+          "word": "sobra",
+          "start": 73.922,
+          "end": 74.128
+        },
+        {
+          "word": "do",
+          "start": 74.128,
+          "end": 74.334
+        },
+        {
+          "word": "ser",
+          "start": 74.334,
+          "end": 74.54
+        }
+      ]
+    },
+    {
+      "start": 74.6,
+      "end": 77.04,
+      "text": "Botar na tela o sangue da carne abulante",
+      "words": [
+        {
+          "word": "Botar",
+          "start": 74.6,
+          "end": 74.905
+        },
+        {
+          "word": "na",
+          "start": 74.905,
+          "end": 75.21
+        },
+        {
+          "word": "tela",
+          "start": 75.21,
+          "end": 75.515
+        },
+        {
+          "word": "o",
+          "start": 75.515,
+          "end": 75.82
+        },
+        {
+          "word": "sangue",
+          "start": 75.82,
+          "end": 76.125
+        },
+        {
+          "word": "da",
+          "start": 76.125,
+          "end": 76.43
+        },
+        {
+          "word": "carne",
+          "start": 76.43,
+          "end": 76.735
+        },
+        {
+          "word": "abulante",
+          "start": 76.735,
+          "end": 77.04
+        }
+      ]
+    },
+    {
+      "start": 81.08,
+      "end": 84.24,
+      "text": "Ser a latência, jamais operado pelos sonhos de alguém",
+      "words": [
+        {
+          "word": "Ser",
+          "start": 81.08,
+          "end": 81.34
+        },
+        {
+          "word": "a",
+          "start": 81.34,
+          "end": 81.54
+        },
+        {
+          "word": "latência,",
+          "start": 81.54,
+          "end": 81.86
+        },
+        {
+          "word": "jamais",
+          "start": 81.86,
+          "end": 82.28
+        },
+        {
+          "word": "operado",
+          "start": 82.28,
+          "end": 83.06
+        },
+        {
+          "word": "pelos",
+          "start": 83.06,
+          "end": 83.38
+        },
+        {
+          "word": "sonhos",
+          "start": 83.38,
+          "end": 83.66
+        },
+        {
+          "word": "de",
+          "start": 83.66,
+          "end": 83.88
+        },
+        {
+          "word": "alguém",
+          "start": 83.88,
+          "end": 84.24
+        }
+      ]
+    },
+    {
+      "start": 86.15,
+      "end": 89.3,
+      "text": "Enjoado com o que acabei de comer",
+      "words": [
+        {
+          "word": "Enjoado",
+          "start": 86.15,
+          "end": 86.6
+        },
+        {
+          "word": "com",
+          "start": 86.6,
+          "end": 87.05
+        },
+        {
+          "word": "o",
+          "start": 87.05,
+          "end": 87.5
+        },
+        {
+          "word": "que",
+          "start": 87.5,
+          "end": 87.95
+        },
+        {
+          "word": "acabei",
+          "start": 87.95,
+          "end": 88.4
+        },
+        {
+          "word": "de",
+          "start": 88.4,
+          "end": 88.85
+        },
+        {
+          "word": "comer",
+          "start": 88.85,
+          "end": 89.3
+        }
+      ]
+    },
+    {
+      "start": 91.68,
+      "end": 94.38,
+      "text": "Tô aqui procurando alguém pra transar",
+      "words": [
+        {
+          "word": "Tô",
+          "start": 91.68,
+          "end": 92.13
+        },
+        {
+          "word": "aqui",
+          "start": 92.13,
+          "end": 92.58
+        },
+        {
+          "word": "procurando",
+          "start": 92.58,
+          "end": 93.03
+        },
+        {
+          "word": "alguém",
+          "start": 93.03,
+          "end": 93.48
+        },
+        {
+          "word": "pra",
+          "start": 93.48,
+          "end": 93.93
+        },
+        {
+          "word": "transar",
+          "start": 93.93,
+          "end": 94.38
+        }
+      ]
+    },
+    {
+      "start": 94.46,
+      "end": 96.75,
+      "text": "Descansando, mas já já volto a correr",
+      "words": [
+        {
+          "word": "Descansando,",
+          "start": 94.46,
+          "end": 94.787
+        },
+        {
+          "word": "mas",
+          "start": 94.787,
+          "end": 95.114
+        },
+        {
+          "word": "já",
+          "start": 95.114,
+          "end": 95.441
+        },
+        {
+          "word": "já",
+          "start": 95.441,
+          "end": 95.769
+        },
+        {
+          "word": "volto",
+          "start": 95.769,
+          "end": 96.096
+        },
+        {
+          "word": "a",
+          "start": 96.096,
+          "end": 96.423
+        },
+        {
+          "word": "correr",
+          "start": 96.423,
+          "end": 96.75
+        }
+      ]
+    },
+    {
+      "start": 96.2,
+      "end": 99.76,
+      "text": "E ainda tô duvidando alguém me alcançar!",
+      "words": [
+        {
+          "word": "E",
+          "start": 96.2,
+          "end": 96.545
+        },
+        {
+          "word": "ainda",
+          "start": 96.545,
+          "end": 96.75
+        },
+        {
+          "word": "tô",
+          "start": 96.75,
+          "end": 96.955
+        },
+        {
+          "word": "duvidando",
+          "start": 96.955,
+          "end": 97.16
+        },
+        {
+          "word": "alguém",
+          "start": 97.16,
+          "end": 97.38
+        },
+        {
+          "word": "me",
+          "start": 97.38,
+          "end": 98.57
+        },
+        {
+          "word": "alcançar!",
+          "start": 98.57,
+          "end": 99.76
+        }
+      ]
+    },
+    {
+      "start": 99.25,
+      "end": 101.53,
+      "text": "Rolê na Lapa deixa meu rap imundo",
+      "words": [
+        {
+          "word": "Rolê",
+          "start": 99.25,
+          "end": 99.576
+        },
+        {
+          "word": "na",
+          "start": 99.576,
+          "end": 99.901
+        },
+        {
+          "word": "Lapa",
+          "start": 99.901,
+          "end": 100.227
+        },
+        {
+          "word": "deixa",
+          "start": 100.227,
+          "end": 100.553
+        },
+        {
+          "word": "meu",
+          "start": 100.553,
+          "end": 100.879
+        },
+        {
+          "word": "rap",
+          "start": 100.879,
+          "end": 101.204
+        },
+        {
+          "word": "imundo",
+          "start": 101.204,
+          "end": 101.53
+        }
+      ]
+    },
+    {
+      "start": 101.59,
+      "end": 103.56,
+      "text": "Paco com a mão, lei da atração",
+      "words": [
+        {
+          "word": "Paco",
+          "start": 101.59,
+          "end": 101.871
+        },
+        {
+          "word": "com",
+          "start": 101.871,
+          "end": 102.153
+        },
+        {
+          "word": "a",
+          "start": 102.153,
+          "end": 102.434
+        },
+        {
+          "word": "mão,",
+          "start": 102.434,
+          "end": 102.716
+        },
+        {
+          "word": "lei",
+          "start": 102.716,
+          "end": 102.997
+        },
+        {
+          "word": "da",
+          "start": 102.997,
+          "end": 103.279
+        },
+        {
+          "word": "atração",
+          "start": 103.279,
+          "end": 103.56
+        }
+      ]
+    },
+    {
+      "start": 103.62,
+      "end": 105.71,
+      "text": "Nada de salário do professor Raimundo",
+      "words": [
+        {
+          "word": "Nada",
+          "start": 103.62,
+          "end": 103.968
+        },
+        {
+          "word": "de",
+          "start": 103.968,
+          "end": 104.317
+        },
+        {
+          "word": "salário",
+          "start": 104.317,
+          "end": 104.665
+        },
+        {
+          "word": "do",
+          "start": 104.665,
+          "end": 105.013
+        },
+        {
+          "word": "professor",
+          "start": 105.013,
+          "end": 105.362
+        },
+        {
+          "word": "Raimundo",
+          "start": 105.362,
+          "end": 105.71
+        }
+      ]
+    },
+    {
+      "start": 105.77,
+      "end": 107.07,
+      "text": "Rival corre \"pente de esteira\"",
+      "words": [
+        {
+          "word": "Rival",
+          "start": 105.77,
+          "end": 106.03
+        },
+        {
+          "word": "corre",
+          "start": 106.03,
+          "end": 106.29
+        },
+        {
+          "word": "\"pente",
+          "start": 106.29,
+          "end": 106.55
+        },
+        {
+          "word": "de",
+          "start": 106.55,
+          "end": 106.81
+        },
+        {
+          "word": "esteira\"",
+          "start": 106.81,
+          "end": 107.07
+        }
+      ]
+    },
+    {
+      "start": 107.13,
+      "end": 109.73,
+      "text": "Derrubando os cara de pau, e gritando madeira",
+      "words": [
+        {
+          "word": "Derrubando",
+          "start": 107.13,
+          "end": 107.455
+        },
+        {
+          "word": "os",
+          "start": 107.455,
+          "end": 107.78
+        },
+        {
+          "word": "cara",
+          "start": 107.78,
+          "end": 108.105
+        },
+        {
+          "word": "de",
+          "start": 108.105,
+          "end": 108.43
+        },
+        {
+          "word": "pau,",
+          "start": 108.43,
+          "end": 108.755
+        },
+        {
+          "word": "e",
+          "start": 108.755,
+          "end": 109.08
+        },
+        {
+          "word": "gritando",
+          "start": 109.08,
+          "end": 109.405
+        },
+        {
+          "word": "madeira",
+          "start": 109.405,
+          "end": 109.73
+        }
+      ]
+    },
+    {
+      "start": 109.48,
+      "end": 111.66,
+      "text": "Nada de em cima do muro",
+      "words": [
+        {
+          "word": "Nada",
+          "start": 109.48,
+          "end": 110.58
+        },
+        {
+          "word": "de",
+          "start": 110.58,
+          "end": 110.84
+        },
+        {
+          "word": "em",
+          "start": 110.84,
+          "end": 111.045
+        },
+        {
+          "word": "cima",
+          "start": 111.045,
+          "end": 111.25
+        },
+        {
+          "word": "do",
+          "start": 111.25,
+          "end": 111.455
+        },
+        {
+          "word": "muro",
+          "start": 111.455,
+          "end": 111.66
+        }
+      ]
+    },
+    {
+      "start": 110.14,
+      "end": 113.22,
+      "text": "Mas vem tiros de todos os lados",
+      "words": [
+        {
+          "word": "Mas",
+          "start": 110.14,
+          "end": 110.38
+        },
+        {
+          "word": "vem",
+          "start": 110.38,
+          "end": 110.48
+        },
+        {
+          "word": "tiros",
+          "start": 110.48,
+          "end": 110.58
+        },
+        {
+          "word": "de",
+          "start": 110.58,
+          "end": 110.84
+        },
+        {
+          "word": "todos",
+          "start": 110.84,
+          "end": 111.66
+        },
+        {
+          "word": "os",
+          "start": 111.66,
+          "end": 111.86
+        },
+        {
+          "word": "lados",
+          "start": 111.86,
+          "end": 113.22
+        }
+      ]
+    },
+    {
+      "start": 111.88,
+      "end": 115.92,
+      "text": "Novos inimigos e antigos aliados",
+      "words": [
+        {
+          "word": "Novos",
+          "start": 111.88,
+          "end": 112.26
+        },
+        {
+          "word": "inimigos",
+          "start": 112.26,
+          "end": 112.5
+        },
+        {
+          "word": "e",
+          "start": 112.5,
+          "end": 112.82
+        },
+        {
+          "word": "antigos",
+          "start": 112.82,
+          "end": 114.37
+        },
+        {
+          "word": "aliados",
+          "start": 114.37,
+          "end": 115.92
+        }
+      ]
+    },
+    {
+      "start": 114.06,
+      "end": 118.44,
+      "text": "Difícil sair do lugar, tipo o trânsito parou",
+      "words": [
+        {
+          "word": "Difícil",
+          "start": 114.06,
+          "end": 114.35
+        },
+        {
+          "word": "sair",
+          "start": 114.35,
+          "end": 114.5
+        },
+        {
+          "word": "do",
+          "start": 114.5,
+          "end": 114.74
+        },
+        {
+          "word": "lugar,",
+          "start": 114.74,
+          "end": 115.4
+        },
+        {
+          "word": "tipo",
+          "start": 115.4,
+          "end": 115.62
+        },
+        {
+          "word": "o",
+          "start": 115.62,
+          "end": 116.56
+        },
+        {
+          "word": "trânsito",
+          "start": 116.56,
+          "end": 117.5
+        },
+        {
+          "word": "parou",
+          "start": 117.5,
+          "end": 118.44
+        }
+      ]
+    },
+    {
+      "start": 117.81,
+      "end": 120.67,
+      "text": "Mas passamos igual as motos no corredor",
+      "words": [
+        {
+          "word": "Mas",
+          "start": 117.81,
+          "end": 118.219
+        },
+        {
+          "word": "passamos",
+          "start": 118.219,
+          "end": 118.627
+        },
+        {
+          "word": "igual",
+          "start": 118.627,
+          "end": 119.036
+        },
+        {
+          "word": "as",
+          "start": 119.036,
+          "end": 119.444
+        },
+        {
+          "word": "motos",
+          "start": 119.444,
+          "end": 119.853
+        },
+        {
+          "word": "no",
+          "start": 119.853,
+          "end": 120.261
+        },
+        {
+          "word": "corredor",
+          "start": 120.261,
+          "end": 120.67
+        }
+      ]
+    },
+    {
+      "start": 120.73,
+      "end": 122.79,
+      "text": "Pedir pra morte não amolar a foice",
+      "words": [
+        {
+          "word": "Pedir",
+          "start": 120.73,
+          "end": 121.024
+        },
+        {
+          "word": "pra",
+          "start": 121.024,
+          "end": 121.319
+        },
+        {
+          "word": "morte",
+          "start": 121.319,
+          "end": 121.613
+        },
+        {
+          "word": "não",
+          "start": 121.613,
+          "end": 121.907
+        },
+        {
+          "word": "amolar",
+          "start": 121.907,
+          "end": 122.201
+        },
+        {
+          "word": "a",
+          "start": 122.201,
+          "end": 122.496
+        },
+        {
+          "word": "foice",
+          "start": 122.496,
+          "end": 122.79
+        }
+      ]
+    },
+    {
+      "start": 122.06,
+      "end": 126.16,
+      "text": "É igual esperar a ex ligar no meio da noite",
+      "words": [
+        {
+          "word": "É",
+          "start": 122.06,
+          "end": 122.92
+        },
+        {
+          "word": "igual",
+          "start": 122.92,
+          "end": 123.14
+        },
+        {
+          "word": "esperar",
+          "start": 123.14,
+          "end": 123.27
+        },
+        {
+          "word": "a",
+          "start": 123.27,
+          "end": 123.4
+        },
+        {
+          "word": "ex",
+          "start": 123.4,
+          "end": 123.53
+        },
+        {
+          "word": "ligar",
+          "start": 123.53,
+          "end": 123.66
+        },
+        {
+          "word": "no",
+          "start": 123.66,
+          "end": 123.86
+        },
+        {
+          "word": "meio",
+          "start": 123.86,
+          "end": 124.627
+        },
+        {
+          "word": "da",
+          "start": 124.627,
+          "end": 125.393
+        },
+        {
+          "word": "noite",
+          "start": 125.393,
+          "end": 126.16
+        }
+      ]
+    },
+    {
+      "start": 125.54,
+      "end": 127.6,
+      "text": "Então buscamos sempre o que comemorar",
+      "words": [
+        {
+          "word": "Então",
+          "start": 125.54,
+          "end": 125.883
+        },
+        {
+          "word": "buscamos",
+          "start": 125.883,
+          "end": 126.227
+        },
+        {
+          "word": "sempre",
+          "start": 126.227,
+          "end": 126.57
+        },
+        {
+          "word": "o",
+          "start": 126.57,
+          "end": 126.913
+        },
+        {
+          "word": "que",
+          "start": 126.913,
+          "end": 127.257
+        },
+        {
+          "word": "comemorar",
+          "start": 127.257,
+          "end": 127.6
+        }
+      ]
+    },
+    {
+      "start": 127.1,
+      "end": 131.78,
+      "text": "Tipo a bunda dela era tão grande dava até pra morar!",
+      "words": [
+        {
+          "word": "Tipo",
+          "start": 127.1,
+          "end": 127.96
+        },
+        {
+          "word": "a",
+          "start": 127.96,
+          "end": 128.14
+        },
+        {
+          "word": "bunda",
+          "start": 128.14,
+          "end": 128.544
+        },
+        {
+          "word": "dela",
+          "start": 128.544,
+          "end": 128.949
+        },
+        {
+          "word": "era",
+          "start": 128.949,
+          "end": 129.353
+        },
+        {
+          "word": "tão",
+          "start": 129.353,
+          "end": 129.758
+        },
+        {
+          "word": "grande",
+          "start": 129.758,
+          "end": 130.162
+        },
+        {
+          "word": "dava",
+          "start": 130.162,
+          "end": 130.567
+        },
+        {
+          "word": "até",
+          "start": 130.567,
+          "end": 130.971
+        },
+        {
+          "word": "pra",
+          "start": 130.971,
+          "end": 131.376
+        },
+        {
+          "word": "morar!",
+          "start": 131.376,
+          "end": 131.78
+        }
+      ]
+    },
+    {
+      "start": 130.93,
+      "end": 133.54,
+      "text": "A vida é uma ladeira me observe subir",
+      "words": [
+        {
+          "word": "A",
+          "start": 130.93,
+          "end": 131.256
+        },
+        {
+          "word": "vida",
+          "start": 131.256,
+          "end": 131.583
+        },
+        {
+          "word": "é",
+          "start": 131.583,
+          "end": 131.909
+        },
+        {
+          "word": "uma",
+          "start": 131.909,
+          "end": 132.235
+        },
+        {
+          "word": "ladeira",
+          "start": 132.235,
+          "end": 132.561
+        },
+        {
+          "word": "me",
+          "start": 132.561,
+          "end": 132.887
+        },
+        {
+          "word": "observe",
+          "start": 132.887,
+          "end": 133.214
+        },
+        {
+          "word": "subir",
+          "start": 133.214,
+          "end": 133.54
+        }
+      ]
+    },
+    {
+      "start": 133.6,
+      "end": 136.2,
+      "text": "Quando tô prestes a sumir volto a me encontrar",
+      "words": [
+        {
+          "word": "Quando",
+          "start": 133.6,
+          "end": 133.889
+        },
+        {
+          "word": "tô",
+          "start": 133.889,
+          "end": 134.178
+        },
+        {
+          "word": "prestes",
+          "start": 134.178,
+          "end": 134.467
+        },
+        {
+          "word": "a",
+          "start": 134.467,
+          "end": 134.756
+        },
+        {
+          "word": "sumir",
+          "start": 134.756,
+          "end": 135.044
+        },
+        {
+          "word": "volto",
+          "start": 135.044,
+          "end": 135.333
+        },
+        {
+          "word": "a",
+          "start": 135.333,
+          "end": 135.622
+        },
+        {
+          "word": "me",
+          "start": 135.622,
+          "end": 135.911
+        },
+        {
+          "word": "encontrar",
+          "start": 135.911,
+          "end": 136.2
+        }
+      ]
+    },
+    {
+      "start": 136.26,
+      "end": 138.71,
+      "text": "Minha maldição eu não falar o que tu quer ouvir",
+      "words": [
+        {
+          "word": "Minha",
+          "start": 136.26,
+          "end": 136.505
+        },
+        {
+          "word": "maldição",
+          "start": 136.505,
+          "end": 136.75
+        },
+        {
+          "word": "eu",
+          "start": 136.75,
+          "end": 136.995
+        },
+        {
+          "word": "não",
+          "start": 136.995,
+          "end": 137.24
+        },
+        {
+          "word": "falar",
+          "start": 137.24,
+          "end": 137.485
+        },
+        {
+          "word": "o",
+          "start": 137.485,
+          "end": 137.73
+        },
+        {
+          "word": "que",
+          "start": 137.73,
+          "end": 137.975
+        },
+        {
+          "word": "tu",
+          "start": 137.975,
+          "end": 138.22
+        },
+        {
+          "word": "quer",
+          "start": 138.22,
+          "end": 138.465
+        },
+        {
+          "word": "ouvir",
+          "start": 138.465,
+          "end": 138.71
+        }
+      ]
+    },
+    {
+      "start": 137.94,
+      "end": 142.46,
+      "text": "Sua bênção eu falar o que eu quero falar",
+      "words": [
+        {
+          "word": "Sua",
+          "start": 137.94,
+          "end": 139.28
+        },
+        {
+          "word": "bênção",
+          "start": 139.28,
+          "end": 140.3
+        },
+        {
+          "word": "eu",
+          "start": 140.3,
+          "end": 141.32
+        },
+        {
+          "word": "falar",
+          "start": 141.32,
+          "end": 141.48
+        },
+        {
+          "word": "o",
+          "start": 141.48,
+          "end": 141.64
+        },
+        {
+          "word": "que",
+          "start": 141.64,
+          "end": 141.72
+        },
+        {
+          "word": "eu",
+          "start": 141.72,
+          "end": 142.0
+        },
+        {
+          "word": "quero",
+          "start": 142.0,
+          "end": 142.18
+        },
+        {
+          "word": "falar",
+          "start": 142.18,
+          "end": 142.46
+        }
+      ]
+    },
+    {
+      "start": 141.69,
+      "end": 144.18,
+      "text": "Quando eu parecer estar morto, eu vou tá mais esperto",
+      "words": [
+        {
+          "word": "Quando",
+          "start": 141.69,
+          "end": 141.939
+        },
+        {
+          "word": "eu",
+          "start": 141.939,
+          "end": 142.188
+        },
+        {
+          "word": "parecer",
+          "start": 142.188,
+          "end": 142.437
+        },
+        {
+          "word": "estar",
+          "start": 142.437,
+          "end": 142.686
+        },
+        {
+          "word": "morto,",
+          "start": 142.686,
+          "end": 142.935
+        },
+        {
+          "word": "eu",
+          "start": 142.935,
+          "end": 143.184
+        },
+        {
+          "word": "vou",
+          "start": 143.184,
+          "end": 143.433
+        },
+        {
+          "word": "tá",
+          "start": 143.433,
+          "end": 143.682
+        },
+        {
+          "word": "mais",
+          "start": 143.682,
+          "end": 143.931
+        },
+        {
+          "word": "esperto",
+          "start": 143.931,
+          "end": 144.18
+        }
+      ]
+    },
+    {
+      "start": 144.1,
+      "end": 147.5,
+      "text": "Eu tô bebendo muito, atravessando meus desertos",
+      "words": [
+        {
+          "word": "Eu",
+          "start": 144.1,
+          "end": 144.5
+        },
+        {
+          "word": "tô",
+          "start": 144.5,
+          "end": 145.0
+        },
+        {
+          "word": "bebendo",
+          "start": 145.0,
+          "end": 145.5
+        },
+        {
+          "word": "muito,",
+          "start": 145.5,
+          "end": 146.0
+        },
+        {
+          "word": "atravessando",
+          "start": 146.0,
+          "end": 146.5
+        },
+        {
+          "word": "meus",
+          "start": 146.5,
+          "end": 147.0
+        },
+        {
+          "word": "desertos",
+          "start": 147.0,
+          "end": 147.5
+        }
+      ]
+    },
+    {
+      "start": 147.06,
+      "end": 149.22,
+      "text": "Fazendo o impossível parecer fácil várias vezes",
+      "words": [
+        {
+          "word": "Fazendo",
+          "start": 147.06,
+          "end": 147.369
+        },
+        {
+          "word": "o",
+          "start": 147.369,
+          "end": 147.677
+        },
+        {
+          "word": "impossível",
+          "start": 147.677,
+          "end": 147.986
+        },
+        {
+          "word": "parecer",
+          "start": 147.986,
+          "end": 148.294
+        },
+        {
+          "word": "fácil",
+          "start": 148.294,
+          "end": 148.603
+        },
+        {
+          "word": "várias",
+          "start": 148.603,
+          "end": 148.911
+        },
+        {
+          "word": "vezes",
+          "start": 148.911,
+          "end": 149.22
+        }
+      ]
+    },
+    {
+      "start": 149.28,
+      "end": 151.08,
+      "text": "Causando inveja nos Deuses",
+      "words": [
+        {
+          "word": "Causando",
+          "start": 149.28,
+          "end": 149.73
+        },
+        {
+          "word": "inveja",
+          "start": 149.73,
+          "end": 150.18
+        },
+        {
+          "word": "nos",
+          "start": 150.18,
+          "end": 150.63
+        },
+        {
+          "word": "Deuses",
+          "start": 150.63,
+          "end": 151.08
+        }
+      ]
+    },
+    {
+      "start": 152.24,
+      "end": 153.72,
+      "text": "Dispô quem tem?",
+      "words": [
+        {
+          "word": "Dispô",
+          "start": 152.24,
+          "end": 152.733
+        },
+        {
+          "word": "quem",
+          "start": 152.733,
+          "end": 153.227
+        },
+        {
+          "word": "tem?",
+          "start": 153.227,
+          "end": 153.72
+        }
+      ]
+    },
+    {
+      "start": 153.78,
+      "end": 155.0,
+      "text": "Te bato \"Tekken\"",
+      "words": [
+        {
+          "word": "Te",
+          "start": 153.78,
+          "end": 154.187
+        },
+        {
+          "word": "bato",
+          "start": 154.187,
+          "end": 154.593
+        },
+        {
+          "word": "\"Tekken\"",
+          "start": 154.593,
+          "end": 155.0
+        }
+      ]
+    },
+    {
+      "start": 155.06,
+      "end": 157.76,
+      "text": "O clima quente, te esfria, tente!",
+      "words": [
+        {
+          "word": "O",
+          "start": 155.06,
+          "end": 155.51
+        },
+        {
+          "word": "clima",
+          "start": 155.51,
+          "end": 155.96
+        },
+        {
+          "word": "quente,",
+          "start": 155.96,
+          "end": 156.41
+        },
+        {
+          "word": "te",
+          "start": 156.41,
+          "end": 156.86
+        },
+        {
+          "word": "esfria,",
+          "start": 156.86,
+          "end": 157.31
+        },
+        {
+          "word": "tente!",
+          "start": 157.31,
+          "end": 157.76
+        }
+      ]
+    },
+    {
+      "start": 157.92,
+      "end": 160.29,
+      "text": "Tá pra nascer quem vai me parar (aborta)",
+      "words": [
+        {
+          "word": "Tá",
+          "start": 157.92,
+          "end": 158.216
+        },
+        {
+          "word": "pra",
+          "start": 158.216,
+          "end": 158.512
+        },
+        {
+          "word": "nascer",
+          "start": 158.512,
+          "end": 158.809
+        },
+        {
+          "word": "quem",
+          "start": 158.809,
+          "end": 159.105
+        },
+        {
+          "word": "vai",
+          "start": 159.105,
+          "end": 159.401
+        },
+        {
+          "word": "me",
+          "start": 159.401,
+          "end": 159.697
+        },
+        {
+          "word": "parar",
+          "start": 159.697,
+          "end": 159.994
+        },
+        {
+          "word": "(aborta)",
+          "start": 159.994,
+          "end": 160.29
+        }
+      ]
+    },
+    {
+      "start": 160.35,
+      "end": 161.41,
+      "text": "Cês querem a vida de clipe mas eu sou o diretor (corta)",
+      "words": [
+        {
+          "word": "Cês",
+          "start": 160.35,
+          "end": 160.438
+        },
+        {
+          "word": "querem",
+          "start": 160.438,
+          "end": 160.527
+        },
+        {
+          "word": "a",
+          "start": 160.527,
+          "end": 160.615
+        },
+        {
+          "word": "vida",
+          "start": 160.615,
+          "end": 160.703
+        },
+        {
+          "word": "de",
+          "start": 160.703,
+          "end": 160.792
+        },
+        {
+          "word": "clipe",
+          "start": 160.792,
+          "end": 160.88
+        },
+        {
+          "word": "mas",
+          "start": 160.88,
+          "end": 160.968
+        },
+        {
+          "word": "eu",
+          "start": 160.968,
+          "end": 161.057
+        },
+        {
+          "word": "sou",
+          "start": 161.057,
+          "end": 161.145
+        },
+        {
+          "word": "o",
+          "start": 161.145,
+          "end": 161.233
+        },
+        {
+          "word": "diretor",
+          "start": 161.233,
+          "end": 161.322
+        },
+        {
+          "word": "(corta)",
+          "start": 161.322,
+          "end": 161.41
+        }
+      ]
+    },
+    {
+      "start": 161.47,
+      "end": 163.2,
+      "text": "Sou traficado por mim",
+      "words": [
+        {
+          "word": "Sou",
+          "start": 161.47,
+          "end": 161.903
+        },
+        {
+          "word": "traficado",
+          "start": 161.903,
+          "end": 162.335
+        },
+        {
+          "word": "por",
+          "start": 162.335,
+          "end": 162.767
+        },
+        {
+          "word": "mim",
+          "start": 162.767,
+          "end": 163.2
+        }
+      ]
+    },
+    {
+      "start": 163.26,
+      "end": 164.11,
+      "text": "Eu escrevo e o santo desce",
+      "words": [
+        {
+          "word": "Eu",
+          "start": 163.26,
+          "end": 163.402
+        },
+        {
+          "word": "escrevo",
+          "start": 163.402,
+          "end": 163.543
+        },
+        {
+          "word": "e",
+          "start": 163.543,
+          "end": 163.685
+        },
+        {
+          "word": "o",
+          "start": 163.685,
+          "end": 163.827
+        },
+        {
+          "word": "santo",
+          "start": 163.827,
+          "end": 163.968
+        },
+        {
+          "word": "desce",
+          "start": 163.968,
+          "end": 164.11
+        }
+      ]
+    },
+    {
+      "start": 163.4,
+      "end": 165.88,
+      "text": "Permita-me que a prece",
+      "words": [
+        {
+          "word": "Permita-me",
+          "start": 163.4,
+          "end": 163.65
+        },
+        {
+          "word": "que",
+          "start": 163.65,
+          "end": 163.76
+        },
+        {
+          "word": "a",
+          "start": 163.76,
+          "end": 163.9
+        },
+        {
+          "word": "prece",
+          "start": 163.9,
+          "end": 165.88
+        }
+      ]
+    },
+    {
+      "start": 165.45,
+      "end": 168.02,
+      "text": "Seja breve como a seca seca esse solo fétido",
+      "words": [
+        {
+          "word": "Seja",
+          "start": 165.45,
+          "end": 165.736
+        },
+        {
+          "word": "breve",
+          "start": 165.736,
+          "end": 166.021
+        },
+        {
+          "word": "como",
+          "start": 166.021,
+          "end": 166.307
+        },
+        {
+          "word": "a",
+          "start": 166.307,
+          "end": 166.592
+        },
+        {
+          "word": "seca",
+          "start": 166.592,
+          "end": 166.878
+        },
+        {
+          "word": "seca",
+          "start": 166.878,
+          "end": 167.163
+        },
+        {
+          "word": "esse",
+          "start": 167.163,
+          "end": 167.449
+        },
+        {
+          "word": "solo",
+          "start": 167.449,
+          "end": 167.734
+        },
+        {
+          "word": "fétido",
+          "start": 167.734,
+          "end": 168.02
+        }
+      ]
+    },
+    {
+      "start": 168.08,
+      "end": 169.16,
+      "text": "Fértil em gerar mentira",
+      "words": [
+        {
+          "word": "Fértil",
+          "start": 168.08,
+          "end": 168.35
+        },
+        {
+          "word": "em",
+          "start": 168.35,
+          "end": 168.62
+        },
+        {
+          "word": "gerar",
+          "start": 168.62,
+          "end": 168.89
+        },
+        {
+          "word": "mentira",
+          "start": 168.89,
+          "end": 169.16
+        }
+      ]
+    },
+    {
+      "start": 168.98,
+      "end": 172.4,
+      "text": "Me tira dessa terra, ela me suga igual Vampira",
+      "words": [
+        {
+          "word": "Me",
+          "start": 168.98,
+          "end": 169.28
+        },
+        {
+          "word": "tira",
+          "start": 169.28,
+          "end": 169.653
+        },
+        {
+          "word": "dessa",
+          "start": 169.653,
+          "end": 170.025
+        },
+        {
+          "word": "terra,",
+          "start": 170.025,
+          "end": 170.398
+        },
+        {
+          "word": "ela",
+          "start": 170.398,
+          "end": 170.77
+        },
+        {
+          "word": "me",
+          "start": 170.77,
+          "end": 171.142
+        },
+        {
+          "word": "suga",
+          "start": 171.142,
+          "end": 171.515
+        },
+        {
+          "word": "igual",
+          "start": 171.515,
+          "end": 172.028
+        },
+        {
+          "word": "Vampira",
+          "start": 172.028,
+          "end": 172.4
+        }
+      ]
+    },
+    {
+      "start": 171.74,
+      "end": 174.06,
+      "text": "Por quanto eu tempo eu protelei com meu encaixe certo",
+      "words": [
+        {
+          "word": "Por",
+          "start": 171.74,
+          "end": 171.972
+        },
+        {
+          "word": "quanto",
+          "start": 171.972,
+          "end": 172.204
+        },
+        {
+          "word": "eu",
+          "start": 172.204,
+          "end": 172.436
+        },
+        {
+          "word": "tempo",
+          "start": 172.436,
+          "end": 172.668
+        },
+        {
+          "word": "eu",
+          "start": 172.668,
+          "end": 172.9
+        },
+        {
+          "word": "protelei",
+          "start": 172.9,
+          "end": 173.132
+        },
+        {
+          "word": "com",
+          "start": 173.132,
+          "end": 173.364
+        },
+        {
+          "word": "meu",
+          "start": 173.364,
+          "end": 173.596
+        },
+        {
+          "word": "encaixe",
+          "start": 173.596,
+          "end": 173.828
+        },
+        {
+          "word": "certo",
+          "start": 173.828,
+          "end": 174.06
+        }
+      ]
+    },
+    {
+      "start": 174.12,
+      "end": 176.96,
+      "text": "Pra encaixar no Lego cada palavra de nojo",
+      "words": [
+        {
+          "word": "Pra",
+          "start": 174.12,
+          "end": 174.475
+        },
+        {
+          "word": "encaixar",
+          "start": 174.475,
+          "end": 174.83
+        },
+        {
+          "word": "no",
+          "start": 174.83,
+          "end": 175.185
+        },
+        {
+          "word": "Lego",
+          "start": 175.185,
+          "end": 175.54
+        },
+        {
+          "word": "cada",
+          "start": 175.54,
+          "end": 175.895
+        },
+        {
+          "word": "palavra",
+          "start": 175.895,
+          "end": 176.25
+        },
+        {
+          "word": "de",
+          "start": 176.25,
+          "end": 176.605
+        },
+        {
+          "word": "nojo",
+          "start": 176.605,
+          "end": 176.96
+        }
+      ]
+    },
+    {
+      "start": 176.28,
+      "end": 180.0,
+      "text": "Dessa cara de sonsa eu revelei cada mistério",
+      "words": [
+        {
+          "word": "Dessa",
+          "start": 176.28,
+          "end": 176.615
+        },
+        {
+          "word": "cara",
+          "start": 176.615,
+          "end": 176.81
+        },
+        {
+          "word": "de",
+          "start": 176.81,
+          "end": 177.005
+        },
+        {
+          "word": "sonsa",
+          "start": 177.005,
+          "end": 177.2
+        },
+        {
+          "word": "eu",
+          "start": 177.2,
+          "end": 177.38
+        },
+        {
+          "word": "revelei",
+          "start": 177.38,
+          "end": 178.18
+        },
+        {
+          "word": "cada",
+          "start": 178.18,
+          "end": 179.2
+        },
+        {
+          "word": "mistério",
+          "start": 179.2,
+          "end": 180.0
+        }
+      ]
+    },
+    {
+      "start": 179.59,
+      "end": 182.52,
+      "text": "E se eu te fiz chorar me perdoa, eu te compro um estojo novo",
+      "words": [
+        {
+          "word": "E",
+          "start": 179.59,
+          "end": 179.799
+        },
+        {
+          "word": "se",
+          "start": 179.799,
+          "end": 180.009
+        },
+        {
+          "word": "eu",
+          "start": 180.009,
+          "end": 180.218
+        },
+        {
+          "word": "te",
+          "start": 180.218,
+          "end": 180.427
+        },
+        {
+          "word": "fiz",
+          "start": 180.427,
+          "end": 180.636
+        },
+        {
+          "word": "chorar",
+          "start": 180.636,
+          "end": 180.846
+        },
+        {
+          "word": "me",
+          "start": 180.846,
+          "end": 181.055
+        },
+        {
+          "word": "perdoa,",
+          "start": 181.055,
+          "end": 181.264
+        },
+        {
+          "word": "eu",
+          "start": 181.264,
+          "end": 181.474
+        },
+        {
+          "word": "te",
+          "start": 181.474,
+          "end": 181.683
+        },
+        {
+          "word": "compro",
+          "start": 181.683,
+          "end": 181.892
+        },
+        {
+          "word": "um",
+          "start": 181.892,
+          "end": 182.101
+        },
+        {
+          "word": "estojo",
+          "start": 182.101,
+          "end": 182.311
+        },
+        {
+          "word": "novo",
+          "start": 182.311,
+          "end": 182.52
+        }
+      ]
+    },
+    {
+      "start": 182.58,
+      "end": 185.67,
+      "text": "É por mim e por nós que ando vomitando ouro",
+      "words": [
+        {
+          "word": "É",
+          "start": 182.58,
+          "end": 182.889
+        },
+        {
+          "word": "por",
+          "start": 182.889,
+          "end": 183.198
+        },
+        {
+          "word": "mim",
+          "start": 183.198,
+          "end": 183.507
+        },
+        {
+          "word": "e",
+          "start": 183.507,
+          "end": 183.816
+        },
+        {
+          "word": "por",
+          "start": 183.816,
+          "end": 184.125
+        },
+        {
+          "word": "nós",
+          "start": 184.125,
+          "end": 184.434
+        },
+        {
+          "word": "que",
+          "start": 184.434,
+          "end": 184.743
+        },
+        {
+          "word": "ando",
+          "start": 184.743,
+          "end": 185.052
+        },
+        {
+          "word": "vomitando",
+          "start": 185.052,
+          "end": 185.361
+        },
+        {
+          "word": "ouro",
+          "start": 185.361,
+          "end": 185.67
+        }
+      ]
+    },
+    {
+      "start": 185.73,
+      "end": 187.42,
+      "text": "Cada palavra falada não volta só vira o jogo",
+      "words": [
+        {
+          "word": "Cada",
+          "start": 185.73,
+          "end": 185.918
+        },
+        {
+          "word": "palavra",
+          "start": 185.918,
+          "end": 186.106
+        },
+        {
+          "word": "falada",
+          "start": 186.106,
+          "end": 186.293
+        },
+        {
+          "word": "não",
+          "start": 186.293,
+          "end": 186.481
+        },
+        {
+          "word": "volta",
+          "start": 186.481,
+          "end": 186.669
+        },
+        {
+          "word": "só",
+          "start": 186.669,
+          "end": 186.857
+        },
+        {
+          "word": "vira",
+          "start": 186.857,
+          "end": 187.044
+        },
+        {
+          "word": "o",
+          "start": 187.044,
+          "end": 187.232
+        },
+        {
+          "word": "jogo",
+          "start": 187.232,
+          "end": 187.42
+        }
+      ]
+    },
+    {
+      "start": 187.24,
+      "end": 191.28,
+      "text": "É poetas no topo, nos capa é só soco",
+      "words": [
+        {
+          "word": "É",
+          "start": 187.24,
+          "end": 187.78
+        },
+        {
+          "word": "poetas",
+          "start": 187.78,
+          "end": 188.0
+        },
+        {
+          "word": "no",
+          "start": 188.0,
+          "end": 188.22
+        },
+        {
+          "word": "topo,",
+          "start": 188.22,
+          "end": 188.44
+        },
+        {
+          "word": "nos",
+          "start": 188.44,
+          "end": 188.58
+        },
+        {
+          "word": "capa",
+          "start": 188.58,
+          "end": 189.255
+        },
+        {
+          "word": "é",
+          "start": 189.255,
+          "end": 189.93
+        },
+        {
+          "word": "só",
+          "start": 189.93,
+          "end": 190.605
+        },
+        {
+          "word": "soco",
+          "start": 190.605,
+          "end": 191.28
+        }
+      ]
+    },
+    {
+      "start": 190.85,
+      "end": 192.65,
+      "text": "Respirando fundo, e pouco",
+      "words": [
+        {
+          "word": "Respirando",
+          "start": 190.85,
+          "end": 191.3
+        },
+        {
+          "word": "fundo,",
+          "start": 191.3,
+          "end": 191.75
+        },
+        {
+          "word": "e",
+          "start": 191.75,
+          "end": 192.2
+        },
+        {
+          "word": "pouco",
+          "start": 192.2,
+          "end": 192.65
+        }
+      ]
+    },
+    {
+      "start": 191.86,
+      "end": 196.22,
+      "text": "Vai retrucar porque sabe que é, né?",
+      "words": [
+        {
+          "word": "Vai",
+          "start": 191.86,
+          "end": 192.128
+        },
+        {
+          "word": "retrucar",
+          "start": 192.128,
+          "end": 192.256
+        },
+        {
+          "word": "porque",
+          "start": 192.256,
+          "end": 192.384
+        },
+        {
+          "word": "sabe",
+          "start": 192.384,
+          "end": 192.512
+        },
+        {
+          "word": "que",
+          "start": 192.512,
+          "end": 192.64
+        },
+        {
+          "word": "é,",
+          "start": 192.64,
+          "end": 193.02
+        },
+        {
+          "word": "né?",
+          "start": 193.02,
+          "end": 196.22
+        }
+      ]
+    },
+    {
+      "start": 195.39,
+      "end": 197.8,
+      "text": "Pros maloca fraco a vida tá pautada nisso",
+      "words": [
+        {
+          "word": "Pros",
+          "start": 195.39,
+          "end": 195.691
+        },
+        {
+          "word": "maloca",
+          "start": 195.691,
+          "end": 195.993
+        },
+        {
+          "word": "fraco",
+          "start": 195.993,
+          "end": 196.294
+        },
+        {
+          "word": "a",
+          "start": 196.294,
+          "end": 196.595
+        },
+        {
+          "word": "vida",
+          "start": 196.595,
+          "end": 196.896
+        },
+        {
+          "word": "tá",
+          "start": 196.896,
+          "end": 197.197
+        },
+        {
+          "word": "pautada",
+          "start": 197.197,
+          "end": 197.499
+        },
+        {
+          "word": "nisso",
+          "start": 197.499,
+          "end": 197.8
+        }
+      ]
+    },
+    {
+      "start": 197.04,
+      "end": 199.9,
+      "text": "O taro que te traga e traz mulher, né?",
+      "words": [
+        {
+          "word": "O",
+          "start": 197.04,
+          "end": 197.89
+        },
+        {
+          "word": "taro",
+          "start": 197.89,
+          "end": 198.6
+        },
+        {
+          "word": "que",
+          "start": 198.6,
+          "end": 198.92
+        },
+        {
+          "word": "te",
+          "start": 198.92,
+          "end": 199.0
+        },
+        {
+          "word": "traga",
+          "start": 199.0,
+          "end": 199.08
+        },
+        {
+          "word": "e",
+          "start": 198.92,
+          "end": 199.42
+        },
+        {
+          "word": "traz",
+          "start": 199.42,
+          "end": 199.5
+        },
+        {
+          "word": "mulher,",
+          "start": 199.5,
+          "end": 199.58
+        },
+        {
+          "word": "né?",
+          "start": 199.42,
+          "end": 199.9
+        }
+      ]
+    },
+    {
+      "start": 200.56,
+      "end": 203.12,
+      "text": "Fez o que queria agora faz o mais difícil",
+      "words": [
+        {
+          "word": "Fez",
+          "start": 200.56,
+          "end": 200.844
+        },
+        {
+          "word": "o",
+          "start": 200.844,
+          "end": 201.129
+        },
+        {
+          "word": "que",
+          "start": 201.129,
+          "end": 201.413
+        },
+        {
+          "word": "queria",
+          "start": 201.413,
+          "end": 201.698
+        },
+        {
+          "word": "agora",
+          "start": 201.698,
+          "end": 201.982
+        },
+        {
+          "word": "faz",
+          "start": 201.982,
+          "end": 202.267
+        },
+        {
+          "word": "o",
+          "start": 202.267,
+          "end": 202.551
+        },
+        {
+          "word": "mais",
+          "start": 202.551,
+          "end": 202.836
+        },
+        {
+          "word": "difícil",
+          "start": 202.836,
+          "end": 203.12
+        }
+      ]
+    },
+    {
+      "start": 203.18,
+      "end": 205.76,
+      "text": "Liga pra mim de um cel qualquer, é",
+      "words": [
+        {
+          "word": "Liga",
+          "start": 203.18,
+          "end": 203.502
+        },
+        {
+          "word": "pra",
+          "start": 203.502,
+          "end": 203.825
+        },
+        {
+          "word": "mim",
+          "start": 203.825,
+          "end": 204.148
+        },
+        {
+          "word": "de",
+          "start": 204.148,
+          "end": 204.47
+        },
+        {
+          "word": "um",
+          "start": 204.47,
+          "end": 204.792
+        },
+        {
+          "word": "cel",
+          "start": 204.792,
+          "end": 205.115
+        },
+        {
+          "word": "qualquer,",
+          "start": 205.115,
+          "end": 205.438
+        },
+        {
+          "word": "é",
+          "start": 205.438,
+          "end": 205.76
+        }
+      ]
+    },
+    {
+      "start": 205.38,
+      "end": 208.84,
+      "text": "A algema que te fode o que tu tem no coração",
+      "words": [
+        {
+          "word": "A",
+          "start": 205.38,
+          "end": 205.57
+        },
+        {
+          "word": "algema",
+          "start": 205.54,
+          "end": 205.59
+        },
+        {
+          "word": "que",
+          "start": 205.56,
+          "end": 205.61
+        },
+        {
+          "word": "te",
+          "start": 205.58,
+          "end": 205.63
+        },
+        {
+          "word": "fode",
+          "start": 205.6,
+          "end": 205.65
+        },
+        {
+          "word": "o",
+          "start": 205.62,
+          "end": 205.78
+        },
+        {
+          "word": "que",
+          "start": 205.78,
+          "end": 205.96
+        },
+        {
+          "word": "tu",
+          "start": 205.96,
+          "end": 206.68
+        },
+        {
+          "word": "tem",
+          "start": 206.68,
+          "end": 207.4
+        },
+        {
+          "word": "no",
+          "start": 207.4,
+          "end": 208.12
+        },
+        {
+          "word": "coração",
+          "start": 208.12,
+          "end": 208.84
+        }
+      ]
+    },
+    {
+      "start": 208.54,
+      "end": 210.86,
+      "text": "E se sentir saudade da um rolê",
+      "words": [
+        {
+          "word": "E",
+          "start": 208.54,
+          "end": 208.84
+        },
+        {
+          "word": "se",
+          "start": 208.84,
+          "end": 208.89
+        },
+        {
+          "word": "sentir",
+          "start": 208.86,
+          "end": 208.91
+        },
+        {
+          "word": "saudade",
+          "start": 208.88,
+          "end": 208.93
+        },
+        {
+          "word": "da",
+          "start": 208.9,
+          "end": 208.95
+        },
+        {
+          "word": "um",
+          "start": 208.92,
+          "end": 209.02
+        },
+        {
+          "word": "rolê",
+          "start": 209.02,
+          "end": 210.86
+        }
+      ]
+    },
+    {
+      "start": 210.72,
+      "end": 214.1,
+      "text": "Que agora a prioridade é redescobrir minha função",
+      "words": [
+        {
+          "word": "Que",
+          "start": 210.72,
+          "end": 211.06
+        },
+        {
+          "word": "agora",
+          "start": 211.06,
+          "end": 211.494
+        },
+        {
+          "word": "a",
+          "start": 211.494,
+          "end": 211.929
+        },
+        {
+          "word": "prioridade",
+          "start": 211.929,
+          "end": 212.363
+        },
+        {
+          "word": "é",
+          "start": 212.363,
+          "end": 212.797
+        },
+        {
+          "word": "redescobrir",
+          "start": 212.797,
+          "end": 213.231
+        },
+        {
+          "word": "minha",
+          "start": 213.231,
+          "end": 213.666
+        },
+        {
+          "word": "função",
+          "start": 213.666,
+          "end": 214.1
+        }
+      ]
+    },
+    {
+      "start": 213.48,
+      "end": 215.62,
+      "text": "De tanto usar referência virei referência",
+      "words": [
+        {
+          "word": "De",
+          "start": 213.48,
+          "end": 213.837
+        },
+        {
+          "word": "tanto",
+          "start": 213.837,
+          "end": 214.193
+        },
+        {
+          "word": "usar",
+          "start": 214.193,
+          "end": 214.55
+        },
+        {
+          "word": "referência",
+          "start": 214.55,
+          "end": 214.907
+        },
+        {
+          "word": "virei",
+          "start": 214.907,
+          "end": 215.263
+        },
+        {
+          "word": "referência",
+          "start": 215.263,
+          "end": 215.62
+        }
+      ]
+    },
+    {
+      "start": 215.68,
+      "end": 218.47,
+      "text": "Até que meus ídolos me fazem reverência",
+      "words": [
+        {
+          "word": "Até",
+          "start": 215.68,
+          "end": 216.079
+        },
+        {
+          "word": "que",
+          "start": 216.079,
+          "end": 216.477
+        },
+        {
+          "word": "meus",
+          "start": 216.477,
+          "end": 216.876
+        },
+        {
+          "word": "ídolos",
+          "start": 216.876,
+          "end": 217.274
+        },
+        {
+          "word": "me",
+          "start": 217.274,
+          "end": 217.673
+        },
+        {
+          "word": "fazem",
+          "start": 217.673,
+          "end": 218.071
+        },
+        {
+          "word": "reverência",
+          "start": 218.071,
+          "end": 218.47
+        }
+      ]
+    },
+    {
+      "start": 218.53,
+      "end": 220.87,
+      "text": "Nós somos rimas adultas, tu adolescência",
+      "words": [
+        {
+          "word": "Nós",
+          "start": 218.53,
+          "end": 218.92
+        },
+        {
+          "word": "somos",
+          "start": 218.92,
+          "end": 219.31
+        },
+        {
+          "word": "rimas",
+          "start": 219.31,
+          "end": 219.7
+        },
+        {
+          "word": "adultas,",
+          "start": 219.7,
+          "end": 220.09
+        },
+        {
+          "word": "tu",
+          "start": 220.09,
+          "end": 220.48
+        },
+        {
+          "word": "adolescência",
+          "start": 220.48,
+          "end": 220.87
+        }
+      ]
+    },
+    {
+      "start": 220.93,
+      "end": 224.03,
+      "text": "Sou pesadelo, então mije na cama, tipo incontinência",
+      "words": [
+        {
+          "word": "Sou",
+          "start": 220.93,
+          "end": 221.317
+        },
+        {
+          "word": "pesadelo,",
+          "start": 221.317,
+          "end": 221.705
+        },
+        {
+          "word": "então",
+          "start": 221.705,
+          "end": 222.093
+        },
+        {
+          "word": "mije",
+          "start": 222.093,
+          "end": 222.48
+        },
+        {
+          "word": "na",
+          "start": 222.48,
+          "end": 222.868
+        },
+        {
+          "word": "cama,",
+          "start": 222.868,
+          "end": 223.255
+        },
+        {
+          "word": "tipo",
+          "start": 223.255,
+          "end": 223.643
+        },
+        {
+          "word": "incontinência",
+          "start": 223.643,
+          "end": 224.03
+        }
+      ]
+    },
+    {
+      "start": 223.22,
+      "end": 226.74,
+      "text": "Notei, depois do destaque fui odiado",
+      "words": [
+        {
+          "word": "Notei,",
+          "start": 223.22,
+          "end": 223.99
+        },
+        {
+          "word": "depois",
+          "start": 223.99,
+          "end": 224.62
+        },
+        {
+          "word": "do",
+          "start": 224.62,
+          "end": 224.82
+        },
+        {
+          "word": "destaque",
+          "start": 224.82,
+          "end": 225.46
+        },
+        {
+          "word": "fui",
+          "start": 225.46,
+          "end": 226.1
+        },
+        {
+          "word": "odiado",
+          "start": 226.1,
+          "end": 226.74
+        }
+      ]
+    },
+    {
+      "start": 225.5,
+      "end": 229.36,
+      "text": "Ainda que escrevo clássicos, tipo Jorge Amado",
+      "words": [
+        {
+          "word": "Ainda",
+          "start": 225.5,
+          "end": 226.095
+        },
+        {
+          "word": "que",
+          "start": 226.095,
+          "end": 226.55
+        },
+        {
+          "word": "escrevo",
+          "start": 226.55,
+          "end": 227.005
+        },
+        {
+          "word": "clássicos,",
+          "start": 227.005,
+          "end": 227.46
+        },
+        {
+          "word": "tipo",
+          "start": 227.46,
+          "end": 227.8
+        },
+        {
+          "word": "Jorge",
+          "start": 227.8,
+          "end": 228.58
+        },
+        {
+          "word": "Amado",
+          "start": 228.58,
+          "end": 229.36
+        }
+      ]
+    },
+    {
+      "start": 228.95,
+      "end": 231.2,
+      "text": "No topo da cadeia alimentar",
+      "words": [
+        {
+          "word": "No",
+          "start": 228.95,
+          "end": 229.4
+        },
+        {
+          "word": "topo",
+          "start": 229.4,
+          "end": 229.85
+        },
+        {
+          "word": "da",
+          "start": 229.85,
+          "end": 230.3
+        },
+        {
+          "word": "cadeia",
+          "start": 230.3,
+          "end": 230.75
+        },
+        {
+          "word": "alimentar",
+          "start": 230.75,
+          "end": 231.2
+        }
+      ]
+    },
+    {
+      "start": 230.76,
+      "end": 235.48,
+      "text": "Então vou comer todos eles de porrada e as minas que quiser me dar",
+      "words": [
+        {
+          "word": "Então",
+          "start": 230.76,
+          "end": 230.95
+        },
+        {
+          "word": "vou",
+          "start": 230.932,
+          "end": 230.982
+        },
+        {
+          "word": "comer",
+          "start": 230.964,
+          "end": 231.014
+        },
+        {
+          "word": "todos",
+          "start": 230.996,
+          "end": 231.046
+        },
+        {
+          "word": "eles",
+          "start": 231.028,
+          "end": 231.078
+        },
+        {
+          "word": "de",
+          "start": 231.06,
+          "end": 231.11
+        },
+        {
+          "word": "porrada",
+          "start": 231.092,
+          "end": 231.142
+        },
+        {
+          "word": "e",
+          "start": 231.124,
+          "end": 231.174
+        },
+        {
+          "word": "as",
+          "start": 231.156,
+          "end": 231.206
+        },
+        {
+          "word": "minas",
+          "start": 231.188,
+          "end": 231.238
+        },
+        {
+          "word": "que",
+          "start": 231.22,
+          "end": 231.6
+        },
+        {
+          "word": "quiser",
+          "start": 231.6,
+          "end": 232.893
+        },
+        {
+          "word": "me",
+          "start": 232.893,
+          "end": 234.187
+        },
+        {
+          "word": "dar",
+          "start": 234.187,
+          "end": 235.48
+        }
+      ]
+    },
+    {
+      "start": 234.4,
+      "end": 237.33,
+      "text": "Malandrão eu? Não! É que vocês são bobo",
+      "words": [
+        {
+          "word": "Malandrão",
+          "start": 234.4,
+          "end": 234.766
+        },
+        {
+          "word": "eu?",
+          "start": 234.766,
+          "end": 235.132
+        },
+        {
+          "word": "Não!",
+          "start": 235.132,
+          "end": 235.499
+        },
+        {
+          "word": "É",
+          "start": 235.499,
+          "end": 235.865
+        },
+        {
+          "word": "que",
+          "start": 235.865,
+          "end": 236.231
+        },
+        {
+          "word": "vocês",
+          "start": 236.231,
+          "end": 236.598
+        },
+        {
+          "word": "são",
+          "start": 236.598,
+          "end": 236.964
+        },
+        {
+          "word": "bobo",
+          "start": 236.964,
+          "end": 237.33
+        }
+      ]
+    },
+    {
+      "start": 237.39,
+      "end": 238.63,
+      "text": "Ela quer guerra, não terá",
+      "words": [
+        {
+          "word": "Ela",
+          "start": 237.39,
+          "end": 237.638
+        },
+        {
+          "word": "quer",
+          "start": 237.638,
+          "end": 237.886
+        },
+        {
+          "word": "guerra,",
+          "start": 237.886,
+          "end": 238.134
+        },
+        {
+          "word": "não",
+          "start": 238.134,
+          "end": 238.382
+        },
+        {
+          "word": "terá",
+          "start": 238.382,
+          "end": 238.63
+        }
+      ]
+    },
+    {
+      "start": 237.8,
+      "end": 241.06,
+      "text": "Se ela quer transa, eu quero em dobro",
+      "words": [
+        {
+          "word": "Se",
+          "start": 237.8,
+          "end": 238.06
+        },
+        {
+          "word": "ela",
+          "start": 238.06,
+          "end": 238.18
+        },
+        {
+          "word": "quer",
+          "start": 238.18,
+          "end": 238.44
+        },
+        {
+          "word": "transa,",
+          "start": 238.44,
+          "end": 239.88
+        },
+        {
+          "word": "eu",
+          "start": 239.88,
+          "end": 240.12
+        },
+        {
+          "word": "quero",
+          "start": 240.12,
+          "end": 240.433
+        },
+        {
+          "word": "em",
+          "start": 240.433,
+          "end": 240.747
+        },
+        {
+          "word": "dobro",
+          "start": 240.747,
+          "end": 241.06
+        }
+      ]
+    },
+    {
+      "start": 239.74,
+      "end": 243.18,
+      "text": "Opinião é igual cu e vocês dão demais",
+      "words": [
+        {
+          "word": "Opinião",
+          "start": 239.74,
+          "end": 240.4
+        },
+        {
+          "word": "é",
+          "start": 240.4,
+          "end": 240.64
+        },
+        {
+          "word": "igual",
+          "start": 240.64,
+          "end": 240.69
+        },
+        {
+          "word": "cu",
+          "start": 240.687,
+          "end": 240.737
+        },
+        {
+          "word": "e",
+          "start": 240.733,
+          "end": 240.783
+        },
+        {
+          "word": "vocês",
+          "start": 240.78,
+          "end": 241.06
+        },
+        {
+          "word": "dão",
+          "start": 241.06,
+          "end": 242.12
+        },
+        {
+          "word": "demais",
+          "start": 242.12,
+          "end": 243.18
+        }
+      ]
+    },
+    {
+      "start": 242.6,
+      "end": 245.28,
+      "text": "O meu ditado é diferente, aí se fala, aqui se faz",
+      "words": [
+        {
+          "word": "O",
+          "start": 242.6,
+          "end": 242.844
+        },
+        {
+          "word": "meu",
+          "start": 242.844,
+          "end": 243.087
+        },
+        {
+          "word": "ditado",
+          "start": 243.087,
+          "end": 243.331
+        },
+        {
+          "word": "é",
+          "start": 243.331,
+          "end": 243.575
+        },
+        {
+          "word": "diferente,",
+          "start": 243.575,
+          "end": 243.818
+        },
+        {
+          "word": "aí",
+          "start": 243.818,
+          "end": 244.062
+        },
+        {
+          "word": "se",
+          "start": 244.062,
+          "end": 244.305
+        },
+        {
+          "word": "fala,",
+          "start": 244.305,
+          "end": 244.549
+        },
+        {
+          "word": "aqui",
+          "start": 244.549,
+          "end": 244.793
+        },
+        {
+          "word": "se",
+          "start": 244.793,
+          "end": 245.036
+        },
+        {
+          "word": "faz",
+          "start": 245.036,
+          "end": 245.28
+        }
+      ]
+    },
+    {
+      "start": 245.34,
+      "end": 247.97,
+      "text": "Minhas rimas produtos caros, as deles outlet",
+      "words": [
+        {
+          "word": "Minhas",
+          "start": 245.34,
+          "end": 245.716
+        },
+        {
+          "word": "rimas",
+          "start": 245.716,
+          "end": 246.091
+        },
+        {
+          "word": "produtos",
+          "start": 246.091,
+          "end": 246.467
+        },
+        {
+          "word": "caros,",
+          "start": 246.467,
+          "end": 246.843
+        },
+        {
+          "word": "as",
+          "start": 246.843,
+          "end": 247.219
+        },
+        {
+          "word": "deles",
+          "start": 247.219,
+          "end": 247.594
+        },
+        {
+          "word": "outlet",
+          "start": 247.594,
+          "end": 247.97
+        }
+      ]
+    },
+    {
+      "start": 248.03,
+      "end": 250.64,
+      "text": "Bebemos água da fonte, ele água do toalete",
+      "words": [
+        {
+          "word": "Bebemos",
+          "start": 248.03,
+          "end": 248.356
+        },
+        {
+          "word": "água",
+          "start": 248.356,
+          "end": 248.683
+        },
+        {
+          "word": "da",
+          "start": 248.683,
+          "end": 249.009
+        },
+        {
+          "word": "fonte,",
+          "start": 249.009,
+          "end": 249.335
+        },
+        {
+          "word": "ele",
+          "start": 249.335,
+          "end": 249.661
+        },
+        {
+          "word": "água",
+          "start": 249.661,
+          "end": 249.987
+        },
+        {
+          "word": "do",
+          "start": 249.987,
+          "end": 250.314
+        },
+        {
+          "word": "toalete",
+          "start": 250.314,
+          "end": 250.64
+        }
+      ]
+    },
+    {
+      "start": 250.7,
+      "end": 253.16,
+      "text": "Ser ou não ser? Pergunte a Hamlet",
+      "words": [
+        {
+          "word": "Ser",
+          "start": 250.7,
+          "end": 251.051
+        },
+        {
+          "word": "ou",
+          "start": 251.051,
+          "end": 251.403
+        },
+        {
+          "word": "não",
+          "start": 251.403,
+          "end": 251.754
+        },
+        {
+          "word": "ser?",
+          "start": 251.754,
+          "end": 252.106
+        },
+        {
+          "word": "Pergunte",
+          "start": 252.106,
+          "end": 252.457
+        },
+        {
+          "word": "a",
+          "start": 252.457,
+          "end": 252.809
+        },
+        {
+          "word": "Hamlet",
+          "start": 252.809,
+          "end": 253.16
+        }
+      ]
+    },
+    {
+      "start": 252.42,
+      "end": 255.8,
+      "text": "Ela nem te olha no olho e no Tinder dá match",
+      "words": [
+        {
+          "word": "Ela",
+          "start": 252.42,
+          "end": 252.61
+        },
+        {
+          "word": "nem",
+          "start": 252.584,
+          "end": 252.634
+        },
+        {
+          "word": "te",
+          "start": 252.609,
+          "end": 252.659
+        },
+        {
+          "word": "olha",
+          "start": 252.633,
+          "end": 252.683
+        },
+        {
+          "word": "no",
+          "start": 252.658,
+          "end": 252.708
+        },
+        {
+          "word": "olho",
+          "start": 252.682,
+          "end": 252.732
+        },
+        {
+          "word": "e",
+          "start": 252.707,
+          "end": 252.757
+        },
+        {
+          "word": "no",
+          "start": 252.731,
+          "end": 252.781
+        },
+        {
+          "word": "Tinder",
+          "start": 252.756,
+          "end": 252.806
+        },
+        {
+          "word": "dá",
+          "start": 252.78,
+          "end": 253.02
+        },
+        {
+          "word": "match",
+          "start": 253.02,
+          "end": 255.8
+        }
+      ]
+    },
+    {
+      "start": 260.16,
+      "end": 263.26,
+      "text": "Não se trata de opção, nós somos a margem da margem",
+      "words": [
+        {
+          "word": "Não",
+          "start": 260.16,
+          "end": 260.46
+        },
+        {
+          "word": "se",
+          "start": 260.46,
+          "end": 260.74
+        },
+        {
+          "word": "trata",
+          "start": 260.74,
+          "end": 261.02
+        },
+        {
+          "word": "de",
+          "start": 261.02,
+          "end": 261.3
+        },
+        {
+          "word": "opção,",
+          "start": 261.3,
+          "end": 261.58
+        },
+        {
+          "word": "nós",
+          "start": 261.58,
+          "end": 261.86
+        },
+        {
+          "word": "somos",
+          "start": 261.86,
+          "end": 262.14
+        },
+        {
+          "word": "a",
+          "start": 262.14,
+          "end": 262.42
+        },
+        {
+          "word": "margem",
+          "start": 262.42,
+          "end": 262.7
+        },
+        {
+          "word": "da",
+          "start": 262.7,
+          "end": 262.98
+        },
+        {
+          "word": "margem",
+          "start": 262.98,
+          "end": 263.26
+        }
+      ]
+    },
+    {
+      "start": 259.12,
+      "end": 269.52,
+      "text": "Bk, Djonga e esses monstrão, invejosos vão dizer que é montagem",
+      "words": [
+        {
+          "word": "Bk,",
+          "start": 259.12,
+          "end": 259.41
+        },
+        {
+          "word": "Djonga",
+          "start": 259.41,
+          "end": 259.56
+        },
+        {
+          "word": "e",
+          "start": 259.56,
+          "end": 260.22
+        },
+        {
+          "word": "esses",
+          "start": 266.38,
+          "end": 266.58
+        },
+        {
+          "word": "monstrão,",
+          "start": 266.58,
+          "end": 267.32
+        },
+        {
+          "word": "invejosos",
+          "start": 267.32,
+          "end": 268.12
+        },
+        {
+          "word": "vão",
+          "start": 268.12,
+          "end": 268.4
+        },
+        {
+          "word": "dizer",
+          "start": 268.4,
+          "end": 268.68
+        },
+        {
+          "word": "que",
+          "start": 268.68,
+          "end": 268.96
+        },
+        {
+          "word": "é",
+          "start": 268.96,
+          "end": 269.24
+        },
+        {
+          "word": "montagem",
+          "start": 269.24,
+          "end": 269.52
+        }
+      ]
+    },
+    {
+      "start": 267.06,
+      "end": 270.55,
+      "text": "Coé Sant, pega a visão menor, chuva de mec",
+      "words": [
+        {
+          "word": "Coé",
+          "start": 267.06,
+          "end": 267.448
+        },
+        {
+          "word": "Sant,",
+          "start": 267.448,
+          "end": 267.836
+        },
+        {
+          "word": "pega",
+          "start": 267.836,
+          "end": 268.223
+        },
+        {
+          "word": "a",
+          "start": 268.223,
+          "end": 268.611
+        },
+        {
+          "word": "visão",
+          "start": 268.611,
+          "end": 268.999
+        },
+        {
+          "word": "menor,",
+          "start": 268.999,
+          "end": 269.387
+        },
+        {
+          "word": "chuva",
+          "start": 269.387,
+          "end": 269.774
+        },
+        {
+          "word": "de",
+          "start": 269.774,
+          "end": 270.162
+        },
+        {
+          "word": "mec",
+          "start": 270.162,
+          "end": 270.55
+        }
+      ]
+    },
+    {
+      "start": 270.61,
+      "end": 273.76,
+      "text": "Só pode falar merda na música, fechou?",
+      "words": [
+        {
+          "word": "Só",
+          "start": 270.61,
+          "end": 271.06
+        },
+        {
+          "word": "pode",
+          "start": 271.06,
+          "end": 271.51
+        },
+        {
+          "word": "falar",
+          "start": 271.51,
+          "end": 271.96
+        },
+        {
+          "word": "merda",
+          "start": 271.96,
+          "end": 272.41
+        },
+        {
+          "word": "na",
+          "start": 272.41,
+          "end": 272.86
+        },
+        {
+          "word": "música,",
+          "start": 272.86,
+          "end": 273.31
+        },
+        {
+          "word": "fechou?",
+          "start": 273.31,
+          "end": 273.76
+        }
+      ]
+    },
+    {
+      "start": 273.14,
+      "end": 277.06,
+      "text": "Bk falou: \"só pode falar merda na música\" merda",
+      "words": [
+        {
+          "word": "Bk",
+          "start": 273.14,
+          "end": 273.72
+        },
+        {
+          "word": "falou:",
+          "start": 273.72,
+          "end": 274.16
+        },
+        {
+          "word": "\"só",
+          "start": 274.54,
+          "end": 274.74
+        },
+        {
+          "word": "pode",
+          "start": 274.74,
+          "end": 274.98
+        },
+        {
+          "word": "falar",
+          "start": 274.98,
+          "end": 275.22
+        },
+        {
+          "word": "merda",
+          "start": 275.22,
+          "end": 275.5
+        },
+        {
+          "word": "na",
+          "start": 275.5,
+          "end": 275.68
+        },
+        {
+          "word": "música\"",
+          "start": 275.68,
+          "end": 276.14
+        },
+        {
+          "word": "merda",
+          "start": 276.56,
+          "end": 277.06
+        }
+      ]
+    },
+    {
+      "start": 279.19,
+      "end": 280.74,
+      "text": "Nem queria e já falei",
+      "words": [
+        {
+          "word": "Nem",
+          "start": 279.19,
+          "end": 279.5
+        },
+        {
+          "word": "queria",
+          "start": 279.5,
+          "end": 279.81
+        },
+        {
+          "word": "e",
+          "start": 279.81,
+          "end": 280.12
+        },
+        {
+          "word": "já",
+          "start": 280.12,
+          "end": 280.43
+        },
+        {
+          "word": "falei",
+          "start": 280.43,
+          "end": 280.74
+        }
+      ]
+    },
+    {
+      "start": 280.8,
+      "end": 283.39,
+      "text": "São tantas perdas tudo que avacalhei",
+      "words": [
+        {
+          "word": "São",
+          "start": 280.8,
+          "end": 281.232
+        },
+        {
+          "word": "tantas",
+          "start": 281.232,
+          "end": 281.663
+        },
+        {
+          "word": "perdas",
+          "start": 281.663,
+          "end": 282.095
+        },
+        {
+          "word": "tudo",
+          "start": 282.095,
+          "end": 282.527
+        },
+        {
+          "word": "que",
+          "start": 282.527,
+          "end": 282.958
+        },
+        {
+          "word": "avacalhei",
+          "start": 282.958,
+          "end": 283.39
+        }
+      ]
+    },
+    {
+      "start": 282.64,
+      "end": 286.5,
+      "text": "Que merda BK, seu merda!",
+      "words": [
+        {
+          "word": "Que",
+          "start": 282.64,
+          "end": 283.38
+        },
+        {
+          "word": "merda",
+          "start": 283.52,
+          "end": 283.94
+        },
+        {
+          "word": "BK,",
+          "start": 284.06,
+          "end": 285.013
+        },
+        {
+          "word": "seu",
+          "start": 285.013,
+          "end": 285.887
+        },
+        {
+          "word": "merda!",
+          "start": 285.887,
+          "end": 286.5
+        }
+      ]
+    },
+    {
+      "start": 285.24,
+      "end": 287.38,
+      "text": "Tu planejou essa merda, é?",
+      "words": [
+        {
+          "word": "Tu",
+          "start": 285.24,
+          "end": 285.593
+        },
+        {
+          "word": "planejou",
+          "start": 285.593,
+          "end": 285.807
+        },
+        {
+          "word": "essa",
+          "start": 285.807,
+          "end": 286.02
+        },
+        {
+          "word": "merda,",
+          "start": 286.02,
+          "end": 286.5
+        },
+        {
+          "word": "é?",
+          "start": 286.58,
+          "end": 287.38
+        }
+      ]
+    },
+    {
+      "start": 286.44,
+      "end": 288.62,
+      "text": "Igual criança, agora eu vou falar mais merda",
+      "words": [
+        {
+          "word": "Igual",
+          "start": 286.44,
+          "end": 286.729
+        },
+        {
+          "word": "criança,",
+          "start": 286.729,
+          "end": 286.877
+        },
+        {
+          "word": "agora",
+          "start": 286.877,
+          "end": 287.026
+        },
+        {
+          "word": "eu",
+          "start": 287.026,
+          "end": 287.174
+        },
+        {
+          "word": "vou",
+          "start": 287.174,
+          "end": 287.323
+        },
+        {
+          "word": "falar",
+          "start": 287.323,
+          "end": 288.131
+        },
+        {
+          "word": "mais",
+          "start": 288.131,
+          "end": 288.28
+        },
+        {
+          "word": "merda",
+          "start": 288.28,
+          "end": 288.62
+        }
+      ]
+    },
+    {
+      "start": 288.88,
+      "end": 289.72,
+      "text": "Já se sentiu na merda?",
+      "words": [
+        {
+          "word": "Já",
+          "start": 288.88,
+          "end": 289.07
+        },
+        {
+          "word": "se",
+          "start": 289.045,
+          "end": 289.095
+        },
+        {
+          "word": "sentiu",
+          "start": 289.07,
+          "end": 289.12
+        },
+        {
+          "word": "na",
+          "start": 289.095,
+          "end": 289.145
+        },
+        {
+          "word": "merda?",
+          "start": 289.12,
+          "end": 289.72
+        }
+      ]
+    },
+    {
+      "start": 291.08,
+      "end": 294.24,
+      "text": "E o que cê sente, ultimamente?",
+      "words": [
+        {
+          "word": "E",
+          "start": 291.08,
+          "end": 291.38
+        },
+        {
+          "word": "o",
+          "start": 291.38,
+          "end": 291.928
+        },
+        {
+          "word": "que",
+          "start": 291.928,
+          "end": 292.596
+        },
+        {
+          "word": "cê",
+          "start": 292.596,
+          "end": 293.144
+        },
+        {
+          "word": "sente,",
+          "start": 293.144,
+          "end": 293.692
+        },
+        {
+          "word": "ultimamente?",
+          "start": 293.692,
+          "end": 294.24
+        }
+      ]
+    },
+    {
+      "start": 293.77,
+      "end": 294.92,
+      "text": "Quem prometeu tá aqui pra sempre?",
+      "words": [
+        {
+          "word": "Quem",
+          "start": 293.77,
+          "end": 293.962
+        },
+        {
+          "word": "prometeu",
+          "start": 293.962,
+          "end": 294.153
+        },
+        {
+          "word": "tá",
+          "start": 294.153,
+          "end": 294.345
+        },
+        {
+          "word": "aqui",
+          "start": 294.345,
+          "end": 294.537
+        },
+        {
+          "word": "pra",
+          "start": 294.537,
+          "end": 294.728
+        },
+        {
+          "word": "sempre?",
+          "start": 294.728,
+          "end": 294.92
+        }
+      ]
+    },
+    {
+      "start": 295.24,
+      "end": 297.62,
+      "text": "Que merda... reclame com BK",
+      "words": [
+        {
+          "word": "Que",
+          "start": 295.24,
+          "end": 295.5
+        },
+        {
+          "word": "merda...",
+          "start": 295.5,
+          "end": 295.895
+        },
+        {
+          "word": "reclame",
+          "start": 295.895,
+          "end": 296.83
+        },
+        {
+          "word": "com",
+          "start": 296.83,
+          "end": 297.225
+        },
+        {
+          "word": "BK",
+          "start": 297.225,
+          "end": 297.62
+        }
+      ]
+    },
+    {
+      "start": 296.48,
+      "end": 299.74,
+      "text": "Talvez você ame ou entenda, talvez queira brincar, merda...",
+      "words": [
+        {
+          "word": "Talvez",
+          "start": 296.48,
+          "end": 296.957
+        },
+        {
+          "word": "você",
+          "start": 296.957,
+          "end": 297.295
+        },
+        {
+          "word": "ame",
+          "start": 297.295,
+          "end": 297.632
+        },
+        {
+          "word": "ou",
+          "start": 297.632,
+          "end": 297.97
+        },
+        {
+          "word": "entenda,",
+          "start": 297.97,
+          "end": 298.308
+        },
+        {
+          "word": "talvez",
+          "start": 298.308,
+          "end": 298.645
+        },
+        {
+          "word": "queira",
+          "start": 298.645,
+          "end": 298.983
+        },
+        {
+          "word": "brincar,",
+          "start": 298.983,
+          "end": 299.32
+        },
+        {
+          "word": "merda...",
+          "start": 299.32,
+          "end": 299.74
+        }
+      ]
+    },
+    {
+      "start": 305.78,
+      "end": 310.82,
+      "text": "Eu precisava falar umas merdas mesmo com voz anasalada pra ter verso analisado por 'não-sei-o-quê'",
+      "words": [
+        {
+          "word": "Eu",
+          "start": 305.78,
+          "end": 306.18
+        },
+        {
+          "word": "precisava",
+          "start": 306.18,
+          "end": 306.94
+        },
+        {
+          "word": "falar",
+          "start": 306.94,
+          "end": 307.22
+        },
+        {
+          "word": "umas",
+          "start": 307.22,
+          "end": 307.42
+        },
+        {
+          "word": "merdas",
+          "start": 307.42,
+          "end": 308.0
+        },
+        {
+          "word": "mesmo",
+          "start": 308.16,
+          "end": 308.3
+        },
+        {
+          "word": "com",
+          "start": 308.3,
+          "end": 308.58
+        },
+        {
+          "word": "voz",
+          "start": 308.58,
+          "end": 308.86
+        },
+        {
+          "word": "anasalada",
+          "start": 308.86,
+          "end": 309.14
+        },
+        {
+          "word": "pra",
+          "start": 309.14,
+          "end": 309.42
+        },
+        {
+          "word": "ter",
+          "start": 309.42,
+          "end": 309.7
+        },
+        {
+          "word": "verso",
+          "start": 309.7,
+          "end": 309.98
+        },
+        {
+          "word": "analisado",
+          "start": 309.98,
+          "end": 310.26
+        },
+        {
+          "word": "por",
+          "start": 310.26,
+          "end": 310.54
+        },
+        {
+          "word": "'não-sei-o-quê'",
+          "start": 310.54,
+          "end": 310.82
+        }
+      ]
+    },
+    {
+      "start": 306.78,
+      "end": 308.0,
+      "text": "Eu vou falar umas merdas, escute essa merda:",
+      "words": [
+        {
+          "word": "Eu",
+          "start": 306.78,
+          "end": 307.02
+        },
+        {
+          "word": "vou",
+          "start": 307.02,
+          "end": 307.12
+        },
+        {
+          "word": "falar",
+          "start": 307.12,
+          "end": 307.22
+        },
+        {
+          "word": "umas",
+          "start": 307.22,
+          "end": 307.42
+        },
+        {
+          "word": "merdas,",
+          "start": 307.42,
+          "end": 307.5
+        },
+        {
+          "word": "escute",
+          "start": 307.5,
+          "end": 307.58
+        },
+        {
+          "word": "essa",
+          "start": 307.58,
+          "end": 307.66
+        },
+        {
+          "word": "merda:",
+          "start": 307.42,
+          "end": 308.0
+        }
+      ]
+    },
+    {
+      "start": 309.56,
+      "end": 314.14,
+      "text": "Pra quê fazer mais clássicos? Merda paga cachê",
+      "words": [
+        {
+          "word": "Pra",
+          "start": 309.56,
+          "end": 311.74
+        },
+        {
+          "word": "quê",
+          "start": 311.74,
+          "end": 312.0
+        },
+        {
+          "word": "fazer",
+          "start": 312.0,
+          "end": 312.76
+        },
+        {
+          "word": "mais",
+          "start": 312.76,
+          "end": 312.98
+        },
+        {
+          "word": "clássicos?",
+          "start": 312.98,
+          "end": 313.06
+        },
+        {
+          "word": "Merda",
+          "start": 312.98,
+          "end": 313.58
+        },
+        {
+          "word": "paga",
+          "start": 313.58,
+          "end": 313.86
+        },
+        {
+          "word": "cachê",
+          "start": 313.86,
+          "end": 314.14
+        }
+      ]
+    },
+    {
+      "start": 312.38,
+      "end": 316.66,
+      "text": "O final pode não ser uma merda, então carpe diem",
+      "words": [
+        {
+          "word": "O",
+          "start": 312.38,
+          "end": 312.597
+        },
+        {
+          "word": "final",
+          "start": 312.597,
+          "end": 312.673
+        },
+        {
+          "word": "pode",
+          "start": 312.673,
+          "end": 312.75
+        },
+        {
+          "word": "não",
+          "start": 312.75,
+          "end": 312.827
+        },
+        {
+          "word": "ser",
+          "start": 312.827,
+          "end": 312.903
+        },
+        {
+          "word": "uma",
+          "start": 312.903,
+          "end": 312.98
+        },
+        {
+          "word": "merda,",
+          "start": 312.98,
+          "end": 313.58
+        },
+        {
+          "word": "então",
+          "start": 313.78,
+          "end": 314.7
+        },
+        {
+          "word": "carpe",
+          "start": 314.7,
+          "end": 315.62
+        },
+        {
+          "word": "diem",
+          "start": 315.62,
+          "end": 316.66
+        }
+      ]
+    },
+    {
+      "start": 315.46,
+      "end": 319.74,
+      "text": "Mas na maioria dá merda, então sapatin'",
+      "words": [
+        {
+          "word": "Mas",
+          "start": 315.46,
+          "end": 316.5
+        },
+        {
+          "word": "na",
+          "start": 316.5,
+          "end": 317.28
+        },
+        {
+          "word": "maioria",
+          "start": 317.28,
+          "end": 318.06
+        },
+        {
+          "word": "dá",
+          "start": 318.06,
+          "end": 318.84
+        },
+        {
+          "word": "merda,",
+          "start": 318.84,
+          "end": 319.24
+        },
+        {
+          "word": "então",
+          "start": 319.24,
+          "end": 319.46
+        },
+        {
+          "word": "sapatin'",
+          "start": 319.46,
+          "end": 319.74
+        }
+      ]
+    },
+    {
+      "start": 318.02,
+      "end": 321.54,
+      "text": "Tu vai achar uma merda, né, mundo ingrato?",
+      "words": [
+        {
+          "word": "Tu",
+          "start": 318.02,
+          "end": 318.26
+        },
+        {
+          "word": "vai",
+          "start": 318.26,
+          "end": 318.36
+        },
+        {
+          "word": "achar",
+          "start": 318.36,
+          "end": 318.46
+        },
+        {
+          "word": "uma",
+          "start": 318.46,
+          "end": 318.84
+        },
+        {
+          "word": "merda,",
+          "start": 318.84,
+          "end": 319.24
+        },
+        {
+          "word": "né,",
+          "start": 319.24,
+          "end": 320.007
+        },
+        {
+          "word": "mundo",
+          "start": 320.007,
+          "end": 320.773
+        },
+        {
+          "word": "ingrato?",
+          "start": 320.773,
+          "end": 321.54
+        }
+      ]
+    },
+    {
+      "start": 320.34,
+      "end": 321.88,
+      "text": "Sozinho só penso merda",
+      "words": [
+        {
+          "word": "Sozinho",
+          "start": 320.34,
+          "end": 320.833
+        },
+        {
+          "word": "só",
+          "start": 320.833,
+          "end": 321.187
+        },
+        {
+          "word": "penso",
+          "start": 321.187,
+          "end": 321.54
+        },
+        {
+          "word": "merda",
+          "start": 321.54,
+          "end": 321.88
+        }
+      ]
+    },
+    {
+      "start": 322.29,
+      "end": 323.54,
+      "text": "Sorri, retrato",
+      "words": [
+        {
+          "word": "Sorri,",
+          "start": 322.29,
+          "end": 322.915
+        },
+        {
+          "word": "retrato",
+          "start": 322.915,
+          "end": 323.54
+        }
+      ]
+    },
+    {
+      "start": 323.6,
+      "end": 325.2,
+      "text": "Licitações em pizza",
+      "words": [
+        {
+          "word": "Licitações",
+          "start": 323.6,
+          "end": 324.133
+        },
+        {
+          "word": "em",
+          "start": 324.133,
+          "end": 324.667
+        },
+        {
+          "word": "pizza",
+          "start": 324.667,
+          "end": 325.2
+        }
+      ]
+    },
+    {
+      "start": 330.06,
+      "end": 332.03,
+      "text": "Prédios igual torre de Pisa",
+      "words": [
+        {
+          "word": "Prédios",
+          "start": 330.06,
+          "end": 330.454
+        },
+        {
+          "word": "igual",
+          "start": 330.454,
+          "end": 330.848
+        },
+        {
+          "word": "torre",
+          "start": 330.848,
+          "end": 331.242
+        },
+        {
+          "word": "de",
+          "start": 331.242,
+          "end": 331.636
+        },
+        {
+          "word": "Pisa",
+          "start": 331.636,
+          "end": 332.03
+        }
+      ]
+    },
+    {
+      "start": 332.09,
+      "end": 333.89,
+      "text": "RJ, olha onde pisa",
+      "words": [
+        {
+          "word": "RJ,",
+          "start": 332.09,
+          "end": 332.54
+        },
+        {
+          "word": "olha",
+          "start": 332.54,
+          "end": 332.99
+        },
+        {
+          "word": "onde",
+          "start": 332.99,
+          "end": 333.44
+        },
+        {
+          "word": "pisa",
+          "start": 333.44,
+          "end": 333.89
+        }
+      ]
+    },
+    {
+      "start": 333.97,
+      "end": 335.8,
+      "text": "Juntei minhas armas, fiz minha pesquisa",
+      "words": [
+        {
+          "word": "Juntei",
+          "start": 333.97,
+          "end": 334.275
+        },
+        {
+          "word": "minhas",
+          "start": 334.275,
+          "end": 334.58
+        },
+        {
+          "word": "armas,",
+          "start": 334.58,
+          "end": 334.885
+        },
+        {
+          "word": "fiz",
+          "start": 334.885,
+          "end": 335.19
+        },
+        {
+          "word": "minha",
+          "start": 335.19,
+          "end": 335.495
+        },
+        {
+          "word": "pesquisa",
+          "start": 335.495,
+          "end": 335.8
+        }
+      ]
+    },
+    {
+      "start": 335.86,
+      "end": 339.22,
+      "text": "Vocês acham que venceram, mas tão igual Freeza",
+      "words": [
+        {
+          "word": "Vocês",
+          "start": 335.86,
+          "end": 336.28
+        },
+        {
+          "word": "acham",
+          "start": 336.28,
+          "end": 336.7
+        },
+        {
+          "word": "que",
+          "start": 336.7,
+          "end": 337.12
+        },
+        {
+          "word": "venceram,",
+          "start": 337.12,
+          "end": 337.54
+        },
+        {
+          "word": "mas",
+          "start": 337.54,
+          "end": 337.96
+        },
+        {
+          "word": "tão",
+          "start": 337.96,
+          "end": 338.38
+        },
+        {
+          "word": "igual",
+          "start": 338.38,
+          "end": 338.8
+        },
+        {
+          "word": "Freeza",
+          "start": 338.8,
+          "end": 339.22
+        }
+      ]
+    },
+    {
+      "start": 338.48,
+      "end": 344.84,
+      "text": "Tô frio igual Mr. Freeze, com a cerva no freezer",
+      "words": [
+        {
+          "word": "Tô",
+          "start": 338.48,
+          "end": 340.59
+        },
+        {
+          "word": "frio",
+          "start": 340.59,
+          "end": 342.56
+        },
+        {
+          "word": "igual",
+          "start": 342.56,
+          "end": 342.86
+        },
+        {
+          "word": "Mr.",
+          "start": 342.86,
+          "end": 343.14
+        },
+        {
+          "word": "Freeze,",
+          "start": 343.14,
+          "end": 343.44
+        },
+        {
+          "word": "com",
+          "start": 343.44,
+          "end": 343.72
+        },
+        {
+          "word": "a",
+          "start": 343.72,
+          "end": 344.0
+        },
+        {
+          "word": "cerva",
+          "start": 344.0,
+          "end": 344.28
+        },
+        {
+          "word": "no",
+          "start": 344.28,
+          "end": 344.56
+        },
+        {
+          "word": "freezer",
+          "start": 344.56,
+          "end": 344.84
+        }
+      ]
+    },
+    {
+      "start": 342.74,
+      "end": 345.44,
+      "text": "Chapadão de Ice-o-lator, Profeta, The Violator",
+      "words": [
+        {
+          "word": "Chapadão",
+          "start": 342.74,
+          "end": 343.19
+        },
+        {
+          "word": "de",
+          "start": 343.19,
+          "end": 343.64
+        },
+        {
+          "word": "Ice-o-lator,",
+          "start": 343.64,
+          "end": 344.09
+        },
+        {
+          "word": "Profeta,",
+          "start": 344.09,
+          "end": 344.54
+        },
+        {
+          "word": "The",
+          "start": 344.54,
+          "end": 344.99
+        },
+        {
+          "word": "Violator",
+          "start": 344.99,
+          "end": 345.44
+        }
+      ]
+    },
+    {
+      "start": 346.0,
+      "end": 350.52,
+      "text": "Tocando o terror, na rota dos rato",
+      "words": [
+        {
+          "word": "Tocando",
+          "start": 346.0,
+          "end": 347.84
+        },
+        {
+          "word": "o",
+          "start": 347.84,
+          "end": 347.9
+        },
+        {
+          "word": "terror,",
+          "start": 347.9,
+          "end": 348.24
+        },
+        {
+          "word": "na",
+          "start": 348.24,
+          "end": 348.58
+        },
+        {
+          "word": "rota",
+          "start": 348.58,
+          "end": 349.32
+        },
+        {
+          "word": "dos",
+          "start": 349.32,
+          "end": 349.92
+        },
+        {
+          "word": "rato",
+          "start": 349.92,
+          "end": 350.52
+        }
+      ]
+    },
+    {
+      "start": 349.65,
+      "end": 352.4,
+      "text": "No reino dos Roto, onde o trono é o esgoto",
+      "words": [
+        {
+          "word": "No",
+          "start": 349.65,
+          "end": 349.925
+        },
+        {
+          "word": "reino",
+          "start": 349.925,
+          "end": 350.2
+        },
+        {
+          "word": "dos",
+          "start": 350.2,
+          "end": 350.475
+        },
+        {
+          "word": "Roto,",
+          "start": 350.475,
+          "end": 350.75
+        },
+        {
+          "word": "onde",
+          "start": 350.75,
+          "end": 351.025
+        },
+        {
+          "word": "o",
+          "start": 351.025,
+          "end": 351.3
+        },
+        {
+          "word": "trono",
+          "start": 351.3,
+          "end": 351.575
+        },
+        {
+          "word": "é",
+          "start": 351.575,
+          "end": 351.85
+        },
+        {
+          "word": "o",
+          "start": 351.85,
+          "end": 352.125
+        },
+        {
+          "word": "esgoto",
+          "start": 352.125,
+          "end": 352.4
+        }
+      ]
+    },
+    {
+      "start": 352.46,
+      "end": 355.51,
+      "text": "Me mantenho intacto de fato sem me abalar",
+      "words": [
+        {
+          "word": "Me",
+          "start": 352.46,
+          "end": 352.841
+        },
+        {
+          "word": "mantenho",
+          "start": 352.841,
+          "end": 353.222
+        },
+        {
+          "word": "intacto",
+          "start": 353.222,
+          "end": 353.604
+        },
+        {
+          "word": "de",
+          "start": 353.604,
+          "end": 353.985
+        },
+        {
+          "word": "fato",
+          "start": 353.985,
+          "end": 354.366
+        },
+        {
+          "word": "sem",
+          "start": 354.366,
+          "end": 354.748
+        },
+        {
+          "word": "me",
+          "start": 354.748,
+          "end": 355.129
+        },
+        {
+          "word": "abalar",
+          "start": 355.129,
+          "end": 355.51
+        }
+      ]
+    },
+    {
+      "start": 359.16,
+      "end": 362.34,
+      "text": "Mas se tentar me atacar, é balala, balalalala",
+      "words": [
+        {
+          "word": "Mas",
+          "start": 359.16,
+          "end": 359.62
+        },
+        {
+          "word": "se",
+          "start": 359.62,
+          "end": 359.88
+        },
+        {
+          "word": "tentar",
+          "start": 359.88,
+          "end": 360.22
+        },
+        {
+          "word": "me",
+          "start": 360.22,
+          "end": 360.46
+        },
+        {
+          "word": "atacar,",
+          "start": 360.46,
+          "end": 361.08
+        },
+        {
+          "word": "é",
+          "start": 361.08,
+          "end": 361.28
+        },
+        {
+          "word": "balala,",
+          "start": 361.28,
+          "end": 362.06
+        },
+        {
+          "word": "balalalala",
+          "start": 362.06,
+          "end": 362.34
+        }
+      ]
+    },
+    {
+      "start": 361.13,
+      "end": 362.73,
+      "text": "Sigo propagando símbolos",
+      "words": [
+        {
+          "word": "Sigo",
+          "start": 361.13,
+          "end": 361.663
+        },
+        {
+          "word": "propagando",
+          "start": 361.663,
+          "end": 362.197
+        },
+        {
+          "word": "símbolos",
+          "start": 362.197,
+          "end": 362.73
+        }
+      ]
+    },
+    {
+      "start": 363.22,
+      "end": 364.05,
+      "text": "\"Profeta\"",
+      "words": [
+        {
+          "word": "\"Profeta\"",
+          "start": 363.22,
+          "end": 364.05
+        }
+      ]
+    },
+    {
+      "start": 365.16,
+      "end": 366.34,
+      "text": "Sigo derrubando ídolos",
+      "words": [
+        {
+          "word": "Sigo",
+          "start": 365.16,
+          "end": 365.66
+        },
+        {
+          "word": "derrubando",
+          "start": 365.66,
+          "end": 366.0
+        },
+        {
+          "word": "ídolos",
+          "start": 366.0,
+          "end": 366.34
+        }
+      ]
+    },
+    {
+      "start": 365.49,
+      "end": 366.48,
+      "text": "\"é o Nectar\"",
+      "words": [
+        {
+          "word": "\"é",
+          "start": 365.49,
+          "end": 365.82
+        },
+        {
+          "word": "o",
+          "start": 365.82,
+          "end": 366.15
+        },
+        {
+          "word": "Nectar\"",
+          "start": 366.15,
+          "end": 366.48
+        }
+      ]
+    },
+    {
+      "start": 366.8,
+      "end": 368.9,
+      "text": "Sigo propagando símbolos",
+      "words": [
+        {
+          "word": "Sigo",
+          "start": 366.8,
+          "end": 368.04
+        },
+        {
+          "word": "propagando",
+          "start": 368.04,
+          "end": 368.47
+        },
+        {
+          "word": "símbolos",
+          "start": 368.47,
+          "end": 368.9
+        }
+      ]
+    },
+    {
+      "start": 368.07,
+      "end": 369.32,
+      "text": "\"Pirâmide\"",
+      "words": [
+        {
+          "word": "\"Pirâmide\"",
+          "start": 368.07,
+          "end": 369.32
+        }
+      ]
+    },
+    {
+      "start": 369.98,
+      "end": 371.5,
+      "text": "Sigo derrubando ídolos",
+      "words": [
+        {
+          "word": "Sigo",
+          "start": 369.98,
+          "end": 370.68
+        },
+        {
+          "word": "derrubando",
+          "start": 370.68,
+          "end": 371.09
+        },
+        {
+          "word": "ídolos",
+          "start": 371.09,
+          "end": 371.5
+        }
+      ]
+    },
+    {
+      "start": 370.8,
+      "end": 371.77,
+      "text": "\"BK \"",
+      "words": [
+        {
+          "word": "\"BK",
+          "start": 370.8,
+          "end": 371.285
+        },
+        {
+          "word": "\"",
+          "start": 371.285,
+          "end": 371.77
+        }
+      ]
+    },
+    {
+      "start": 372.04,
+      "end": 374.1,
+      "text": "Sigo propagando símbolos",
+      "words": [
+        {
+          "word": "Sigo",
+          "start": 372.04,
+          "end": 373.28
+        },
+        {
+          "word": "propagando",
+          "start": 373.28,
+          "end": 373.69
+        },
+        {
+          "word": "símbolos",
+          "start": 373.69,
+          "end": 374.1
+        }
+      ]
+    },
+    {
+      "start": 373.42,
+      "end": 374.28,
+      "text": "\"Djonga\"",
+      "words": [
+        {
+          "word": "\"Djonga\"",
+          "start": 373.42,
+          "end": 374.28
+        }
+      ]
+    },
+    {
+      "start": 374.64,
+      "end": 376.76,
+      "text": "Sigo derrubando ídolos",
+      "words": [
+        {
+          "word": "Sigo",
+          "start": 374.64,
+          "end": 375.9
+        },
+        {
+          "word": "derrubando",
+          "start": 375.9,
+          "end": 376.33
+        },
+        {
+          "word": "ídolos",
+          "start": 376.33,
+          "end": 376.76
+        }
+      ]
+    },
+    {
+      "start": 375.93,
+      "end": 377.24,
+      "text": "\"Sant\"",
+      "words": [
+        {
+          "word": "\"Sant\"",
+          "start": 375.93,
+          "end": 377.24
+        }
+      ]
+    },
+    {
+      "start": 377.34,
+      "end": 379.34,
+      "text": "Sigo propagando símbolos",
+      "words": [
+        {
+          "word": "Sigo",
+          "start": 377.34,
+          "end": 378.52
+        },
+        {
+          "word": "propagando",
+          "start": 378.52,
+          "end": 378.93
+        },
+        {
+          "word": "símbolos",
+          "start": 378.93,
+          "end": 379.34
+        }
+      ]
+    },
+    {
+      "start": 378.58,
+      "end": 379.77,
+      "text": "\" Makalister\"",
+      "words": [
+        {
+          "word": "\"",
+          "start": 378.58,
+          "end": 379.175
+        },
+        {
+          "word": "Makalister\"",
+          "start": 379.175,
+          "end": 379.77
+        }
+      ]
+    },
+    {
+      "start": 380.3,
+      "end": 381.92,
+      "text": "Sigo derrubando ídolos",
+      "words": [
+        {
+          "word": "Sigo",
+          "start": 380.3,
+          "end": 381.14
+        },
+        {
+          "word": "derrubando",
+          "start": 381.14,
+          "end": 381.53
+        },
+        {
+          "word": "ídolos",
+          "start": 381.53,
+          "end": 381.92
+        }
+      ]
+    },
+    {
+      "start": 381.43,
+      "end": 383.03,
+      "text": "\" Menestrel\"",
+      "words": [
+        {
+          "word": "\"",
+          "start": 381.43,
+          "end": 382.23
+        },
+        {
+          "word": "Menestrel\"",
+          "start": 382.23,
+          "end": 383.03
+        }
+      ]
+    }
+  ],
+  "source": "lrclib_synced_lrc",
+  "matched_track": "Makalister, BK, Menestrel, Djonga, Sant & Jxnvs - Poetas no Topo"
+}

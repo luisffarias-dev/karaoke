@@ -1,5 +1,6 @@
 import argparse
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -8,7 +9,6 @@ import time
 import unicodedata
 import urllib.parse
 import urllib.request
-import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -16,26 +16,54 @@ BASE_DIR = Path(__file__).resolve().parent
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
+_cuda_dll_handles = []
+
+
+def _configure_cuda_dlls() -> None:
+    if sys.platform != "win32":
+        return
+
+    nvidia_root = Path(sys.prefix) / "Lib" / "site-packages" / "nvidia"
+    if not nvidia_root.is_dir():
+        return
+
+    dll_dirs = sorted({dll.parent for dll in nvidia_root.rglob("*.dll")})
+    registered = []
+    for dll_dir in dll_dirs:
+        try:
+            _cuda_dll_handles.append(os.add_dll_directory(str(dll_dir)))
+            registered.append(str(dll_dir))
+        except OSError as exc:
+            print(f"[CUDA] Não foi possível registrar {dll_dir}: {exc}", flush=True)
+
+    if registered:
+        os.environ["PATH"] = os.pathsep.join(registered + [os.environ.get("PATH", "")])
+        print(f"[CUDA] {len(registered)} diretórios de DLLs NVIDIA registrados.", flush=True)
+
+
+_configure_cuda_dlls()
+
 from scripts.separate import separate_audio, mix_adlibs_into_instrumental
 from scripts.extract_pitch import extract_melody
 from scripts.align_lyrics import transcribe_lyrics
 from nlp_lyrics import postprocess_lyrics
 
-PLAYLISTS_DIR = Path(r"D:\KaraokeSongs\API local\Playlists")
+PLAYLISTS_DIR = BASE_DIR.parent / "songs"
 ACERVO_DIR = BASE_DIR / "acervo_original"
-ZIPS_DIR = ACERVO_DIR / "zips"
 SONGS_DIR = ACERVO_DIR / "songs"
 TEMP_DIR = ACERVO_DIR / "_batch_temp"
 STATE_FILE = BASE_DIR / "batch_state.json"
 MANIFEST_FILE = ACERVO_DIR / "catalog.json"
 PROGRESS_FILE = ACERVO_DIR / "progress.json"
 METADATA_CACHE_FILE = ACERVO_DIR / "metadata_cache.json"
-METADATA_CACHE_VERSION = 1
+METADATA_CACHE_VERSION = 2
 
 DEFAULT_REQUESTED_BY = "KaraoGo"
 AUDIO_EXTENSIONS = {".mp3", ".m4a", ".wav", ".flac", ".ogg", ".opus", ".aac"}
 
 EXPLICIT_FOLDER_GENRES: dict[str, str] = {
+    "seresta": "Seresta",
+    "arrocha": "Seresta",
     "sertanejo": "Sertanejo",
     "forro": "Forró",
     "pagode": "Pagode / Samba",
@@ -60,8 +88,9 @@ GENRE_KEYWORDS: list[tuple[str, tuple[str, ...]]] = [
         "diante do trono", "isadora pompeo", "morada", "casa worship",
         "midian lima", "bruna karla", "damares", "thalles roberto", "preto no branco",
     )),
+    ("Seresta", ('seresta', 'arrocha', 'nadson o ferinha', 'unha pintada', 'silvanno salles', 'silvano salles', 'devinho novaes', 'asas livres', 'pablo do arrocha', 'tayrone', 'tayrone cigano', 'nara costa', 'toque dez', 'kaelzinho ferraz')),
     ("Sertanejo", (
-        "sertanejo", "modao", "arrocha", "feminejo", "agronejo",
+        "sertanejo", "modao", "feminejo", "agronejo",
         "chitaozinho", "xororo", "zeze di camargo", "bruno & marrone", "bruno e marrone",
         "jorge & mateus", "jorge e mateus", "henrique & juliano", "henrique e juliano",
         "marilia mendonca", "gusttavo lima", "luan santana", "maiara & maraisa",
@@ -383,6 +412,18 @@ def save_batch_state(state: dict) -> None:
     STATE_FILE.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
+REQUIRED_SONG_FILES = ("instrumental.ogg", "lyrics.json", "melody.json", "meta.json")
+
+
+def is_complete_song(song_dir: Path) -> bool:
+    return all((song_dir / name).is_file() and (song_dir / name).stat().st_size > 0
+               for name in REQUIRED_SONG_FILES)
+
+
+def song_size_mb(song_dir: Path) -> float:
+    return round(sum(p.stat().st_size for p in song_dir.iterdir() if p.is_file()) / (1024 * 1024), 2)
+
+
 def rebuild_catalog_manifest() -> list[dict]:
     entries: list[dict] = []
     if not SONGS_DIR.exists():
@@ -394,9 +435,9 @@ def rebuild_catalog_manifest() -> list[dict]:
             song_dir = meta_file.parent
             slug = meta.get("slug") or song_dir.name
             genre = meta.get("genre") or song_dir.parent.name
-            zip_rel = f"zips/{folder_safe_name(genre)}/{slug}.zip"
-            zip_full = ACERVO_DIR / zip_rel
-            size_mb = round(zip_full.stat().st_size / (1024 * 1024), 2) if zip_full.exists() else 0.0
+            if not is_complete_song(song_dir):
+                continue
+            size_mb = song_size_mb(song_dir)
 
             entries.append({
                 "slug": slug,
@@ -407,7 +448,7 @@ def rebuild_catalog_manifest() -> list[dict]:
                 "duration_sec": meta.get("duration_sec", 0.0),
                 "size_mb": size_mb,
                 "has_cover": (song_dir / "cover.jpg").exists(),
-                "zip_path": zip_rel,
+                "song_path": song_dir.relative_to(ACERVO_DIR).as_posix(),
             })
         except Exception:
             continue
@@ -505,11 +546,16 @@ def inspect_cached_metadata(file_path: Path, cache: dict) -> tuple[dict, bool]:
     return meta, False
 
 
-def index_existing_zips() -> dict[str, Path]:
+def index_existing_songs() -> dict[str, Path]:
     result = {}
-    for path in sorted(ZIPS_DIR.rglob("*.zip")):
-        if path.is_file() and path.stat().st_size > 1024:
-            result.setdefault(path.stem, path)
+    for meta_file in sorted(SONGS_DIR.rglob("meta.json")):
+        try:
+            song_dir = meta_file.parent
+            if is_complete_song(song_dir):
+                meta = json.loads(meta_file.read_text(encoding="utf-8"))
+                result.setdefault(meta.get("slug") or song_dir.name, song_dir)
+        except (OSError, ValueError, AttributeError, TypeError):
+            continue
     return result
 
 
@@ -536,8 +582,6 @@ def process_single_local_track(
 
     genre_folder = folder_safe_name(genre)
     final_song_dir = SONGS_DIR / genre_folder / slug
-    final_zip_dir = ZIPS_DIR / genre_folder
-    final_zip_path = final_zip_dir / f"{slug}.zip"
 
     work_dir = TEMP_DIR / slug
     if work_dir.exists():
@@ -573,7 +617,7 @@ def process_single_local_track(
 
         print(f"[PERFORMANCE] PLN + filtro de notas: {time.perf_counter() - stage_start:.2f}s")
         stage_start = time.perf_counter()
-        print(f"    [5/5] Mixando ad-libs ({genre}) e empacotando ZIP local...")
+        print(f"    [5/5] Mixando ad-libs ({genre}) e salvando arquivos locais...")
         mix_adlibs_into_instrumental(
             vocals_path,
             inst_path,
@@ -607,7 +651,6 @@ def process_single_local_track(
         meta_json_path.write_text(json.dumps(meta_payload, ensure_ascii=False, indent=2), encoding="utf-8")
 
         final_song_dir.mkdir(parents=True, exist_ok=True)
-        final_zip_dir.mkdir(parents=True, exist_ok=True)
 
         bundle_files = [lyrics_json_path, melody_json_path, ogg_path, meta_json_path]
         if has_cover:
@@ -616,14 +659,10 @@ def process_single_local_track(
         for bf in bundle_files:
             shutil.copy2(bf, final_song_dir / bf.name)
 
-        with zipfile.ZipFile(final_zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-            for bf in bundle_files:
-                zf.write(bf, arcname=bf.name)
-
-        print(f"[PERFORMANCE] Exportação e ZIP: {time.perf_counter() - stage_start:.2f}s")
+        print(f"[PERFORMANCE] Exportação local: {time.perf_counter() - stage_start:.2f}s")
         stage_start = time.perf_counter()
         print(f"[PERFORMANCE] Total: {time.perf_counter() - track_start:.2f}s")
-        return final_zip_path
+        return final_song_dir
 
     finally:
         shutil.rmtree(work_dir, ignore_errors=True)
@@ -677,18 +716,18 @@ def main() -> None:
         sys.exit(1)
 
     ACERVO_DIR.mkdir(parents=True, exist_ok=True)
-    ZIPS_DIR.mkdir(parents=True, exist_ok=True)
     SONGS_DIR.mkdir(parents=True, exist_ok=True)
     TEMP_DIR.mkdir(parents=True, exist_ok=True)
 
     preparation_start = time.perf_counter()
     audio_files = collect_audio_files(PLAYLISTS_DIR, folder_filter=args.folder)
     state = load_batch_state()
-    completed_slugs = set(state.get("completed_slugs", []))
+    completed_slugs = set(index_existing_songs())
+    state["completed_slugs"] = sorted(completed_slugs)
 
     print("=== KaraoGO! - Gerador Local de Acervo por Gênero ===")
     print(f"Pasta de origem:   {PLAYLISTS_DIR}")
-    print(f"Saída dos ZIPs:    {ZIPS_DIR}\\<Genero>\\")
+    print(f"Saída das músicas: {SONGS_DIR}")
     print(f"Autor requisição:  {args.requested_by}")
     print(f"Arquivos achados:  {len(audio_files)}")
     print(f"Modo:              {'EXECUÇÃO REAL' if args.run else 'DIAGNÓSTICO (use --run para processar)'}\n")
@@ -700,11 +739,9 @@ def main() -> None:
     genre_counts: dict[str, int] = {}
     unique_pending: list[tuple[Path, dict, str]] = []
     all_unique_slugs: set[str] = set()
-    zip_index = index_existing_zips()
-    completed_slugs.update(zip_index)
     cache = load_metadata_cache()
     hits = misses = duplicates = 0
-    print(f"[PREPARAÇÃO] {len(zip_index)} ZIPs indexados. Analisando metadados...", flush=True)
+    print(f"[PREPARAÇÃO] {len(completed_slugs)} músicas locais indexadas. Analisando metadados...", flush=True)
 
     try:
         for idx, file_path in enumerate(audio_files, start=1):
@@ -769,7 +806,7 @@ def main() -> None:
 
         track_start = time.perf_counter()
         try:
-            zip_out = process_single_local_track(
+            song_out = process_single_local_track(
                 audio_path=file_path,
                 meta_info=meta,
                 requested_by=args.requested_by,
@@ -786,9 +823,9 @@ def main() -> None:
             track_elapsed = time.perf_counter() - track_start
             session_elapsed = time.perf_counter() - session_start
             done_now = len(completed_slugs & all_unique_slugs)
-            size_mb = zip_out.stat().st_size / (1024 * 1024)
+            size_mb = song_size_mb(song_out)
 
-            print(f"    [OK] Concluída em {track_elapsed:.1f}s -> {zip_out.relative_to(ACERVO_DIR)} ({size_mb:.2f} MB)")
+            print(f"    [OK] Concluída em {track_elapsed:.1f}s -> {song_out.relative_to(ACERVO_DIR)} ({size_mb:.2f} MB)")
             print(
                 update_progress_report(
                     total_unique_catalog=total_unique_all,

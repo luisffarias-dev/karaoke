@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:archive/archive.dart';
 import 'package:flutter/services.dart' show rootBundle;
@@ -232,7 +233,9 @@ class SongRepository {
   Future<void> _scan(Directory root) async {
     if (!await root.exists()) return;
     final pending = <Directory>[root];
+    var scanned = 0;
     while (pending.isNotEmpty) {
+      if (++scanned % 16 == 0) await Future<void>.delayed(Duration.zero);
       final dir = pending.removeLast();
       if (await _isValidSongDir(dir)) {
         final meta = await _readMeta(dir);
@@ -253,7 +256,24 @@ class SongRepository {
     }
   }
 
+  Future<void>? _indexInFlight;
+
   Future<void> _ensureIndex({bool refresh = false}) async {
+    final previous = _indexInFlight;
+    if (previous != null) {
+      await previous;
+      if (!refresh) return;
+    }
+    final task = _buildIndex(refresh: refresh);
+    _indexInFlight = task;
+    try {
+      await task;
+    } finally {
+      if (identical(_indexInFlight, task)) _indexInFlight = null;
+    }
+  }
+
+  Future<void> _buildIndex({bool refresh = false}) async {
     final roots = await _getActiveSearchRoots();
     final root = roots.first;
     if (!refresh && _indexedRoot == root.path) return;
@@ -267,7 +287,8 @@ class SongRepository {
         await _scan(dir);
         continue;
       }
-      final decoded = jsonDecode(await catalog.readAsString());
+      final raw = await catalog.readAsString();
+      final decoded = await Isolate.run(() => jsonDecode(raw));
       final entries = decoded is List ? decoded : (decoded as Map)['songs'];
       if (entries is! List) {
         throw FormatException('Catalogo invalido: ${catalog.path}');
@@ -276,7 +297,9 @@ class SongRepository {
       await for (final entity in dir.list(followLinks: false)) {
         if (entity is Directory) flat.add(_dirSlug(entity));
       }
+      var processed = 0;
       for (final item in entries) {
+        if (++processed % 64 == 0) await Future<void>.delayed(Duration.zero);
         if (item is! Map) continue;
         final meta = Map<String, dynamic>.from(item);
         final slug = (meta['slug'] ?? '').toString();

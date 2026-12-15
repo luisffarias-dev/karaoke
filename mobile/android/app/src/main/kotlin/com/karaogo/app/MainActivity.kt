@@ -1,5 +1,12 @@
 package com.karaogo.app
 
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import android.os.Environment
+import android.app.ActivityManager
+import android.os.Debug
 import android.media.AudioManager
 import android.media.AudioDeviceInfo
 import android.Manifest
@@ -34,7 +41,33 @@ class MainActivity : FlutterActivity() {
             CHANNEL
         ).setMethodCallHandler { call, result ->
 
-            if (call.method == "audioDevices") {
+            if (call.method == "wifiSettings" || call.method == "storageSettings") {
+                try {
+                    val intent = if (call.method == "wifiSettings") {
+                        Intent(Settings.ACTION_WIFI_SETTINGS)
+                    } else if (Build.VERSION.SDK_INT >= 30) {
+                        Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName"))
+                    } else {
+                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+                    }
+                    try { startActivity(intent) } catch (_: Exception) {
+                        startActivity(Intent(Settings.ACTION_SETTINGS))
+                    }
+                    result.success(true)
+                } catch (e: Exception) { result.error("SETTINGS", e.message, null) }
+            } else if (call.method == "diagnostics") {
+                val manager = getSystemService(ACTIVITY_SERVICE) as ActivityManager
+                val memory = ActivityManager.MemoryInfo()
+                manager.getMemoryInfo(memory)
+                result.success(mapOf(
+                    "ramAvailableMb" to memory.availMem / 1048576,
+                    "ramTotalMb" to memory.totalMem / 1048576,
+                    "appPssMb" to Debug.getPss() / 1024,
+                    "lowMemory" to memory.lowMemory,
+                    "thermalStatus" to if (Build.VERSION.SDK_INT >= 29) (getSystemService(POWER_SERVICE) as android.os.PowerManager).currentThermalStatus else -1,
+                    "storageAllowed" to if (Build.VERSION.SDK_INT >= 30) Environment.isExternalStorageManager() else (ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED)
+                ))
+            } else if (call.method == "audioDevices") {
                 val manager = getSystemService(AUDIO_SERVICE) as AudioManager
                 result.success(manager.getDevices(AudioManager.GET_DEVICES_ALL).map { device ->
                     val kind = when (device.type) {

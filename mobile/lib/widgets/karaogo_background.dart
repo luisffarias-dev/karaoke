@@ -1,4 +1,4 @@
-﻿import 'dart:math' as math;
+import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 
@@ -74,7 +74,9 @@ class _KaraogoBackgroundState extends State<KaraogoBackground>
           child: Image.asset(
             _assetPath,
             fit: BoxFit.cover,
-            filterQuality: FilterQuality.medium,
+            filterQuality: !isStage && !widget.animate
+                ? FilterQuality.low
+                : FilterQuality.medium,
           ),
         ),
         if (widget.animate)
@@ -98,17 +100,20 @@ class _KaraogoBackgroundState extends State<KaraogoBackground>
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [
-                const Color(0xFF090616)
-                    .withValues(alpha: (widget.scrimOpacity * 0.85).clamp(0.0, 1.0)),
-                const Color(0xFF0E0824)
-                    .withValues(alpha: (widget.scrimOpacity * 0.65).clamp(0.0, 1.0)),
-                const Color(0xFF070412)
-                    .withValues(alpha: (widget.scrimOpacity + 0.12).clamp(0.0, 1.0)),
+                const Color(0xFF090616).withValues(
+                  alpha: (widget.scrimOpacity * 0.85).clamp(0.0, 1.0),
+                ),
+                const Color(0xFF0E0824).withValues(
+                  alpha: (widget.scrimOpacity * 0.65).clamp(0.0, 1.0),
+                ),
+                const Color(0xFF070412).withValues(
+                  alpha: (widget.scrimOpacity + 0.12).clamp(0.0, 1.0),
+                ),
               ],
             ),
           ),
         ),
-        widget.child,
+        if (isStage) widget.child else RepaintBoundary(child: widget.child),
       ],
     );
   }
@@ -120,10 +125,7 @@ class _NeonStageOverlayPainter extends CustomPainter {
 
   static final List<TextPainter> _notePainters = _buildNotePainters();
 
-  _NeonStageOverlayPainter({
-    required this.progress,
-    required this.isStage,
-  });
+  _NeonStageOverlayPainter({required this.progress, required this.isStage});
 
   static List<TextPainter> _buildNotePainters() {
     const glyphs = ['♪', '♫', '♩', '♬'];
@@ -157,14 +159,19 @@ class _NeonStageOverlayPainter extends CustomPainter {
     // 1. Pulso de brilho ambiente na base
     final pulse = 0.5 + 0.5 * math.sin(t * 2.0);
     final ambientRect = Rect.fromLTWH(
-        0, size.height * 0.45, size.width, size.height * 0.55);
+      0,
+      size.height * 0.45,
+      size.width,
+      size.height * 0.55,
+    );
     final ambientPaint = Paint()
       ..shader = RadialGradient(
         center: const Alignment(0.0, 0.95),
         radius: 1.05,
         colors: [
-          const Color(0xFFEC4899)
-              .withValues(alpha: (isStage ? 0.14 : 0.10) + pulse * 0.06),
+          const Color(
+            0xFFEC4899,
+          ).withValues(alpha: (isStage ? 0.14 : 0.10) + pulse * 0.06),
           const Color(0xFF9333EA).withValues(alpha: 0.06),
           Colors.transparent,
         ],
@@ -223,10 +230,9 @@ class _NeonStageOverlayPainter extends CustomPainter {
         canvas.restore();
       } else {
         final isPink = i % 2 == 0;
-        particlePaint.color = (isPink
-                ? const Color(0xFFEC4899)
-                : const Color(0xFF38BDF8))
-            .withValues(alpha: edgeFade * (isStage ? 0.45 : 0.32));
+        particlePaint.color =
+            (isPink ? const Color(0xFFEC4899) : const Color(0xFF38BDF8))
+                .withValues(alpha: edgeFade * (isStage ? 0.45 : 0.32));
         final radius = 2.0 + (i % 3) * 1.1;
         canvas.drawCircle(Offset(x, y), radius, particlePaint);
       }
@@ -344,7 +350,9 @@ class _SongFocusCardState extends State<SongFocusCard> {
                 Icon(
                   Icons.play_circle_fill_rounded,
                   size: 30,
-                  color: _focused ? const Color(0xFF00E5FF) : const Color(0xFFE040FB),
+                  color: _focused
+                      ? const Color(0xFF00E5FF)
+                      : const Color(0xFFE040FB),
                 ),
                 const SizedBox(width: 14),
                 Expanded(

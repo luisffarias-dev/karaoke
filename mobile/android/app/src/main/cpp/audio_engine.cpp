@@ -4,12 +4,16 @@
 #include <atomic>
 #include <algorithm>
 #include <array>
+#include <thread>
+#include <chrono>
+#include <android/log.h>
 #include "microphone_processor.h"
 
 static MicrophoneProcessor g_microphoneProcessor;
 
 using namespace oboe;
 
+static std::atomic<int> g_input_callbacks{0};
 static std::atomic<float> g_current_midi{-1.0f};
 static std::atomic<float> g_current_rms{0.0f};
 static std::atomic<float> g_target_midi{-1.0f};
@@ -79,6 +83,7 @@ public:
     VocalInputCallback() : analysisBuffer(kWindowSize, 0.0f) {}
 
     DataCallbackResult onAudioReady(AudioStream *stream, void *audioData, int32_t numFrames) override {
+        g_input_callbacks.fetch_add(1, std::memory_order_relaxed);
         const float *input = static_cast<const float *>(audioData);
 
         float sumSq = 0.0f;
@@ -434,7 +439,7 @@ public:
                 rawSample = lastSample;
             }
 
-            if (!monitor) {
+            if (!monitor && stream != nullptr) {
                 output[i] = 0.0f;
                 continue;
             }
@@ -510,9 +515,65 @@ static VocalInputCallback g_inCallback;
 static VocalOutputCallback g_outCallback;
 
 static int g_inputDevice = 0, g_outputDevice = 0;
+static int g_inputPreset = 0;
+static int g_captureOnly = 0;
+static int g_outputStatus = 0;
+static bool g_benchmark = false;
+static std::atomic<bool> g_benchmarkActive{false};
+static std::thread g_benchmarkThread;
+
+static void runBenchmark() {
+    using Clock = std::chrono::steady_clock;
+    constexpr int frames = 192;
+    std::array<float, frames> input{}, output{};
+    std::array<float, 4800> signal{};
+    for (int i = 0; i < 4800; ++i) {
+        const float phase = 6.28318530718f * 220.0f * i / 48000.0f;
+        signal[i] = 0.22f * std::sin(phase) + 0.07f * std::sin(2 * phase);
+    }
+    int pos = 0, blocks = 0, overruns = 0;
+    double sumMs = 0, maxMs = 0;
+    auto deadline = Clock::now();
+    while (g_benchmarkActive.load()) {
+        const auto begin = Clock::now();
+        for (auto &sample : input) {
+            sample = signal[pos];
+            pos = (pos + 1) % signal.size();
+        }
+        g_inCallback.onAudioReady(nullptr, input.data(), frames);
+        g_outCallback.onAudioReady(nullptr, output.data(), frames);
+        const double ms = std::chrono::duration<double, std::milli>(Clock::now() - begin).count();
+        sumMs += ms;
+        maxMs = std::max(maxMs, ms);
+        if (ms > 4.0) ++overruns;
+        if (++blocks == 1250) {
+            __android_log_print(ANDROID_LOG_INFO, "KaraoGoDSP", "benchmark avg=%.3fms max=%.3fms overruns=%d/%d budget=4ms", sumMs / blocks, maxMs, overruns, blocks);
+            blocks = overruns = 0;
+            sumMs = maxMs = 0;
+        }
+        deadline += std::chrono::milliseconds(4);
+        if (deadline < Clock::now()) deadline = Clock::now();
+        std::this_thread::sleep_until(deadline);
+    }
+}
+
 extern "C" {
 __attribute__((visibility("default"))) __attribute__((used))
+void set_benchmark_mode(int enabled) { g_benchmark = enabled != 0; }
+
+__attribute__((visibility("default"))) __attribute__((used))
 void set_audio_devices(int input, int output) { g_inputDevice = input; g_outputDevice = output; }
+
+__attribute__((visibility("default"))) __attribute__((used))
+void set_capture_options(int preset, int captureOnly) { g_inputPreset = preset; g_captureOnly = captureOnly; }
+__attribute__((visibility("default"))) __attribute__((used))
+int get_input_callbacks() { return g_input_callbacks.load(); }
+__attribute__((visibility("default"))) __attribute__((used))
+int get_input_device_actual() { return g_inStream ? g_inStream->getDeviceId() : -1; }
+__attribute__((visibility("default"))) __attribute__((used))
+int get_output_device_actual() { return g_outStream ? g_outStream->getDeviceId() : -1; }
+__attribute__((visibility("default"))) __attribute__((used))
+int get_output_status() { return g_outputStatus; }
 
 __attribute__((visibility("default"))) __attribute__((used))
 void set_input_gain(float gain) {
@@ -565,9 +626,27 @@ int start_audio_engine() {
     if (g_is_running.load()) return 0;
 
     g_microphoneProcessor.initialize();
+    g_input_callbacks.store(0);
+    g_current_rms.store(0.0f);
+    g_current_midi.store(-1.0f);
+    g_outputStatus = 0;
 
     g_write_idx.store(0);
     g_read_idx.store(0);
+
+    if (g_benchmark) {
+        std::fill_n(g_audio_ring, kAudioRingSize, 0.0f);
+        g_benchmarkActive.store(true);
+        g_is_running.store(true);
+        try {
+            g_benchmarkThread = std::thread(runBenchmark);
+        } catch (...) {
+            g_benchmarkActive.store(false);
+            g_is_running.store(false);
+            return -4;
+        }
+        return 0;
+    }
 
     AudioStreamBuilder inBuilder;
     inBuilder.setDeviceId(g_inputDevice);
@@ -577,12 +656,20 @@ int start_audio_engine() {
              ->setFormat(AudioFormat::Float)
              ->setChannelCount(ChannelCount::Mono)
              ->setSampleRate(48000)
-             ->setInputPreset(InputPreset::Unprocessed)
+             ->setInputPreset(g_inputPreset == 1 ? InputPreset::Generic : g_inputPreset == 2 ? InputPreset::VoiceRecognition : InputPreset::Unprocessed)
              ->setDataCallback(&g_inCallback);
 
     if (inBuilder.openStream(g_inStream) != Result::OK || !g_inStream) {
         return -1;
     }
+
+    if (g_inStream->requestStart() != Result::OK) {
+        g_inStream->close();
+        g_inStream.reset();
+        return -3;
+    }
+    g_is_running.store(true);
+    if (g_captureOnly) return 0;
 
     AudioStreamBuilder outBuilder;
     outBuilder.setDeviceId(g_outputDevice);
@@ -597,26 +684,25 @@ int start_audio_engine() {
               ->setDataCallback(&g_outCallback);
 
     if (outBuilder.openStream(g_outStream) != Result::OK || !g_outStream) {
-        g_inStream->close();
-        g_inStream.reset();
-        return -2;
-    }
-
-    if (g_inStream->requestStart() != Result::OK || g_outStream->requestStart() != Result::OK) {
-        g_inStream->close();
-        g_outStream->close();
-        g_inStream.reset();
         g_outStream.reset();
-        return -3;
+        g_outputStatus = -2;
+        return 0;
     }
-
-    g_is_running.store(true);
+    if (g_outStream->requestStart() != Result::OK) {
+        g_outStream->close();
+        g_outStream.reset();
+        g_outputStatus = -3;
+        return 0;
+    }
+    g_outputStatus = 1;
     return 0;
 }
 
 __attribute__((visibility("default"))) __attribute__((used))
 void stop_audio_engine() {
     if (!g_is_running.load()) return;
+    g_benchmarkActive.store(false);
+    if (g_benchmarkThread.joinable()) g_benchmarkThread.join();
     if (g_inStream) {
         g_inStream->stop();
         g_inStream->close();
@@ -634,12 +720,12 @@ void stop_audio_engine() {
 
 __attribute__((visibility("default"))) __attribute__((used))
 float get_current_midi() {
-    return g_current_midi.load(std::memory_order_relaxed);
+    return g_benchmarkActive.load() ? -1.0f : g_current_midi.load(std::memory_order_relaxed);
 }
 
 __attribute__((visibility("default"))) __attribute__((used))
 float get_current_rms() {
-    return g_current_rms.load(std::memory_order_relaxed);
+    return g_benchmarkActive.load() ? 0.0f : g_current_rms.load(std::memory_order_relaxed);
 }
 
 __attribute__((visibility("default"))) __attribute__((used))
