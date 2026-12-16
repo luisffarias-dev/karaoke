@@ -1,3 +1,5 @@
+import '../widgets/karaogo_modal.dart';
+import '../widgets/karaogo_dialogs.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -122,7 +124,7 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
     'Afinado',
     'Trapper',
     'Vocoder',
-    'Custom',
+    'Personalizado',
   ];
 
   @override
@@ -153,30 +155,42 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
     _loadAndAutoStart();
   }
 
-  List<int> get _availableControlIds {
-    return [
-      0, // Voltar à seleção
-      1, // Reiniciar
-      2, // Pausar / Continuar
-      if (widget.nextInQueue != null) 3, // Próxima da fila
-      4, // Mixer
-      if (!kIsWeb) ...[5, 6, 7, 8, 9, 10], // Retorno + 5 modos
-    ];
-  }
+  List<int> get _headerControls => [0, if (!kIsWeb) 6];
+  List<int> get _playbackControls => [1, 2, if (widget.nextInQueue != null) 3, 4];
+  int _lastHeaderControl = 0;
+  int _lastPlaybackControl = 2;
 
   void _moveTopFocus(int delta) {
-    final ids = _availableControlIds;
-    final currentPos = ids.indexOf(_topFocusIndex);
-    final safePos = currentPos < 0 ? 0 : currentPos;
-    final nextPos = (safePos + delta).clamp(0, ids.length - 1);
-    setState(() => _topFocusIndex = ids[nextPos]);
+    final ids = _headerControls.contains(_topFocusIndex)
+        ? _headerControls : _playbackControls;
+    final pos = ids.indexOf(_topFocusIndex);
+    setState(() => _topFocusIndex = ids[((pos < 0 ? 0 : pos) + delta) % ids.length]);
+  }
+
+  void _moveStageRegion(bool up) {
+    setState(() {
+      if (up && !_headerControls.contains(_topFocusIndex)) {
+        _lastPlaybackControl = _topFocusIndex;
+        _topFocusIndex = _headerControls.contains(_lastHeaderControl) ? _lastHeaderControl : 0;
+      } else if (!up && _headerControls.contains(_topFocusIndex)) {
+        _lastHeaderControl = _topFocusIndex;
+        _topFocusIndex = _playbackControls.contains(_lastPlaybackControl) ? _lastPlaybackControl : 2;
+      }
+    });
+  }
+
+  void _restoreStageFocus() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !KaraogoDialogs.hasOpen && ModalRoute.of(context)?.isCurrent == true) {
+        _stageFocusNode.requestFocus();
+      }
+    });
   }
 
   Future<void> _activateFocusedControl() async {
     switch (_topFocusIndex) {
       case 0:
-        await _pausePlayback();
-        widget.onBackToMenu();
+        await _confirmLeave();
         break;
       case 1:
         await _restartSong();
@@ -197,22 +211,137 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
       case 4:
         _openMixerModal();
         break;
-      case 5:
-        final next = !_monitorEnabled;
-        setState(() => _monitorEnabled = next);
-        _audioEngine.setMonitorEnabled(next);
-        break;
       case 6:
-      case 7:
-      case 8:
-      case 9:
-      case 10:
-        _selectAutotuneMode(_topFocusIndex - 6);
+        await _openVoiceEffects();
         break;
     }
   }
 
+  bool _leaveDialogPending = false;
+  final Stopwatch _leaveBackClock = Stopwatch()..start();
+  int _lastLeaveDismissedMs = -1000;
+
+  Future<void> _confirmLeave({bool fromBack = false}) async {
+    if (!mounted || _leaveDialogPending || KaraogoDialogs.hasOpen) return;
+    if (fromBack && _leaveBackClock.elapsedMilliseconds - _lastLeaveDismissedMs < 300) return;
+    _leaveDialogPending = true;
+    final openedAt = _leaveBackClock.elapsedMilliseconds;
+    final generation = KaraogoDialogs.generation;
+    bool? leave;
+    try {
+      leave = await KaraogoDialogs.show<bool>(
+      context: context,
+      builder: (ctx) {
+        Widget action(String label, IconData icon, bool leave) {
+          return OutlinedButton(
+            autofocus: !leave,
+            onPressed: () => Navigator.of(ctx).pop(leave),
+            style: ButtonStyle(
+              foregroundColor: const WidgetStatePropertyAll(Colors.white),
+              backgroundColor: WidgetStateProperty.resolveWith((states) =>
+                states.contains(WidgetState.focused)
+                  ? const Color(0xFF203452) : const Color(0xFF39284F)),
+              side: WidgetStateProperty.resolveWith((states) => BorderSide(
+                color: states.contains(WidgetState.focused)
+                  ? const Color(0xFF65EAFF) : const Color(0xFF70548D),
+                width: states.contains(WidgetState.focused) ? 3 : 1,
+              )),
+              shape: WidgetStatePropertyAll(RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14))),
+              padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(
+                horizontal: 12, vertical: 14)),
+            ),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Icon(icon, color: const Color(0xFFDFC9FF)),
+              const SizedBox(height: 8),
+              Text(label, textAlign: TextAlign.center,
+                style: const TextStyle(fontWeight: FontWeight.bold)),
+            ]),
+          );
+        }
+        return PopScope<bool>(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) {
+            if (didPop || !ctx.mounted || ModalRoute.of(ctx)?.isCurrent != true) return;
+            // Android can deliver a system Back in addition to the key event.
+            if (_leaveBackClock.elapsedMilliseconds - openedAt < 300) return;
+            Navigator.of(ctx).pop(false);
+          },
+          child: KaraogoModal(
+          backgroundColor: const Color(0xFF211743),
+          surfaceTintColor: Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+            side: const BorderSide(color: Color(0xFFA36CE0), width: 1.5),
+          ),
+          scrollable: true,
+          title: Row(children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(color: const Color(0xFF493064),
+                borderRadius: BorderRadius.circular(12)),
+              child: const Icon(Icons.logout, color: Color(0xFFE3B5FF)),
+            ),
+            const SizedBox(width: 12),
+            const Expanded(child: Text('Sair da música?',
+              style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
+            IconButton(
+              tooltip: 'Fechar',
+              onPressed: () => Navigator.of(ctx).pop(false),
+              style: ButtonStyle(side: WidgetStateProperty.resolveWith((states) =>
+                BorderSide(color: states.contains(WidgetState.focused)
+                  ? const Color(0xFF65EAFF) : Colors.transparent, width: 3))),
+              icon: const Icon(Icons.close, color: Color(0xFFC6B4DF)),
+            ),
+          ]),
+          content: SizedBox(width: 480, child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text('A música atual será interrompida, mas as próximas músicas continuarão na fila.',
+                style: TextStyle(color: Color(0xFFE0D5F4), fontSize: 16)),
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: const Color(0xFF19122F),
+                  borderRadius: BorderRadius.circular(12)),
+                child: const Row(children: [
+                  Icon(Icons.queue_music, color: Color(0xFF65EAFF)),
+                  SizedBox(width: 10),
+                  Expanded(child: Text('Sua fila será preservada.',
+                    style: TextStyle(color: Color(0xFFC8DFF5)))),
+                ]),
+              ),
+              const SizedBox(height: 20),
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(child: action('Continuar cantando', Icons.mic, false)),
+                const SizedBox(width: 12),
+                Expanded(child: action('Voltar à biblioteca', Icons.arrow_back, true)),
+              ]),
+              const SizedBox(height: 14),
+              const Text('← → Navegar  •  OK Confirmar  •  Voltar Cancelar',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Color(0xFFC6B4DF), fontSize: 12)),
+            ],
+          )),
+        ));
+      },
+    );
+    } finally {
+      _leaveDialogPending = false;
+      _lastLeaveDismissedMs = _leaveBackClock.elapsedMilliseconds;
+    }
+    if (!mounted || generation != KaraogoDialogs.generation) return;
+    if (leave == true) {
+      await _pausePlayback();
+      if (mounted && generation == KaraogoDialogs.generation) widget.onBackToMenu();
+    } else {
+      _restoreStageFocus();
+    }
+  }
+
   Future<void> _restartSong() async {
+    KaraogoDialogs.closeAll();
     await _player.seek(Duration.zero);
     setState(() {
       _score = 0;
@@ -533,6 +662,7 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
   }
 
   Future<void> _finishPlayback() async {
+    KaraogoDialogs.closeAll();
     await _pausePlayback();
     if (mounted) _showEndScoreDialog();
   }
@@ -555,14 +685,14 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
     final modalScopeNode = FocusScopeNode();
     final modalKeyNode = FocusNode();
 
-    showDialog<void>(
+    KaraogoDialogs.show<void>(
       context: context,
       barrierDismissible: false,
       barrierColor: Colors.black.withValues(alpha: 0.72),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setModalState) {
           final size = MediaQuery.sizeOf(ctx);
-          final isCompact = size.width < 640;
+          final isCompact = size.width < 640 || size.height < 800;
           final dialogWidth = (size.width * 0.90).clamp(310.0, 800.0);
 
           WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -586,7 +716,7 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
           }
 
           _resultTimer ??= Timer.periodic(const Duration(milliseconds: 200), (_) {
-            if (!mounted || !ctx.mounted || leaving) return;
+            if (!mounted || !ctx.mounted || leaving || ModalRoute.of(ctx)?.isCurrent != true) return;
             final latest = widget.liveNextInQueue();
             if (latest?.id != next?.id) {
               countdown.reset();
@@ -710,10 +840,14 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                             ),
                           ],
                         ),
-                        child: SingleChildScrollView(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: SingleChildScrollView(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
                               ShaderMask(
                                 shaderCallback: (bounds) =>
                                     const LinearGradient(
@@ -913,6 +1047,10 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                                   ],
                                 ),
                               ),
+                                  ],
+                                ),
+                              ),
+                            ),
                               if (next != null) ...[
                                 const SizedBox(height: 10),
                                 Text(
@@ -932,7 +1070,7 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                                 const SizedBox(height: 8),
                                 ExcludeFocus(child: SizedBox(width: double.infinity, child: FilledButton.icon(
                                   onPressed: goNext,
-                                  style: FilledButton.styleFrom(side: BorderSide(color: dialogFocus == 3 ? Colors.white : Colors.transparent, width: 2)),
+                                  style: FilledButton.styleFrom(backgroundColor: const Color(0xFF164E63), foregroundColor: Colors.white, side: BorderSide(color: dialogFocus == 3 ? const Color(0xFF67E8F9) : Colors.transparent, width: 3)),
                                   icon: const Icon(Icons.skip_next_rounded),
                                   label: Text('Próxima música ($remaining s)'),
                                 ))),
@@ -1047,8 +1185,7 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                                   ),
                                 ],
                               ),
-                            ],
-                          ),
+                          ],
                         ),
                       ),
                       Positioned(
@@ -1308,16 +1445,15 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
   Future<void> _openAudioDevices() async {
     if (kIsWeb) return;
     try {
-      var devices = await _audioEngine.audioDevices();
-      if (!mounted) return;
+      final generation = KaraogoDialogs.generation;
+      final devices = await _audioEngine.audioDevices();
+      if (!mounted || _resultShown || generation != KaraogoDialogs.generation) return;
       var input = NativeAudioService.inputDevice;
       var output = NativeAudioService.outputDevice;
       var instrumental = _instrumentalOutput;
       var busy = false;
-      var preset = NativeAudioService.capturePreset;
-      var captureOnly = NativeAudioService.captureOnly;
       String? error;
-      final applied = await showDialog<bool>(
+      final applied = await KaraogoDialogs.show<bool>(
         context: context,
         barrierDismissible: false,
         builder: (ctx) => StatefulBuilder(
@@ -1336,6 +1472,13 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                   ),
                 ),
             ];
+            Widget deviceTile(String title, IconData icon, int value, List<DropdownMenuItem<int>> items, ValueChanged<int> change, {bool autofocus = false}) {
+              String name(DropdownMenuItem<int> item) => (item.child as Text).data ?? '';
+              return _audioChoiceTile(title: title, subtitle: name(items.firstWhere((item) => item.value == value)), icon: icon, autofocus: autofocus, onTap: busy ? null : () async {
+                final chosen = await KaraogoDialogs.show<int>(context: ctx, builder: (picker) => KaraogoModal(backgroundColor: const Color(0xFF211743), title: _closableDialogTitle(picker, title), actions: [_dialogCloseButton(picker)], content: SizedBox(width: 440, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [for (final item in items) _audioChoiceTile(title: name(item), subtitle: item.value == value ? 'Selecionado' : 'Selecionar dispositivo', icon: item.value == value ? Icons.check_circle : icon, autofocus: item.value == value, onTap: () => Navigator.of(picker).pop(item.value))])))));
+                if (chosen != null && ctx.mounted && generation == KaraogoDialogs.generation) update(() => change(chosen));
+              });
+            }
             final inputs = options('input');
             final outputs = options('output');
             if (!inputs.any((d) => d.value == input)) input = -1;
@@ -1343,217 +1486,26 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
             if (!outputs.any((d) => d.value == instrumental)) instrumental = -1;
             return PopScope(
               canPop: !busy,
-              child: AlertDialog(
+              child: KaraogoModal(
                 backgroundColor: const Color(0xFF141132),
                 title: const Text(
-                  'Dispositivos de áudio',
+                  'Configurações de áudio',
                   style: TextStyle(color: Colors.white),
                 ),
                 content: SizedBox(
-                  width: 420,
+                  width: 480,
                   child: SingleChildScrollView(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Text(
-                          'Entrada — Microfone',
-                          style: TextStyle(color: Colors.white70),
-                        ),
-                        DropdownButton<int>(
-                          autofocus: true,
-                          isExpanded: true,
-                          dropdownColor: const Color(0xFF231147),
-                          style: const TextStyle(color: Colors.white),
-                          value: input,
-                          items: inputs,
-                          onChanged: busy
-                              ? null
-                              : (v) => update(() => input = v ?? -1),
-                        ),
-                        const SizedBox(height: 12),
-                        const Text(
-                          'Saída — Retorno vocal',
-                          style: TextStyle(color: Colors.white70),
-                        ),
-                        DropdownButton<int>(
-                          isExpanded: true,
-                          dropdownColor: const Color(0xFF231147),
-                          style: const TextStyle(color: Colors.white),
-                          value: output,
-                          items: outputs,
-                          onChanged: busy
-                              ? null
-                              : (v) => update(() => output = v ?? -1),
-                        ),
+                        deviceTile('Microfone', Icons.mic, input, inputs, (v) => input = v, autofocus: true),
+                        deviceTile('Retorno vocal', Icons.headphones, output, outputs, (v) => output = v),
                         if (!kIsWeb && Platform.isAndroid) ...[
-                          const Text(
-                            'Saída — Instrumental',
-                            style: TextStyle(color: Colors.white70),
-                          ),
-                          DropdownButton<int>(
-                            isExpanded: true,
-                            dropdownColor: const Color(0xFF231147),
-                            style: const TextStyle(color: Colors.white),
-                            value: instrumental,
-                            items: outputs,
-                            onChanged: busy
-                                ? null
-                                : (v) => update(() => instrumental = v ?? -1),
-                          ),
-                          TextButton(
-                            onPressed: busy
-                                ? null
-                                : () async {
-                                    update(() {
-                                      busy = true;
-                                      error = null;
-                                    });
-                                    try {
-                                      await _player.setPreferredOutputDevice(
-                                        instrumental,
-                                      );
-                                      _instrumentalOutput = instrumental;
-                                      if (ctx.mounted)
-                                        update(() {
-                                          busy = false;
-                                          error =
-                                              'Preferência enviada ao player. Confira o som na TV.';
-                                        });
-                                    } catch (e) {
-                                      if (ctx.mounted)
-                                        update(() {
-                                          busy = false;
-                                          error = 'Falha no instrumental: $e';
-                                        });
-                                    }
-                                  },
-                            child: const Text('Aplicar somente instrumental'),
-                          ),
+                          deviceTile('Saída da música', Icons.music_note, instrumental, outputs, (v) => instrumental = v),
                         ] else
-                          const Text(
-                            'Instrumental: saída padrão do sistema.',
-                            style: TextStyle(color: Colors.white70),
-                          ),
-                        if (_audioEngine.supportsCaptureDiagnostics) ...[
-                          const Text(
-                            'Modo de captura',
-                            style: TextStyle(color: Colors.white70),
-                          ),
-                          DropdownButton<int>(
-                            isExpanded: true,
-                            value: preset,
-                            items: const [
-                              DropdownMenuItem(
-                                value: 0,
-                                child: Text('Sem processamento'),
-                              ),
-                              DropdownMenuItem(
-                                value: 1,
-                                child: Text('Microfone padrão (Generic)'),
-                              ),
-                              DropdownMenuItem(
-                                value: 2,
-                                child: Text('Reconhecimento de voz'),
-                              ),
-                            ],
-                            onChanged: busy
-                                ? null
-                                : (v) => update(() => preset = v ?? 0),
-                          ),
-                          SwitchListTile(
-                            title: const Text(
-                              'Testar somente entrada',
-                              style: TextStyle(color: Colors.white),
-                            ),
-                            value: captureOnly,
-                            onChanged: busy
-                                ? null
-                                : (v) => update(() => captureOnly = v),
-                          ),
-                          TextButton(
-                            onPressed: busy
-                                ? null
-                                : () async {
-                                    update(() {
-                                      busy = true;
-                                      error = null;
-                                    });
-                                    try {
-                                      _audioEngine.stop();
-                                      NativeAudioService.capturePreset = preset;
-                                      NativeAudioService.captureOnly =
-                                          captureOnly;
-                                      await _audioEngine.selectDevices(
-                                        input,
-                                        output,
-                                      );
-                                      final ok = await _audioEngine.start();
-                                      if (!ctx.mounted || !mounted) return;
-                                      _syncNativeEngineParams();
-                                      update(() {
-                                        busy = false;
-                                        if (!ok)
-                                          error =
-                                              'Falha na captura: ${_audioEngine.startStatus}';
-                                      });
-                                    } catch (e) {
-                                      if (ctx.mounted)
-                                        update(() {
-                                          busy = false;
-                                          error = e.toString();
-                                        });
-                                    }
-                                  },
-                            child: const Text('Testar dispositivos sem fechar'),
-                          ),
-                        ],
-                        StreamBuilder<int>(
-                          stream: Stream.periodic(
-                            const Duration(milliseconds: 150),
-                            (i) => i,
-                          ),
-                          builder: (_, snapshot) {
-                            final rms = _audioEngine.getCurrentRms();
-                            final midi = _audioEngine.getCurrentMidi();
-                            return Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                LinearProgressIndicator(
-                                  value: (rms * 5).clamp(0.0, 1.0).toDouble(),
-                                ),
-                                Text(
-                                  'RMS: ${rms.toStringAsFixed(5)} | Hz: ${midi > 0 ? (440 * math.pow(2, (midi - 69) / 12)).toStringAsFixed(1) : "--"}',
-                                  style: const TextStyle(color: Colors.white),
-                                ),
-                                if (_audioEngine.supportsCaptureDiagnostics)
-                                  Text(
-                                    'Entrada: ${_audioEngine.diagnostic("get_input_device_actual")} | Saída: ${_audioEngine.diagnostic("get_output_device_actual")}\nCallbacks: ${_audioEngine.diagnostic("get_input_callbacks")} | Status saída: ${_audioEngine.diagnostic("get_output_status")}',
-                                    style: const TextStyle(
-                                      color: Colors.white70,
-                                    ),
-                                  ),
-                              ],
-                            );
-                          },
-                        ),
-                        TextButton.icon(
-                          onPressed: busy
-                              ? null
-                              : () async {
-                                  try {
-                                    final next = await _audioEngine
-                                        .audioDevices();
-                                    if (ctx.mounted)
-                                      update(() => devices = next);
-                                  } catch (e) {
-                                    if (ctx.mounted)
-                                      update(() => error = e.toString());
-                                  }
-                                },
-                          icon: const Icon(Icons.refresh),
-                          label: const Text('Atualizar dispositivos'),
-                        ),
+                          const Text('Saída da música: padrão do sistema.',
+                            style: TextStyle(color: Colors.white70)),
                         if (error != null)
                           Text(
                             error!,
@@ -1566,7 +1518,7 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                 actions: [
                   TextButton(
                     onPressed: busy ? null : () => Navigator.of(ctx).pop(),
-                    child: const Text('Fechar'),
+                    child: const Text('Cancelar'),
                   ),
                   FilledButton(
                     onPressed: busy
@@ -1582,15 +1534,14 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                                 await _player.setPreferredOutputDevice(
                                   instrumental,
                                 );
+                                if (!mounted || generation != KaraogoDialogs.generation) return;
                                 _instrumentalOutput = instrumental;
                               }
-                              NativeAudioService.capturePreset = preset;
-                              NativeAudioService.captureOnly = captureOnly;
                               final ok = await _audioEngine.selectDevices(
                                 input,
                                 output,
                               );
-                              if (!mounted || !ctx.mounted) return;
+                              if (!mounted || !ctx.mounted || generation != KaraogoDialogs.generation) return;
                               _syncNativeEngineParams();
                               if (ok) {
                                 Navigator.of(ctx).pop(true);
@@ -1645,7 +1596,7 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
     List<String> getMixerRows() {
       return [
         'close',
-        'presets',
+        if (!kIsWeb) 'monitor',
         if (_autotuneMode == 4) ...[
           'strength',
           'speed',
@@ -1671,7 +1622,7 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
       );
     }
 
-    showGeneralDialog<void>(
+    KaraogoDialogs.general<void>(
       context: context,
       barrierDismissible: true,
       barrierLabel: 'Fechar Mixer',
@@ -1707,6 +1658,12 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
 
           void adjustActiveRow(int dir) {
             switch (activeRow) {
+              case 'monitor':
+                final enabled = dir > 0;
+                setModalState(() => _monitorEnabled = enabled);
+                setState(() => _monitorEnabled = enabled);
+                _audioEngine.setMonitorEnabled(enabled);
+                break;
               case 'presets':
                 final nextMode = (_autotuneMode + dir).clamp(
                   0,
@@ -1854,6 +1811,11 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                           Navigator.of(ctx).pop();
                         } else if (activeRow == 'devices') {
                           _openAudioDevices();
+                        } else if (activeRow == 'monitor') {
+                          final enabled = !_monitorEnabled;
+                          setModalState(() => _monitorEnabled = enabled);
+                          setState(() => _monitorEnabled = enabled);
+                          _audioEngine.setMonitorEnabled(enabled);
                         } else if (activeRow == 'presets') {
                           final nextMode =
                               (_autotuneMode + 1) % _modeLabels.length;
@@ -1866,7 +1828,7 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                       }
                       return KeyEventResult.ignored;
                     },
-                    child: Container(
+                    child: KaraogoModalPanel(
                       width: panelWidth,
                       constraints: BoxConstraints(maxHeight: panelMaxHeight),
                       decoration: BoxDecoration(
@@ -1907,7 +1869,7 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                                 const SizedBox(width: 8),
                                 const Expanded(
                                   child: Text(
-                                    'Mixer & Filtro',
+                                    'Mixer de áudio',
                                     style: TextStyle(
                                       color: Colors.white,
                                       fontSize: 15.5,
@@ -1945,63 +1907,10 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                               ],
                             ),
                             const SizedBox(height: 8),
-                            focusWrap(
-                              'presets',
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text(
-                                    'Preset (Setas Esq/Dir)',
-                                    style: TextStyle(
-                                      color: Colors.white70,
-                                      fontSize: 11.5,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Wrap(
-                                    spacing: 6,
-                                    runSpacing: 6,
-                                    children: List.generate(
-                                      _modeLabels.length,
-                                      (idx) {
-                                        final selected = _autotuneMode == idx;
-                                        return ChoiceChip(
-                                          materialTapTargetSize:
-                                              MaterialTapTargetSize.shrinkWrap,
-                                          visualDensity: VisualDensity.compact,
-                                          label: Text(
-                                            _modeLabels[idx],
-                                            style: const TextStyle(
-                                              fontSize: 11.5,
-                                            ),
-                                          ),
-                                          selected: selected,
-                                          selectedColor: const Color(
-                                            0xFFEC4899,
-                                          ),
-                                          backgroundColor: Colors.white10,
-                                          labelStyle: TextStyle(
-                                            color: Colors.white,
-                                            fontWeight: selected
-                                                ? FontWeight.w800
-                                                : FontWeight.w500,
-                                          ),
-                                          onSelected: (_) {
-                                            setModalState(() {
-                                              mixerCursor = 1;
-                                              _autotuneMode = idx;
-                                            });
-                                            setState(() => _autotuneMode = idx);
-                                            _syncNativeEngineParams();
-                                            _notifyMixerChanged();
-                                          },
-                                        );
-                                      },
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
+                            if (!kIsWeb) focusWrap('monitor', SwitchListTile(
+                              title: const Text('Ouvir minha voz'), value: _monitorEnabled,
+                              onChanged: (v) {setModalState(() => _monitorEnabled = v); setState(() => _monitorEnabled = v); _audioEngine.setMonitorEnabled(v);},
+                            )),
                             if (_autotuneMode == 4) ...[
                               const SizedBox(height: 6),
                               Container(
@@ -2345,7 +2254,10 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
           );
         },
       ),
-    ).whenComplete(() => mixerScrollCtrl.dispose());
+    ).whenComplete(() {
+      mixerScrollCtrl.dispose();
+      _restoreStageFocus();
+    });
   }
 
   @override
@@ -2435,20 +2347,24 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) async {
-        if (didPop) return;
-        await _pausePlayback();
-        widget.onBackToMenu();
+        if (didPop || KaraogoDialogs.hasOpen) return;
+        await _confirmLeave(fromBack: true);
       },
-      child: KeyboardListener(
+      child: Focus(
         focusNode: _stageFocusNode,
+        descendantsAreFocusable: false,
         autofocus: true,
-        onKeyEvent: (event) async {
-          if (event is! KeyDownEvent) return;
+        onKeyEvent: (node, event) {
+          if (KaraogoDialogs.hasOpen || ModalRoute.of(context)?.isCurrent != true) return KeyEventResult.ignored;
+          if (event is! KeyDownEvent && event is! KeyRepeatEvent) return KeyEventResult.ignored;
           final key = event.logicalKey;
           if (key == LogicalKeyboardKey.escape ||
               key == LogicalKeyboardKey.goBack) {
-            await _pausePlayback();
-            widget.onBackToMenu();
+            if (event is KeyDownEvent) unawaited(_confirmLeave(fromBack: true));
+          } else if (key == LogicalKeyboardKey.arrowUp) {
+            _moveStageRegion(true);
+          } else if (key == LogicalKeyboardKey.arrowDown) {
+            _moveStageRegion(false);
           } else if (key == LogicalKeyboardKey.arrowLeft) {
             _moveTopFocus(-1);
           } else if (key == LogicalKeyboardKey.arrowRight) {
@@ -2457,14 +2373,17 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
               key == LogicalKeyboardKey.select ||
               key == LogicalKeyboardKey.numpadEnter ||
               key == LogicalKeyboardKey.gameButtonA) {
-            await _activateFocusedControl();
+            if (event is KeyDownEvent) unawaited(_activateFocusedControl());
           } else if (key == LogicalKeyboardKey.space) {
             if (_player.playing) {
-              await _pausePlayback();
+              if (event is KeyDownEvent) unawaited(_pausePlayback());
             } else {
-              await _startPlayback();
+              if (event is KeyDownEvent) unawaited(_startPlayback());
             }
+          } else {
+            return KeyEventResult.ignored;
           }
+          return KeyEventResult.handled;
         },
         child: Scaffold(
           backgroundColor: const Color(0xFF090A18),
@@ -2510,8 +2429,7 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                             const SizedBox(height: 16),
                             OutlinedButton.icon(
                               onPressed: () {
-                                _pausePlayback();
-                                widget.onBackToMenu();
+                                _confirmLeave();
                               },
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: Colors.white,
@@ -2726,6 +2644,7 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
                               ],
                             ),
                           ),
+                          _buildPlaybackControls(isShortHeight || isPhonePortrait),
                           _buildBottomEqualizer(height: eqHeight),
                         ],
                       );
@@ -2863,8 +2782,8 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
     final scale = KaraogoScale.of(context);
     return Container(
       padding: EdgeInsets.symmetric(
-        horizontal: compact ? 10 : 14,
-        vertical: compact ? 5 : 8,
+        horizontal: compact ? 10 : 18,
+        vertical: compact ? 5 : 12,
       ),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
@@ -2888,7 +2807,7 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
           Icon(
             Icons.stars_rounded,
             color: Colors.white,
-            size: compact ? 14 : 17,
+            size: compact ? 14 : 23,
           ),
           const SizedBox(width: 5),
           Text(
@@ -2896,7 +2815,7 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
             style: TextStyle(
               color: Colors.white,
               fontWeight: FontWeight.w900,
-              fontSize: compact ? 12 : scale.sp(14.5),
+              fontSize: compact ? 12 : scale.sp(17),
               letterSpacing: 0.3,
             ),
           ),
@@ -2905,343 +2824,141 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
     );
   }
 
-  Widget _buildTopPlayerBar({
-    required bool isPhonePortrait,
-    required bool isLargeStage,
-  }) {
-    final scale = KaraogoScale.of(context);
-    final subtitleText = widget.songMeta.requestedBy == 'Sistema'
-        ? 'Catálogo Sistema • ${widget.songMeta.genre}'
-        : 'Pedido por ${widget.songMeta.requestedBy} • ${widget.songMeta.genre}';
+  Future<void> _openVoiceEffects() async {
+    final generation = KaraogoDialogs.generation;
+    final selected = await KaraogoDialogs.show<int>(
+      context: context,
+      builder: (ctx) => KaraogoModal(
+        backgroundColor: const Color(0xFF211743),
+        title: _closableDialogTitle(ctx, 'Efeitos de Voz'),
+        actions: [_dialogCloseButton(ctx)],
+        content: SizedBox(width: 440, child: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            for (var i = 0; i < _modeLabels.length; i++)
+              _audioChoiceTile(
+                title: _modeLabels[i],
+                subtitle: const ['Voz natural', 'Correção de afinação', 'Estilo trap', 'Voz robótica', 'Crie seu efeito'][i],
+                icon: i == _autotuneMode ? Icons.check_circle : Icons.mic_none,
+                autofocus: i == _autotuneMode,
+                onTap: () => Navigator.of(ctx).pop(i),
+              ),
+          ]),
+        )),
+      ),
+    );
+    if (!mounted) return;
+    if (selected != null && generation == KaraogoDialogs.generation) _selectAutotuneMode(selected);
+    _restoreStageFocus();
+  }
 
-    if (isPhonePortrait) {
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(10, 8, 10, 2),
-        child: Container(
-          padding: const EdgeInsets.all(10),
+  Widget _closableDialogTitle(BuildContext dialogContext, String title) {
+    return Row(children: [
+      Expanded(child: Text(title)),
+      IconButton(
+        tooltip: 'Fechar',
+        onPressed: () => Navigator.of(dialogContext).pop(),
+        style: ButtonStyle(
+          side: WidgetStateProperty.resolveWith((states) => BorderSide(
+            color: states.contains(WidgetState.focused) ? const Color(0xFF65EAFF) : Colors.transparent,
+            width: 3,
+          )),
+        ),
+        icon: const Icon(Icons.close),
+      ),
+    ]);
+  }
+
+  Widget _dialogCloseButton(BuildContext dialogContext) {
+    return OutlinedButton.icon(
+      onPressed: () => Navigator.of(dialogContext).pop(),
+      icon: const Icon(Icons.arrow_back),
+      label: const Text('Voltar'),
+      style: ButtonStyle(
+        foregroundColor: const WidgetStatePropertyAll(Colors.white),
+        side: WidgetStateProperty.resolveWith((states) => BorderSide(
+          color: states.contains(WidgetState.focused) ? const Color(0xFF65EAFF) : const Color(0xFF51436D),
+          width: states.contains(WidgetState.focused) ? 3 : 1,
+        )),
+      ),
+    );
+  }
+
+  Widget _audioChoiceTile({required String title, required String subtitle,
+    required IconData icon, required VoidCallback? onTap, bool autofocus = false}) {
+    return Padding(padding: const EdgeInsets.only(bottom: 8), child: OutlinedButton(
+      autofocus: autofocus,
+      onPressed: onTap,
+      style: ButtonStyle(
+        foregroundColor: const WidgetStatePropertyAll(Colors.white),
+        backgroundColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.focused) ? const Color(0xFF203452) : const Color(0xFF30234E)),
+        side: WidgetStateProperty.resolveWith((states) => BorderSide(color: states.contains(WidgetState.focused) ? const Color(0xFF65EAFF) : const Color(0xFF51436D), width: states.contains(WidgetState.focused) ? 3 : 1)),
+        shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+        padding: const WidgetStatePropertyAll(EdgeInsets.all(12)),
+      ),
+      child: Row(children: [Icon(icon), const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(title, style: const TextStyle(fontWeight: FontWeight.bold)), Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70))])), const Icon(Icons.chevron_right)]),
+    ));
+  }
+
+  Widget _buildTopPlayerBar({required bool isPhonePortrait, required bool isLargeStage}) {
+    final scale = KaraogoScale.of(context);
+    final roomy = isLargeStage && scale.height >= 520;
+    final unit = scale.factor.clamp(1.0, 1.35).toDouble();
+    final subtitle = 'Pedido por ${widget.songMeta.requestedBy} • ${widget.songMeta.genre}';
+    Widget headerButton({required int id, required IconData icon, required String label, required VoidCallback action, bool expand = false}) {
+      final focused = _topFocusIndex == id;
+      return InkWell(
+        onTap: action,
+        borderRadius: BorderRadius.circular(28),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 140),
+          constraints: BoxConstraints(minHeight: roomy ? 54 * unit : 40, minWidth: 40),
+          padding: EdgeInsets.symmetric(horizontal: roomy ? 16 * unit : 8, vertical: 8),
           decoration: BoxDecoration(
-            color: const Color(0xFF0C0922).withValues(alpha: 0.72),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-              color: const Color(0xFFA855F7).withValues(alpha: 0.35),
-              width: 1.2,
-            ),
+            color: focused ? const Color(0xFF203452) : const Color(0xFF35204E),
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(color: focused ? const Color(0xFF65EAFF) : const Color(0xFFDC79F4), width: 3),
+            boxShadow: focused ? [const BoxShadow(color: Color(0x8865EAFF), blurRadius: 12)] : null,
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  _circleCtrlBtn(
-                    icon: Icons.arrow_back_rounded,
-                    size: 36,
-                    dpadFocused: _topFocusIndex == 0,
-                    onTap: () async {
-                      setState(() => _topFocusIndex = 0);
-                      await _pausePlayback();
-                      widget.onBackToMenu();
-                    },
-                  ),
-                  const SizedBox(width: 8),
-                  _buildSongCoverArt(size: 42, radius: 10),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          widget.songMeta.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 15,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          subtitleText,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Color(0xFFD8B4FE),
-                            fontWeight: FontWeight.w600,
-                            fontSize: 11.5,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  _buildScoreBadge(compact: true),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  _circleCtrlBtn(
-                    icon: Icons.replay_rounded,
-                    size: 36,
-                    dpadFocused: _topFocusIndex == 1,
-                    onTap: () {
-                      setState(() => _topFocusIndex = 1);
-                      _restartSong();
-                    },
-                  ),
-                  const SizedBox(width: 6),
-                  _circleCtrlBtn(
-                    icon: _player.playing
-                        ? Icons.pause_rounded
-                        : Icons.play_arrow_rounded,
-                    size: 38,
-                    highlight: true,
-                    dpadFocused: _topFocusIndex == 2,
-                    onTap: () {
-                      setState(() => _topFocusIndex = 2);
-                      _player.playing ? _pausePlayback() : _startPlayback();
-                    },
-                  ),
-                  if (widget.nextInQueue != null) ...[
-                    const SizedBox(width: 6),
-                    _circleCtrlBtn(
-                      icon: Icons.skip_next_rounded,
-                      size: 36,
-                      dpadFocused: _topFocusIndex == 3,
-                      onTap: () async {
-                        setState(() => _topFocusIndex = 3);
-                        await _pausePlayback();
-                        widget.onNextQueue();
-                      },
-                    ),
-                  ],
-                  const SizedBox(width: 6),
-                  _circleCtrlBtn(
-                    icon: Icons.tune_rounded,
-                    size: 36,
-                    dpadFocused: _topFocusIndex == 4,
-                    onTap: () {
-                      setState(() => _topFocusIndex = 4);
-                      _openMixerModal();
-                    },
-                  ),
-                  if (!kIsWeb) ...[
-                    const SizedBox(width: 8),
-                    _buildMonitorPill(compact: true),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: _buildAutotunePills(compact: true),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(icon, color: Colors.white, size: roomy ? 24 * unit : 18),
+            if (roomy || id == 6) ...[
+              const SizedBox(width: 7),
+              Text(label, style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: roomy ? 15 * unit : 11)),
             ],
-          ),
+            if (expand) Icon(Icons.expand_more, color: Colors.white, size: roomy ? 22 * unit : 16),
+          ]),
         ),
       );
     }
+    return Padding(padding: const EdgeInsets.fromLTRB(16, 10, 16, 4), child: Row(children: [
+      headerButton(id: 0, icon: Icons.arrow_back, label: 'Voltar à seleção', action: () {setState(() => _topFocusIndex = 0); _confirmLeave();}),
+      const SizedBox(width: 10),
+      Expanded(child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        if (!isPhonePortrait) ...[_buildSongCoverArt(size: roomy ? 54 * unit : 48), const SizedBox(width: 10)],
+        Flexible(child: Column(crossAxisAlignment: CrossAxisAlignment.center, children: [
+          Text(widget.songMeta.title, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: scale.sp(17))),
+          Text(subtitle, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70)),
+        ])),
+      ])),
+      if (!kIsWeb) ...[const SizedBox(width: 8), headerButton(id: 6, icon: Icons.mic, label: 'Efeitos de Voz', expand: true, action: () {setState(() => _topFocusIndex = 6); _openVoiceEffects();})],
+      const SizedBox(width: 8), _buildScoreBadge(compact: !roomy),
+    ]));
+  }
 
-    final btnSize = isLargeStage ? 42.0 : 36.0;
-    final coverSize = isLargeStage ? 52.0 : 44.0;
-
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        isLargeStage ? 22 : 14,
-        12,
-        isLargeStage ? 22 : 14,
-        4,
-      ),
-      child: Row(
-        children: [
-          InkWell(
-            onTap: () async {
-              setState(() => _topFocusIndex = 0);
-              await _pausePlayback();
-              widget.onBackToMenu();
-            },
-            borderRadius: BorderRadius.circular(16),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 140),
-              padding: EdgeInsets.symmetric(
-                horizontal: isLargeStage ? 16 : 12,
-                vertical: isLargeStage ? 12 : 10,
-              ),
-              decoration: BoxDecoration(
-                color: _topFocusIndex == 0
-                    ? const Color(0xFF38BDF8).withValues(alpha: 0.26)
-                    : const Color(0xFF0C0922).withValues(alpha: 0.72),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: _topFocusIndex == 0
-                      ? const Color(0xFF38BDF8)
-                      : const Color(0xFFA855F7).withValues(alpha: 0.45),
-                  width: _topFocusIndex == 0 ? 2.0 : 1.3,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.35),
-                    blurRadius: 10,
-                  ),
-                ],
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.arrow_back_rounded,
-                    color: Colors.white,
-                    size: isLargeStage ? 20 : 18,
-                  ),
-                  if (isLargeStage) ...[
-                    const SizedBox(width: 8),
-                    Text(
-                      'Voltar à seleção',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: scale.sp(14),
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-          SizedBox(width: isLargeStage ? 14 : 10),
-          Expanded(
-            child: Container(
-              padding: EdgeInsets.symmetric(
-                horizontal: isLargeStage ? 16 : 12,
-                vertical: isLargeStage ? 9 : 7,
-              ),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    const Color(0xFF151034).withValues(alpha: 0.82),
-                    const Color(0xFF0C0922).withValues(alpha: 0.78),
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(
-                  color: const Color(0xFFA855F7).withValues(alpha: 0.35),
-                  width: 1.3,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFF9333EA).withValues(alpha: 0.2),
-                    blurRadius: 16,
-                  ),
-                ],
-              ),
-              child: Row(
-                children: [
-                  _buildSongCoverArt(size: coverSize, radius: 12),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          widget.songMeta.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w800,
-                            fontSize: scale.sp(isLargeStage ? 17.5 : 15),
-                            shadows: [
-                              Shadow(
-                                color: Colors.black.withValues(alpha: 0.6),
-                                blurRadius: 6,
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          subtitleText,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: const Color(0xFFD8B4FE),
-                            fontWeight: FontWeight.w600,
-                            fontSize: scale.sp(isLargeStage ? 13 : 11.5),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  _circleCtrlBtn(
-                    icon: Icons.replay_rounded,
-                    size: btnSize,
-                    dpadFocused: _topFocusIndex == 1,
-                    onTap: () {
-                      setState(() => _topFocusIndex = 1);
-                      _restartSong();
-                    },
-                  ),
-                  const SizedBox(width: 7),
-                  _circleCtrlBtn(
-                    icon: _player.playing
-                        ? Icons.pause_rounded
-                        : Icons.play_arrow_rounded,
-                    size: btnSize + 2,
-                    highlight: true,
-                    dpadFocused: _topFocusIndex == 2,
-                    onTap: () {
-                      setState(() => _topFocusIndex = 2);
-                      _player.playing ? _pausePlayback() : _startPlayback();
-                    },
-                  ),
-                  if (widget.nextInQueue != null) ...[
-                    const SizedBox(width: 7),
-                    _circleCtrlBtn(
-                      icon: Icons.skip_next_rounded,
-                      size: btnSize,
-                      dpadFocused: _topFocusIndex == 3,
-                      onTap: () async {
-                        setState(() => _topFocusIndex = 3);
-                        await _pausePlayback();
-                        widget.onNextQueue();
-                      },
-                    ),
-                  ],
-                  const SizedBox(width: 7),
-                  _circleCtrlBtn(
-                    icon: Icons.tune_rounded,
-                    size: btnSize,
-                    dpadFocused: _topFocusIndex == 4,
-                    onTap: () {
-                      setState(() => _topFocusIndex = 4);
-                      _openMixerModal();
-                    },
-                  ),
-                  if (!kIsWeb) ...[
-                    const SizedBox(width: 10),
-                    _buildMonitorPill(compact: !isLargeStage),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      flex: 0,
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: _buildAutotunePills(compact: !isLargeStage),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(width: 10),
-                  _buildScoreBadge(compact: !isLargeStage),
-                ],
-              ),
-            ),
-          ),
+  Widget _buildPlaybackControls(bool compact) {
+    final scale = KaraogoScale.of(context);
+    final unit = scale.factor.clamp(1.0, 1.35).toDouble();
+    final size = (compact ? 44.0 : 72.0 * unit) * 0.85;
+    return Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Center(child: Container(
+      padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 24, vertical: compact ? 6 : 10),
+      decoration: BoxDecoration(color: const Color(0xFF100923), borderRadius: BorderRadius.circular(80), border: Border.all(color: const Color(0xFFB85DF1), width: 2)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        for (final id in [1, 2, if (widget.nextInQueue != null) 3, 4]) ...[
+          if (id != 1) SizedBox(width: compact ? 8 : 18 * unit),
+          _circleCtrlBtn(icon: id == 1 ? Icons.replay_rounded : id == 2 ? (_player.playing ? Icons.pause_rounded : Icons.play_arrow_rounded) : id == 3 ? Icons.skip_next_rounded : Icons.tune_rounded, size: id == 2 ? size + (compact ? 6 : 16 * unit) * 0.85 : size, highlight: id == 2, dpadFocused: _topFocusIndex == id, onTap: () {setState(() => _topFocusIndex = id); _activateFocusedControl();}),
         ],
-      ),
-    );
+      ]),
+    )));
   }
 
   Widget _circleCtrlBtn({
@@ -3268,17 +2985,19 @@ class _KaraokeStageScreenState extends State<KaraokeStageScreen>
           color: highlight
               ? null
               : (dpadFocused
-                    ? const Color(0xFF38BDF8).withValues(alpha: 0.28)
+                    ? const Color(0xFF65EAFF).withValues(alpha: 0.28)
                     : Colors.white.withValues(alpha: 0.10)),
           border: Border.all(
             color: dpadFocused
-                ? const Color(0xFF38BDF8)
+                ? const Color(0xFF65EAFF)
                 : (highlight
                       ? Colors.white.withValues(alpha: 0.7)
                       : Colors.white.withValues(alpha: 0.28)),
-            width: dpadFocused ? 2.2 : 1.2,
+            width: dpadFocused ? 3.0 : 1.2,
           ),
-          boxShadow: highlight
+          boxShadow: dpadFocused
+              ? [const BoxShadow(color: Color(0x9965EAFF), blurRadius: 14)]
+              : highlight
               ? [
                   BoxShadow(
                     color: const Color(0xFFEC4899).withValues(alpha: 0.45),

@@ -1,3 +1,4 @@
+import 'widgets/karaogo_dialogs.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -15,6 +16,54 @@ void main() {
     PaintingBinding.instance.imageCache.maximumSizeBytes = 24 * 1024 * 1024;
   }
   runApp(const KaraokeApp());
+}
+
+// Shared focus styling for Material buttons, including dialog actions.
+ThemeData _karaogoTheme() {
+  final base = ThemeData.dark();
+  ButtonStyle focusStyle(Color normalBackground, Color normalForeground) {
+    return ButtonStyle(
+      backgroundColor: WidgetStateProperty.resolveWith((states) {
+        if (states.contains(WidgetState.disabled)) return const Color(0xFF25213A);
+        if (states.contains(WidgetState.focused)) return const Color(0xFF24435D);
+        return normalBackground;
+      }),
+      foregroundColor: WidgetStateProperty.resolveWith((states) {
+        if (states.contains(WidgetState.disabled)) return Colors.white38;
+        if (states.contains(WidgetState.focused)) return Colors.white;
+        return normalForeground;
+      }),
+      side: WidgetStateProperty.resolveWith((states) => BorderSide(
+        color: states.contains(WidgetState.focused) && !states.contains(WidgetState.disabled)
+            ? const Color(0xFF65EAFF) : Colors.transparent,
+        width: 3,
+      )),
+      overlayColor: WidgetStateProperty.resolveWith((states) =>
+        states.contains(WidgetState.focused) ? const Color(0x2265EAFF) : null),
+      elevation: WidgetStateProperty.resolveWith((states) =>
+        states.contains(WidgetState.focused) ? 5.0 : 0.0),
+      shadowColor: const WidgetStatePropertyAll(Color(0xAA65EAFF)),
+      shape: WidgetStatePropertyAll(RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+      )),
+      textStyle: const WidgetStatePropertyAll(TextStyle(fontWeight: FontWeight.w700)),
+    );
+  }
+  return base.copyWith(
+    scaffoldBackgroundColor: const Color(0xFF0F111A),
+    focusColor: const Color(0xFF67E8F9).withValues(alpha: 0.55),
+    textButtonTheme: TextButtonThemeData(style: focusStyle(const Color(0xFF302343), Colors.white)),
+    filledButtonTheme: FilledButtonThemeData(style: focusStyle(const Color(0xFF7544B5), Colors.white)),
+    elevatedButtonTheme: ElevatedButtonThemeData(style: focusStyle(const Color(0xFF7544B5), Colors.white)),
+    outlinedButtonTheme: OutlinedButtonThemeData(style: focusStyle(const Color(0xFF302343), Colors.white).copyWith(
+      side: WidgetStateProperty.resolveWith((states) => BorderSide(
+        color: states.contains(WidgetState.focused) && !states.contains(WidgetState.disabled)
+            ? const Color(0xFF65EAFF) : Colors.white38,
+        width: 3,
+      )),
+    )),
+    iconButtonTheme: IconButtonThemeData(style: focusStyle(Colors.transparent, Colors.white)),
+  );
 }
 
 class KaraokeApp extends StatelessWidget {
@@ -39,10 +88,7 @@ class KaraokeApp extends StatelessWidget {
         LogicalKeySet(LogicalKeyboardKey.arrowRight):
             const DirectionalFocusIntent(TraversalDirection.right),
       },
-      theme: ThemeData.dark().copyWith(
-        scaffoldBackgroundColor: const Color(0xFF0F111A),
-        focusColor: const Color(0xFF38BDF8).withValues(alpha: 0.32),
-      ),
+      theme: _karaogoTheme(),
       home: const KaraokeHomeController(),
     );
   }
@@ -266,6 +312,7 @@ class _KaraokeHomeControllerState extends State<KaraokeHomeController> {
   }
 
   void _startSinging(SongMetadata song, String singer) {
+    KaraogoDialogs.closeAll();
     setState(() {
       _stageSession++;
       _activeStageSong = song;
@@ -288,6 +335,7 @@ class _KaraokeHomeControllerState extends State<KaraokeHomeController> {
   }
 
   void _playNextInQueue() {
+    KaraogoDialogs.closeAll();
     if (_queue.isEmpty) {
       setState(() => _activeStageSong = null);
       return;
@@ -376,7 +424,10 @@ class _KaraokeHomeControllerState extends State<KaraokeHomeController> {
               );
             },
         onNextQueue: _playNextInQueue,
-        onBackToMenu: () => setState(() => _activeStageSong = null),
+        onBackToMenu: () {
+          KaraogoDialogs.closeAll();
+          setState(() => _activeStageSong = null);
+        },
       );
     }
 

@@ -63,7 +63,7 @@ class RemoteQrCard extends StatelessWidget {
         Text(
           url == null
               ? 'Conecte o KaraoGo à rede local.'
-              : 'Escolha sua música e entre na fila.',
+              : 'Celular e KaraoGO devem estar na mesma rede Wi-Fi.',
           textAlign: vertical ? TextAlign.center : TextAlign.start,
           style: const TextStyle(color: Color(0xFFD8B4FE), fontSize: 12),
         ),

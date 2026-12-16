@@ -1,13 +1,17 @@
-﻿.venv/
+﻿# Python
+.venv/
 venv/
 __pycache__/
 *.pyc
 *.pyo
+.pytest_cache/
 
+# Variáveis de ambiente
 .env
 .env.*
 !.env.example
 
+# Processamento de músicas
 acervo_original/
 downloads/
 output/
@@ -18,15 +22,51 @@ cache/
 .cache/
 models/
 
+# Arquivos de áudio
 *.wav
 *.mp3
 *.ogg
 *.flac
 *.m4a
+
+# Arquivos compactados
 *.zip
+
+# Modelos de inteligência artificial
 *.pt
 *.pth
 *.safetensors
 
+# Logs
 *.log
-.pytest_cache/
+
+# Segurança - assinatura Android
+*.jks
+*.keystore
+**/key.properties
+**/keystore.properties
+
+# Flutter e Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+build/
+coverage/
+
+# Android
+.gradle/
+.cxx/
+**/local.properties
+**/captures/
+*.apk
+*.aab
+
+# IDE
+.idea/
+*.iml
+
+# Sistema operacional
+.DS_Store
+Thumbs.db

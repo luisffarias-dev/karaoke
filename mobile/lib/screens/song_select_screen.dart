@@ -1,3 +1,5 @@
+import '../widgets/karaogo_modal.dart';
+import '../widgets/karaogo_dialogs.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
@@ -86,6 +88,11 @@ class _SongSelectScreenState extends State<SongSelectScreen>
     _requestersCache = null;
     _filteredCache = null;
     _filterCacheKey = null;
+    if (_navIndex == 1 && widget.queue.isEmpty && _focusZone == 1) {
+      _focusZone = 0;
+      _sidebarFocusIndex = 1;
+      _queueIndex = 0;
+    }
   }
 
   List<SongMetadata> get _orderedCatalog {
@@ -474,7 +481,7 @@ class _SongSelectScreenState extends State<SongSelectScreen>
     setState(() => _isModalOpen = true);
 
     try {
-      await showDialog<void>(
+      await KaraogoDialogs.show<void>(
         context: context,
         useRootNavigator: true,
         barrierDismissible: true,
@@ -564,7 +571,7 @@ class _SongSelectScreenState extends State<SongSelectScreen>
 
                   return KeyEventResult.handled;
                 },
-                child: AlertDialog(
+                child: KaraogoModal(
                   backgroundColor: const Color(0xFF151034),
                   insetPadding: const EdgeInsets.symmetric(
                     horizontal: 20,
@@ -747,7 +754,8 @@ class _SongSelectScreenState extends State<SongSelectScreen>
       case 1:
         setState(() {
           _navIndex = 1;
-          _focusZone = 1;
+          _focusZone = widget.queue.isEmpty ? 0 : 1;
+          _queueAction = 0;
         });
         break;
       case 2:
@@ -857,7 +865,7 @@ class _SongSelectScreenState extends State<SongSelectScreen>
 
   void _moveSelection(int delta, int total) {
     if (total == 0) return;
-    final next = (_selectedIndex + delta).clamp(0, total - 1);
+    final next = (_selectedIndex.clamp(0, total - 1).toInt() + delta) % total;
     if (next == _selectedIndex) return;
     setState(() => _selectedIndex = next);
     _scrollToSelectedCenter();
@@ -908,7 +916,7 @@ class _SongSelectScreenState extends State<SongSelectScreen>
         alignment: alignment,
         child: ClipRect(
           child: Transform.scale(
-            scale: zoom,
+            scale: 1.0,
             child: Image.asset(
               'assets/images/logo-karaogo2.webp',
               height: height,
@@ -1033,7 +1041,7 @@ class _SongSelectScreenState extends State<SongSelectScreen>
     setState(() => _isModalOpen = true);
 
     try {
-      await showDialog<void>(
+      await KaraogoDialogs.show<void>(
         context: context,
         useRootNavigator: true,
         builder: (ctx) {
@@ -1225,7 +1233,7 @@ class _SongSelectScreenState extends State<SongSelectScreen>
                       horizontal: isNarrowModal ? 12 : 28,
                       vertical: isNarrowModal ? 12 : 22,
                     ),
-                    child: Container(
+                    child: KaraogoModalPanel(
                       width: modalWidth,
                       height: modalHeight,
                       padding: EdgeInsets.all(isNarrowModal ? 14 : 22),
@@ -1884,7 +1892,7 @@ class _SongSelectScreenState extends State<SongSelectScreen>
   }
 
   Future<String?> _pickAndroidFolder(BuildContext parent) async {
-    return showDialog<String>(
+    return KaraogoDialogs.show<String>(
       context: parent,
       builder: (_) => const _KaraogoStoragePicker(),
     );
@@ -1896,6 +1904,8 @@ class _SongSelectScreenState extends State<SongSelectScreen>
     String selectedFolder = widget.sdCardPath;
     double tempLobbyVol = _lobbyVolume;
     int cfgFocus = 0;
+    int lastDeviceFocus = 4;
+    int lastActionFocus = 2;
     final android = !kIsWeb && Platform.isAndroid;
     const deviceChannel = MethodChannel('karaoke/permissions');
     Future<void> deviceAction(String method) async {
@@ -1972,7 +1982,7 @@ class _SongSelectScreenState extends State<SongSelectScreen>
     setState(() => _isModalOpen = true);
 
     try {
-      await showDialog<void>(
+      await KaraogoDialogs.show<void>(
         context: context,
         useRootNavigator: true,
         builder: (ctx) => StatefulBuilder(
@@ -2012,11 +2022,19 @@ class _SongSelectScreenState extends State<SongSelectScreen>
                     return KeyEventResult.handled;
                   }
                   if (key == LogicalKeyboardKey.arrowDown) {
-                    setModalState(() => cfgFocus = (cfgFocus + 1).clamp(0, android ? 6 : 3));
+                    setModalState(() {
+                      if (cfgFocus == 0) { cfgFocus = 1; }
+                      else if (cfgFocus == 1) { cfgFocus = android ? lastDeviceFocus : lastActionFocus; }
+                      else if (cfgFocus >= 4) { lastDeviceFocus = cfgFocus; cfgFocus = lastActionFocus; }
+                    });
                     return KeyEventResult.handled;
                   }
                   if (key == LogicalKeyboardKey.arrowUp) {
-                    setModalState(() => cfgFocus = (cfgFocus - 1).clamp(0, android ? 6 : 3));
+                    setModalState(() {
+                      if (cfgFocus >= 4) { lastDeviceFocus = cfgFocus; cfgFocus = 1; }
+                      else if (cfgFocus >= 2) { lastActionFocus = cfgFocus; cfgFocus = android ? lastDeviceFocus : 1; }
+                      else { cfgFocus = 0; }
+                    });
                     return KeyEventResult.handled;
                   }
                   if (key == LogicalKeyboardKey.arrowLeft) {
@@ -2024,8 +2042,10 @@ class _SongSelectScreenState extends State<SongSelectScreen>
                       final next = (tempLobbyVol - 0.05).clamp(0.0, 1.0);
                       setModalState(() => tempLobbyVol = next);
                       _setLobbyVolume(next);
-                    } else if (cfgFocus == 3) {
-                      setModalState(() => cfgFocus = 2);
+                    } else if (cfgFocus >= 4) {
+                      setModalState(() => cfgFocus = 4 + (cfgFocus - 4 - 1) % 3);
+                    } else if (cfgFocus >= 2) {
+                      setModalState(() => cfgFocus = cfgFocus == 2 ? 3 : 2);
                     }
                     return KeyEventResult.handled;
                   }
@@ -2034,8 +2054,10 @@ class _SongSelectScreenState extends State<SongSelectScreen>
                       final next = (tempLobbyVol + 0.05).clamp(0.0, 1.0);
                       setModalState(() => tempLobbyVol = next);
                       _setLobbyVolume(next);
-                    } else if (cfgFocus == 2) {
-                      setModalState(() => cfgFocus = 3);
+                    } else if (cfgFocus >= 4) {
+                      setModalState(() => cfgFocus = 4 + (cfgFocus - 4 + 1) % 3);
+                    } else if (cfgFocus >= 2) {
+                      setModalState(() => cfgFocus = cfgFocus == 2 ? 3 : 2);
                     }
                     return KeyEventResult.handled;
                   }
@@ -2066,7 +2088,7 @@ class _SongSelectScreenState extends State<SongSelectScreen>
                   }
                   return KeyEventResult.handled;
                 },
-                child: AlertDialog(
+                child: KaraogoModal(
                   backgroundColor: const Color(0xFF141132),
                   insetPadding: const EdgeInsets.symmetric(
                     horizontal: 16,
@@ -2278,21 +2300,27 @@ class _SongSelectScreenState extends State<SongSelectScreen>
                                 ],
                               ),
                             ),
+                            if (android) ...[
+                              const SizedBox(height: 12),
+                              Wrap(spacing: 8, runSpacing: 8, children: [
+                      for (final item in [(4, 'Wi-Fi', 'wifiSettings'), (5, 'Permissões', 'storageSettings'), (6, 'Diagnóstico', 'diagnostics')])
+                        ExcludeFocus(child: OutlinedButton(
+                          style: OutlinedButton.styleFrom(
+                            backgroundColor: cfgFocus == item.$1 ? const Color(0xFF164E63) : const Color(0xFF141132),
+                            foregroundColor: Colors.white,
+                            side: BorderSide(color: cfgFocus == item.$1 ? const Color(0xFF67E8F9) : Colors.white24, width: cfgFocus == item.$1 ? 3 : 1),
+                          ),
+                          onPressed: () { setModalState(() => cfgFocus = item.$1); unawaited(deviceAction(item.$3)); },
+                          child: Text(item.$2),
+                        )),
+                              ]),
+                            ],
                           ],
                         ),
                       ),
                     ),
                   ),
                   actions: [
-                    if (android)
-                      for (final item in [(4, 'Wi-Fi', 'wifiSettings'), (5, 'Permissões', 'storageSettings'), (6, 'Diagnóstico', 'diagnostics')])
-                        ExcludeFocus(child: OutlinedButton(
-                          style: OutlinedButton.styleFrom(
-                            side: BorderSide(color: cfgFocus == item.$1 ? const Color(0xFF38BDF8) : Colors.white24, width: cfgFocus == item.$1 ? 2 : 1),
-                          ),
-                          onPressed: () => unawaited(deviceAction(item.$3)),
-                          child: Text(item.$2),
-                        )),
                     ExcludeFocus(
                       child: OutlinedButton(
                         style: OutlinedButton.styleFrom(
@@ -2368,25 +2396,47 @@ class _SongSelectScreenState extends State<SongSelectScreen>
         final key = event.logicalKey;
 
         if (_navIndex == 1) {
+          final activate = event is KeyDownEvent && [
+            LogicalKeyboardKey.enter, LogicalKeyboardKey.select,
+            LogicalKeyboardKey.numpadEnter, LogicalKeyboardKey.gameButtonA,
+          ].contains(key);
           if (key == LogicalKeyboardKey.escape || key == LogicalKeyboardKey.goBack) {
-            setState(() { _navIndex = 0; _focusZone = 1; });
-          } else if (widget.queue.isNotEmpty) {
-            final index = _queueIndex.clamp(0, widget.queue.length - 1).toInt();
-            if (key == LogicalKeyboardKey.arrowDown || key == LogicalKeyboardKey.arrowUp) {
-              setState(() => _queueIndex = (index + (key == LogicalKeyboardKey.arrowDown ? 1 : -1)).clamp(0, widget.queue.length - 1).toInt());
-              if (_queueScroll.hasClients) {
-                _queueScroll.jumpTo((_queueIndex * 84.0).clamp(0.0, _queueScroll.position.maxScrollExtent).toDouble());
-              }
-            } else if (key == LogicalKeyboardKey.arrowLeft || key == LogicalKeyboardKey.arrowRight) {
-              setState(() => _queueAction = key == LogicalKeyboardKey.arrowLeft ? 0 : 1);
-            } else if (event is KeyDownEvent && [LogicalKeyboardKey.enter, LogicalKeyboardKey.select, LogicalKeyboardKey.numpadEnter, LogicalKeyboardKey.gameButtonA].contains(key)) {
-              final entry = widget.queue[index];
-              if (_queueAction == 0) {
-                widget.onRemoveQueueAt(index);
-                _pauseLobbyForSinging(entry.song, singer: entry.singerName);
-              } else {
-                _removeQueueEntry(entry);
-              }
+            setState(() { _navIndex = 0; _focusZone = 0; _sidebarFocusIndex = 0; });
+            return;
+          }
+          if (_focusZone == 0 || widget.queue.isEmpty) {
+            if (key == LogicalKeyboardKey.arrowUp || key == LogicalKeyboardKey.arrowDown) {
+              setState(() {
+                _focusZone = 0;
+                _sidebarFocusIndex = (_sidebarFocusIndex + (key == LogicalKeyboardKey.arrowDown ? 1 : -1)) % (_maxSidebarIndex + 1);
+              });
+            } else if (key == LogicalKeyboardKey.arrowRight && widget.queue.isNotEmpty) {
+              setState(() { _focusZone = 1; _queueAction = 0; });
+            } else if (activate) {
+              _activateSidebarItem(_sidebarFocusIndex);
+            }
+            return;
+          }
+          final index = _queueIndex.clamp(0, widget.queue.length - 1).toInt();
+          if (key == LogicalKeyboardKey.arrowDown || key == LogicalKeyboardKey.arrowUp) {
+            setState(() => _queueIndex = (index + (key == LogicalKeyboardKey.arrowDown ? 1 : -1)) % widget.queue.length);
+            if (_queueScroll.hasClients) {
+              _queueScroll.jumpTo((_queueIndex * 84.0).clamp(0.0, _queueScroll.position.maxScrollExtent).toDouble());
+            }
+          } else if (key == LogicalKeyboardKey.arrowLeft) {
+            setState(() {
+              if (_queueAction == 1) { _queueAction = 0; }
+              else { _focusZone = 0; _sidebarFocusIndex = 1; }
+            });
+          } else if (key == LogicalKeyboardKey.arrowRight) {
+            setState(() => _queueAction = 1);
+          } else if (activate) {
+            final entry = widget.queue[index];
+            if (_queueAction == 0) {
+              widget.onRemoveQueueAt(index);
+              _pauseLobbyForSinging(entry.song, singer: entry.singerName);
+            } else {
+              _removeQueueEntry(entry);
             }
           }
           return;
@@ -2440,13 +2490,13 @@ class _SongSelectScreenState extends State<SongSelectScreen>
               key == LogicalKeyboardKey.arrowRight) {
             setState(
               () =>
-                  _emptyActionIndex = (index + 1).clamp(0, actions.length - 1),
+                  _emptyActionIndex = (index + 1) % actions.length,
             );
             return;
           }
-          if (key == LogicalKeyboardKey.arrowUp && index > 0 ||
+          if (key == LogicalKeyboardKey.arrowUp ||
               key == LogicalKeyboardKey.arrowLeft && index > 0) {
-            setState(() => _emptyActionIndex = index - 1);
+            setState(() => _emptyActionIndex = (index - 1) % actions.length);
             return;
           }
           if (event is KeyDownEvent &&
@@ -2461,87 +2511,45 @@ class _SongSelectScreenState extends State<SongSelectScreen>
         }
 
         if (key == LogicalKeyboardKey.arrowLeft) {
-          if (_focusZone == 2 &&
-              selectedSong != null &&
-              selectedSong.slug != 'demo_track' &&
-              _actionFocusIndex == 1) {
-            // Na Lixeira (1), Esquerda volta para a Estrela de Favoritos (0)
-            setState(() => _actionFocusIndex = 0);
+          if (_focusZone == 2 && selectedSong != null &&
+              selectedSong.slug != 'demo_track' && _actionFocusIndex <= 1) {
+            setState(() => _actionFocusIndex = 1 - _actionFocusIndex);
           } else {
             setState(() {
-              if (_focusZone == 1 && _navIndex == 0) {
-                _sidebarFocusIndex = 7;
-              }
+              if (_focusZone == 1) _sidebarFocusIndex = 7;
               if (_focusZone > 0) _focusZone--;
             });
           }
         } else if (key == LogicalKeyboardKey.arrowRight) {
           if (_focusZone == 0) {
-            setState(() => _focusZone = 1);
+            setState(() => _focusZone = _sidebarFocusIndex == 0 ? 3 : 1);
           } else if (_focusZone == 1 && selectedSong != null) {
             setState(() {
               _focusZone = 2;
-              // Entra focado diretamente em "Cantar Agora"
               _actionFocusIndex = selectedSong.slug != 'demo_track' ? 2 : 1;
             });
-          } else if (_focusZone == 2 &&
-              selectedSong != null &&
-              selectedSong.slug != 'demo_track' &&
-              _actionFocusIndex == 0) {
-            // Na Estrela de Favoritos (0), Direita vai para a Lixeira (1)
-            setState(() => _actionFocusIndex = 1);
+          } else if (_focusZone == 2 && selectedSong != null &&
+              selectedSong.slug != 'demo_track' && _actionFocusIndex <= 1) {
+            setState(() => _actionFocusIndex = 1 - _actionFocusIndex);
           }
-        } else if (key == LogicalKeyboardKey.arrowDown) {
+        } else if (key == LogicalKeyboardKey.arrowDown ||
+            key == LogicalKeyboardKey.arrowUp) {
+          final delta = key == LogicalKeyboardKey.arrowDown ? 1 : -1;
           if (_focusZone == 0) {
-            setState(
-              () => _sidebarFocusIndex = (_sidebarFocusIndex + 1).clamp(
-                0,
-                _maxSidebarIndex,
-              ),
-            );
+            setState(() => _sidebarFocusIndex =
+                (_sidebarFocusIndex + delta) % (_maxSidebarIndex + 1));
           } else if (_focusZone == 1) {
-            if (_navIndex == 0) _moveSelection(1, songs.length);
+            if (_navIndex == 0) _moveSelection(delta, songs.length);
           } else if (_focusZone == 2 && selectedSong != null) {
             final canDelete = selectedSong.slug != 'demo_track';
-            final maxAct = canDelete ? 3 : 2;
+            final sing = canDelete ? 2 : 1;
+            final queue = sing + 1;
             setState(() {
-              // Se estiver na Estrela (0) ou na Lixeira (1), desce direto para Cantar Agora
-              if (canDelete &&
-                  (_actionFocusIndex == 0 || _actionFocusIndex == 1)) {
-                _actionFocusIndex = 2;
-              } else {
-                _actionFocusIndex = (_actionFocusIndex + 1).clamp(0, maxAct);
-              }
-            });
-          }
-        } else if (key == LogicalKeyboardKey.arrowUp) {
-          if (_focusZone == 0) {
-            setState(
-              () => _sidebarFocusIndex = (_sidebarFocusIndex - 1).clamp(
-                0,
-                _maxSidebarIndex,
-              ),
-            );
-          } else if (_focusZone == 1) {
-            if (_navIndex == 0) {
-              if (safeIdx > 0) {
-                _moveSelection(-1, songs.length);
-              } else {
-                setState(() => _focusZone = 3);
-              }
-            }
-          } else if (_focusZone == 2 && selectedSong != null) {
-            final canDelete = selectedSong.slug != 'demo_track';
-            setState(() {
-              if (canDelete && _actionFocusIndex == 2) {
-                // De Cantar Agora (2), sobe para a Estrela de Favoritos (0)
-                _actionFocusIndex = 0;
-              } else if (canDelete && _actionFocusIndex == 1) {
-                // Da Lixeira (1), sobe fica na Estrela (0)
-                _actionFocusIndex = 0;
-              } else {
-                _actionFocusIndex = (_actionFocusIndex - 1).clamp(0, 3);
-              }
+              final row = _actionFocusIndex < sing ? 0 :
+                  (_actionFocusIndex == sing ? 1 : 2);
+              final nextRow = (row + delta) % 3;
+              _actionFocusIndex = nextRow == 0 ? 0 :
+                  (nextRow == 1 ? sing : queue);
             });
           }
         } else if (event is KeyDownEvent &&
@@ -2744,7 +2752,7 @@ class _SongSelectScreenState extends State<SongSelectScreen>
   Widget _buildLeftSidebar({bool isShortHeight = false}) {
     final scale = KaraogoScale.of(context);
     final hasActiveFilters = _hasActiveFilters;
-    final logoHeight = isShortHeight ? 72.0 : (scale.isTv ? 132.0 : 112.0);
+    final logoHeight = (scale.height * 0.16).clamp(60.0, 132.0);
 
     return Container(
       padding: EdgeInsets.symmetric(
@@ -3009,7 +3017,7 @@ class _SongSelectScreenState extends State<SongSelectScreen>
                         : Colors.transparent),
               borderRadius: BorderRadius.circular(13),
               border: dpadFocused
-                  ? Border.all(color: const Color(0xFF38BDF8), width: 1.8)
+                  ? Border.all(color: const Color(0xFF67E8F9), width: 3.0)
                   : null,
               boxShadow: active
                   ? [
@@ -3092,7 +3100,7 @@ class _SongSelectScreenState extends State<SongSelectScreen>
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
                 color: borderColor,
-                width: dpadFocused ? 1.8 : 1.0,
+                width: dpadFocused ? 3.0 : 1.0,
               ),
             ),
             child: Row(
@@ -3529,7 +3537,7 @@ class _SongSelectScreenState extends State<SongSelectScreen>
                                           ? const Color(0xFF38BDF8)
                                           : const Color(0xFFEC4899))
                                     : Colors.white.withValues(alpha: 0.08),
-                                width: isSelected ? 1.8 : 1.0,
+                                width: isSelected ? 3.0 : 1.0,
                               ),
                               boxShadow: isSelected
                                   ? [
@@ -3673,6 +3681,7 @@ class _SongSelectScreenState extends State<SongSelectScreen>
     final remaining = widget.queue.length - 1;
     widget.onRemoveQueueAt(index);
     setState(() {
+      if (remaining == 0) { _focusZone = 0; _sidebarFocusIndex = 1; }
       _queueIndex = remaining == 0
           ? 0
           : _queueIndex.clamp(0, remaining - 1).toInt();
@@ -3710,7 +3719,10 @@ class _SongSelectScreenState extends State<SongSelectScreen>
                   ),
                 ),
                 TextButton.icon(
-                  onPressed: () => setState(() => _navIndex = 0),
+                  onPressed: () {
+                    _activateSidebarItem(0);
+                    _keyboardFocusNode.requestFocus();
+                  },
                   icon: const Icon(Icons.arrow_back_rounded, size: 18),
                   label: const Text('Voltar'),
                 ),
@@ -3732,7 +3744,7 @@ class _SongSelectScreenState extends State<SongSelectScreen>
                       separatorBuilder: (_, __) => const SizedBox(height: 8),
                       itemBuilder: (_, i) {
                         final entry = widget.queue[i];
-                        final focused = i == _queueIndex.clamp(0, widget.queue.length - 1);
+                        final focused = _focusZone == 1 && i == _queueIndex.clamp(0, widget.queue.length - 1);
                         return Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 14,
@@ -4570,7 +4582,7 @@ class _KaraogoStoragePickerState extends State<_KaraogoStoragePicker> {
         }
         return KeyEventResult.handled;
       },
-      child: AlertDialog(
+      child: KaraogoModal(
         backgroundColor: const Color(0xFF151034),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),

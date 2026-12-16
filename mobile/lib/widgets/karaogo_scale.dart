@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 class KaraogoScale {
   final double width;
@@ -16,8 +16,9 @@ class KaraogoScale {
 
   double get factor {
     if (width < 760) return 0.96;
-    if (width < 1200) return 1.12;
-    return (width / 1280.0).clamp(1.25, 1.45);
+    final fit = (width / 1280.0 < height / 720.0)
+        ? width / 1280.0 : height / 720.0;
+    return fit.clamp(0.85, 1.45);
   }
 
   double sp(double base) => (base * factor).roundToDouble();
